@@ -301,14 +301,21 @@ async function geocodificar(d){
 }
 
 /* ---------- Reportes ---------- */
-const TIPOS={fallo:'Fallo de la app',pedido:'Pedido',pago:'Suscripción o pago',otro:'Otra cosa'};
+const TIPOS={sugerencia:'💡 Sugerencia o mejora',fallo:'Fallo de la app',pedido:'Pedido',pago:'Suscripción o pago',otro:'Otra cosa'};
+let filtroRep='todos';
+const ESTADO_SUG={abierto:'Recibida','en revision':'En estudio',resuelto:'Aplicada'};
 async function vReportes(){
-  const r=await rpc('admin_reportes');badge('reportes',r.filter(x=>x.estado!=='resuelto').length);
-  $('#main').innerHTML=`<h1>Reportes de ayuda</h1>`+(r.length?r.map(x=>`<div class="card" style="margin-bottom:10px">
-   <div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(TIPOS[x.tipo]||x.tipo)}</b><span class="chapa ${x.estado==='resuelto'?'v':'f'}">${esc(x.estado)}</span></div>
+  const todos=await rpc('admin_reportes');badge('reportes',todos.filter(x=>x.estado!=='resuelto').length);
+  const nSug=todos.filter(x=>x.tipo==='sugerencia').length;
+  const r=todos.filter(x=>filtroRep==='todos'||(filtroRep==='sugerencia'?x.tipo==='sugerencia':x.tipo!=='sugerencia'));
+  const fb=(k,t)=>`<button class="btn ${filtroRep===k?'':'sec'} peq" data-f="${k}">${t}</button>`;
+  $('#main').innerHTML=`<h1>Ayuda: reportes y sugerencias</h1><p class="sub">Los fallos y las ideas de mejora que envían repartidores y restaurantes desde la app. Márcalas como "En estudio" o "Aplicada" y el autor lo verá.</p>
+  <div class="acciones" style="margin:10px 0 16px">${fb('todos','Todo ('+todos.length+')')}${fb('sugerencia','💡 Sugerencias ('+nSug+')')}${fb('fallos','Fallos y otros ('+(todos.length-nSug)+')')}</div>`+(r.length?r.map(x=>{const sug=x.tipo==='sugerencia';return`<div class="card" style="margin-bottom:10px;max-width:760px">
+   <div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(TIPOS[x.tipo]||x.tipo)}</b><span class="chapa ${x.estado==='resuelto'?'v':'f'}">${esc(sug?ESTADO_SUG[x.estado]:x.estado)}</span></div>
    <p style="white-space:pre-wrap;margin:8px 0">${esc(x.mensaje)}</p>
    <div class="sub">${esc(x.autor||'')} (${esc(x.cuenta||'')}) · ${esc(x.email||'')} ${x.telefono?'· '+esc(x.telefono):''}<br>${hace(x.creado_en)} · app ${esc(x.app_version||'?')}</div>
-   <div class="acciones" style="margin-top:10px">${x.estado==='abierto'?`<button class="btn sec peq" data-r="${x.id}|en revision">En revisión</button>`:''}${x.estado!=='resuelto'?`<button class="btn peq" data-r="${x.id}|resuelto">Resuelto</button>`:`<button class="btn sec peq" data-r="${x.id}|abierto">Reabrir</button>`}</div></div>`).join(''):'<p class="sub">No hay reportes.</p>');
+   <div class="acciones" style="margin-top:10px">${x.estado==='abierto'?`<button class="btn sec peq" data-r="${x.id}|en revision">${sug?'En estudio':'En revisión'}</button>`:''}${x.estado!=='resuelto'?`<button class="btn peq" data-r="${x.id}|resuelto">${sug?'Aplicada':'Resuelto'}</button>`:`<button class="btn sec peq" data-r="${x.id}|abierto">Reabrir</button>`}</div></div>`}).join(''):'<p class="sub">No hay nada en esta lista.</p>');
+  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filtroRep=b.dataset.f;vReportes()});
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const[i,e]=b.dataset.r.split('|');b.disabled=true;try{await rpc('admin_estado_reporte',{p_id:+i,p_estado:e});vReportes()}catch(er){aviso(er.message,1);b.disabled=false}});
 }
 
