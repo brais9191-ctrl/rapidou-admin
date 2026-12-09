@@ -97,7 +97,7 @@ function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e
 async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new Error(error.message);return data}
 
 const SUSC=false; // suscripciones desactivadas de momento (cambiar a true para volver a mostrarlas)
-const PESTANAS=[['resumen','Resumen'],['repartidores','Repartidores'],['restaurantes','Restaurantes'],['pedidos','Pedidos'],['reportes','Reportes'],...(SUSC?[['precios','Precios']]:[])];
+const PESTANAS=[['resumen','Resumen'],['repartidores','Repartidores'],['restaurantes','Restaurantes'],['pedidos','Pedidos'],['reportes','Reportes'],['app','App'],...(SUSC?[['precios','Precios']]:[])];
 let filtroRep='',soloLinea=false,filtroLoc='';let actual='resumen',timer=null,mapa=null,capa=null,reps=[],locs=[],centrado=false;
 
 /* ---------- Sesión ---------- */
@@ -128,7 +128,7 @@ function ir(id){
   if(!PESTANAS.some(p=>p[0]===id))id='resumen';
   actual=id;location.hash=id;pintarNav();clearInterval(timer);
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
-  const f={resumen:vResumen,repartidores:vRepartidores,restaurantes:vRestaurantes,pedidos:vPedidos,reportes:vReportes,precios:vPrecios}[id];
+  const f={resumen:vResumen,repartidores:vRepartidores,restaurantes:vRestaurantes,pedidos:vPedidos,reportes:vReportes,app:vVersion,precios:vPrecios}[id];
   const run=async()=>{try{await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
   const cada={resumen:15000,repartidores:5000,pedidos:15000,reportes:30000}[id];
@@ -313,6 +313,17 @@ async function vReportes(){
 }
 
 /* ---------- Precios ---------- */
+async function vVersion(){
+  const r=(await rpc('version_app'))[0]||{version:'',url:'',obligatoria:false,notas:''};
+  $('#main').innerHTML=`<h1>Versión de la app</h1><p class="sub">Cuando publiques una versión mayor que la instalada, los móviles muestran un aviso para actualizar sin descargar la APK a mano. Pon aquí el número de la versión que acabas de compilar.</p>
+  <div class="card" style="max-width:560px;display:grid;gap:12px">
+   <label>Última versión disponible<input id="avV" value="${esc(r.version)}" placeholder="1.8.0"></label>
+   <label>Enlace de descarga de la APK<input id="avU" value="${esc(r.url)}"></label>
+   <label>Qué hay de nuevo (opcional)<input id="avN" value="${esc(r.notas)}"></label>
+   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="avO" ${r.obligatoria?'checked':''} style="width:auto"> Actualización obligatoria (no deja usar la app hasta actualizar)</label>
+   <button class="btn" id="avG">Publicar versión</button></div>`;
+  $('#avG').onclick=async()=>{try{await rpc('admin_publicar_version',{p_version:$('#avV').value,p_url:$('#avU').value,p_obligatoria:$('#avO').checked,p_notas:$('#avN').value});aviso('Versión publicada')}catch(e){aviso(e.message,1)}};
+}
 async function vPrecios(){
   const p=await rpc('admin_planes');
   $('#main').innerHTML=`<h1>Precios</h1><p class="sub">Suscripción mensual de cada tipo de cuenta. La tarifa por reparto de cada local se cambia en Restaurantes → Editar.</p>`+p.map(x=>`<div class="card" style="margin-bottom:12px;max-width:520px"><b>${esc(x.nombre)}</b><div class="sub">${x.dias_prueba} día(s) de prueba gratis</div>
