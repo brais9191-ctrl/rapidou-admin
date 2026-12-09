@@ -96,7 +96,8 @@ const hora=iso=>iso?new Date(iso).toLocaleString('es-ES',{day:'2-digit',month:'2
 function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e?' e':'');d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3500)}
 async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new Error(error.message);return data}
 
-const PESTANAS=[['resumen','Resumen'],['repartidores','Repartidores'],['restaurantes','Restaurantes'],['pedidos','Pedidos'],['reportes','Reportes'],['precios','Precios']];
+const SUSC=false; // suscripciones desactivadas de momento (cambiar a true para volver a mostrarlas)
+const PESTANAS=[['resumen','Resumen'],['repartidores','Repartidores'],['restaurantes','Restaurantes'],['pedidos','Pedidos'],['reportes','Reportes'],...(SUSC?[['precios','Precios']]:[])];
 let filtroRep='',soloLinea=false,filtroLoc='';let actual='resumen',timer=null,mapa=null,capa=null,reps=[],locs=[],centrado=false;
 
 /* ---------- Sesión ---------- */
@@ -168,15 +169,13 @@ async function vPedidos(){
 async function vRepartidores(){
   reps=await rpc('admin_repartidores');
   if(!$('#mapa')){
-    $('#main').innerHTML=`<h1><span class="vivo"></span>Repartidores en tiempo real</h1><div id="mapa"></div><div class="sub" style="margin-bottom:14px">Naranja: en línea · Gris: sin señal reciente (más de 3 min) · Blanco R: restaurante. Se actualiza cada 5 segundos.</div><div class="barra"><input id="buscar" placeholder="Buscar por nombre, teléfono, correo o matrícula…" value="${esc(filtroRep)}"><button class="chip ${soloLinea?'on':''}" id="soloL">Solo en línea</button></div><div id="lista"></div>`;
+    $('#main').innerHTML=`<h1><span class="vivo"></span>Repartidores en tiempo real</h1><div id="mapa"></div><div class="sub" style="margin-bottom:14px">Naranja: en línea · Gris: sin señal reciente (más de 3 min). Se actualiza cada 5 segundos.</div><div class="barra"><input id="buscar" placeholder="Buscar por nombre, teléfono, correo o matrícula…" value="${esc(filtroRep)}"><button class="chip ${soloLinea?'on':''}" id="soloL">Solo en línea</button></div><div id="lista"></div>`;
     $('#buscar').oninput=e=>{filtroRep=e.target.value;pintarRep()};$('#soloL').onclick=e=>{soloLinea=!soloLinea;e.target.classList.toggle('on',soloLinea);pintarRep()};
     mapa=L.map('mapa').setView([42.3358,-7.8639],13);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(mapa);
     capa=L.layerGroup().addTo(mapa);centrado=false;
-    locs=await rpc('admin_restaurantes');
   }
   capa.clearLayers();const pts=[];
-  locs.forEach(l=>{if(l.lat!=null&&l.lng!=null&&l.activo)L.marker([l.lat,l.lng],{icon:L.divIcon({className:'',html:'<div class="pin" style="background:#fff">R</div>',iconSize:[34,34],iconAnchor:[17,17]})}).bindPopup(`<b>${esc(l.local||nombre(l))}</b><br>${esc(l.direccion)}`).addTo(capa)});
   reps.forEach(r=>{if(!r.en_linea||r.lat==null||r.lng==null)return;
     const viejo=!r.ubicacion_en||(Date.now()-new Date(r.ubicacion_en))>180000;pts.push([r.lat,r.lng]);
     L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',html:`<div class="pin" style="background:${viejo?'#8d8d8d':'#FF7A1A'}">${esc((r.nombre||'?')[0].toUpperCase())}</div>`,iconSize:[34,34],iconAnchor:[17,17]})})
@@ -225,7 +224,7 @@ function pintarLoc(){
    <td>${esc(x.direccion||'Sin dirección')}<div class="sub">${x.lat!=null?'Ubicación fijada':'Sin ubicación en el mapa'}</div></td>
    <td><input class="tarin" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}"></td>
    <td class="ocmov">${x.pedidos_mes} pedidos<div class="sub">${eur(x.importe_mes)}</div></td>
-   <td>${x.activo?'':'<span class="chapa r">Deshabilitado</span> '}<span class="chapa ${x.suscripcion==='activa'?'v':''}">${esc(x.suscripcion||'sin plan')}</span></td>
+   <td>${x.activo?'':'<span class="chapa r">Deshabilitado</span> '}${SUSC?`<span class="chapa ${x.suscripcion==='activa'?'v':''}">${esc(x.suscripcion||'sin plan')}</span>`:(x.activo?'<span class="chapa v">Habilitado</span>':'')}</td>
    <td><div class="acciones"><button class="btn sec peq" data-ficha="${x.id}">Ficha</button><button class="btn sec peq" data-ed="${x.id}">Editar</button>${botonActivo(x)}</div></td></tr>`).join('')}</table></div>`:'<p class="sub">No hay restaurantes con ese filtro.</p>';
   enlazarAcciones('restaurante');
   $('#lista').querySelectorAll('[data-tar]').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')i.blur()}));
@@ -250,7 +249,7 @@ async function ficha(tipo,x){
    <dl class="kv">
     ${rep?`<dt>Nombre</dt><dd>${esc(nombre(x))}</dd><dt>Teléfono</dt><dd>${esc(x.telefono||'—')}</dd><dt>Correo</dt><dd>${esc(x.email)}</dd><dt>DNI / NIE</dt><dd>${esc(x.dni||'—')}</dd><dt>Moto</dt><dd>${esc([x.moto,x.matricula].filter(Boolean).join(' · ')||'—')}</dd><dt>Última posición</dt><dd>${hace(x.ubicacion_en)}</dd>`
       :`<dt>Titular</dt><dd>${esc(nombre(x))}</dd><dt>Teléfono</dt><dd>${esc(x.telefono||'—')} / local: ${esc(x.telefono_local||'—')}</dd><dt>Correo</dt><dd>${esc(x.email)}</dd><dt>CIF / NIF</dt><dd>${esc(x.cif||'—')}</dd><dt>Dirección</dt><dd>${esc(x.direccion||'—')}</dd><dt>Ubicación</dt><dd>${x.lat!=null?`${x.lat}, ${x.lng}`:'Sin fijar'}</dd><dt>Tarifa de reparto</dt><dd><b>${x.tarifa_cent!=null?eur(x.tarifa_cent):'Sin fijar'}</b></dd>`}
-    <dt>Suscripción</dt><dd>${s?`${esc(s.plan||'')} · <span class="chapa ${s.estado==='activa'?'v':''}">${esc(s.estado)}</span> ${esc(fin)}`:'Sin suscripción'}</dd>
+    ${SUSC?`<dt>Suscripción</dt><dd>${s?`${esc(s.plan||'')} · <span class="chapa ${s.estado==='activa'?'v':''}">${esc(s.estado)}</span> ${esc(fin)}`:'Sin suscripción'}</dd>`:''}
    </dl>
    <h2>Últimos pedidos</h2>${filas?`<div style="overflow:auto"><table><tr><th>#</th><th>Hora</th><th>${rep?'Restaurante':'Repartidor'}</th><th>Importe</th><th>Estado</th></tr>${filas}</table></div>`:'<p class="sub">Sin pedidos todavía.</p>'}
    <div class="acciones" style="justify-content:flex-end;margin-top:18px"><button class="btn sec" id="fiC">Cerrar</button><button class="btn sec" id="fiE">Editar datos</button>${x.activo?'<button class="btn mal" id="fiA">Deshabilitar</button>':'<button class="btn ok" id="fiA">Habilitar</button>'}</div>`;
@@ -269,24 +268,29 @@ function abrir(titulo,html,guardar){
   $('#dlg').showModal();$('#dCan').onclick=()=>$('#dlg').close();
   $('#dOk').onclick=async()=>{$('#dOk').disabled=true;$('#dErr').textContent='';try{await guardar();$('#dlg').close();aviso('Guardado');ir(actual)}catch(e){$('#dErr').textContent=e.message;$('#dOk').disabled=false}};
 }
+const accesoCampos=x=>`<div class="ancho sub" style="border-top:1px solid var(--borde);padding-top:10px">Acceso a la app</div>`+campo('eE','Correo (inicio de sesión)',x.email,'email')+campo('eW','Nueva contraseña','', 'text')+`<div class="ancho sub">Deja la contraseña vacía para no cambiarla (mínimo 6 caracteres). Al cambiarla, la persona tendrá que iniciar sesión de nuevo.</div>`;
+async function guardarAcceso(x){
+  const e=val('eE').toLowerCase(),w=$('#eW').value;
+  if((e&&e!==String(x.email).toLowerCase())||w)await rpc('admin_cambiar_acceso',{p_id:x.id,p_email:e,p_password:w});
+}
 function editarRep(r){
   abrir('Editar repartidor',
-   campo('eN','Nombre',r.nombre)+campo('eA','Apellido',r.apellido)+campo('eT','Teléfono',r.telefono,'tel')+campo('eD','DNI / NIE',r.dni)+campo('eM','Moto (modelo)',r.moto)+campo('eP','Matrícula',r.matricula)+
-   `<div class="ancho sub">Correo: ${esc(r.email)} (no se cambia desde aquí)</div>`,
-   ()=>rpc('admin_editar_repartidor',{p_id:r.id,p_nombre:val('eN'),p_apellido:val('eA'),p_telefono:val('eT'),p_dni:val('eD'),p_moto:val('eM'),p_matricula:val('eP')}));
+   campo('eN','Nombre',r.nombre)+campo('eA','Apellido',r.apellido)+campo('eT','Teléfono',r.telefono,'tel')+campo('eD','DNI / NIE',r.dni)+campo('eM','Moto (modelo)',r.moto)+campo('eP','Matrícula',r.matricula)+accesoCampos(r),
+   async()=>{await rpc('admin_editar_repartidor',{p_id:r.id,p_nombre:val('eN'),p_apellido:val('eA'),p_telefono:val('eT'),p_dni:val('eD'),p_moto:val('eM'),p_matricula:val('eP')});await guardarAcceso(r)});
 }
 function editarLoc(l){
   abrir('Editar restaurante',
    campo('eL','Nombre del restaurante',l.local,'text',1)+campo('eN','Nombre del titular',l.nombre)+campo('eA','Apellido',l.apellido)+campo('eT','Teléfono del titular',l.telefono,'tel')+campo('eTL','Teléfono del local',l.telefono_local,'tel')+campo('eC','CIF / NIF',l.cif)+
    campo('eTa','Tarifa por reparto (€)',l.tarifa_cent!=null?(l.tarifa_cent/100).toFixed(2).replace('.',','):'','text')+
    campo('eDi','Dirección de recogida',l.direccion,'text',1)+campo('eLa','Latitud',l.lat,'number')+campo('eLn','Longitud',l.lng,'number')+
-   `<div class="ancho"><button class="btn sec peq" id="geo" type="button">Calcular ubicación desde la dirección</button> <span class="sub" id="geoT">Si dejas latitud y longitud vacías, se calculan solas al guardar.</span></div>`,
+   accesoCampos(l)+`<div class="ancho"><button class="btn sec peq" id="geo" type="button">Calcular ubicación desde la dirección</button> <span class="sub" id="geoT">Si dejas latitud y longitud vacías, se calculan solas al guardar.</span></div>`,
    async()=>{
      let la=num('eLa'),ln=num('eLn');
      if((la==null)!==(ln==null))throw new Error('Escribe latitud y longitud, o deja las dos vacías.');
      if(la==null&&val('eDi')){const p=await geocodificar(val('eDi'));if(p){la=p.lat;ln=p.lng}}
      const t=num('eTa');
      await rpc('admin_editar_restaurante',{p_id:l.id,p_nombre:val('eN'),p_apellido:val('eA'),p_telefono:val('eT'),p_local:val('eL'),p_cif:val('eC'),p_telefono_local:val('eTL'),p_direccion:val('eDi'),p_tarifa_cent:t==null?null:Math.round(t*100),p_lat:la,p_lng:ln});
+     await guardarAcceso(l);
    });
   $('#geo').onclick=async()=>{const p=await geocodificar(val('eDi'));if(p){$('#eLa').value=p.lat;$('#eLn').value=p.lng;$('#geoT').textContent='Ubicación encontrada.'}else $('#geoT').textContent='No se encontró esa dirección.'};
 }
