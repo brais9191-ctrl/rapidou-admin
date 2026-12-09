@@ -169,7 +169,8 @@ async function vPedidos(){
 async function vRepartidores(){
   reps=await rpc('admin_repartidores');
   if(!$('#mapa')){
-    $('#main').innerHTML=`<h1><span class="vivo"></span>Repartidores en tiempo real</h1><div id="mapa"></div><div class="sub" style="margin-bottom:14px">Naranja: en línea · Gris: sin señal reciente (más de 3 min). Se actualiza cada 5 segundos.</div><div class="barra"><input id="buscar" placeholder="Buscar por nombre, teléfono, correo o matrícula…" value="${esc(filtroRep)}"><button class="chip ${soloLinea?'on':''}" id="soloL">Solo en línea</button></div><div id="lista"></div>`;
+    $('#main').innerHTML=`<h1><span class="vivo"></span>Repartidores en tiempo real</h1><div id="mapa"></div><div class="sub" style="margin-bottom:14px">Naranja: en línea · Gris: sin señal reciente (más de 3 min). Se actualiza cada 5 segundos.</div><div class="barra"><input id="buscar" placeholder="Buscar por nombre, teléfono, correo o matrícula…" value="${esc(filtroRep)}"><button class="chip ${soloLinea?'on':''}" id="soloL">Solo en línea</button><button class="btn peq" id="nuevo" style="margin-left:auto">+ Nueva cuenta</button></div><div id="lista"></div>`;
+    $('#nuevo').onclick=()=>nuevaCuenta('repartidor');
     $('#buscar').oninput=e=>{filtroRep=e.target.value;pintarRep()};$('#soloL').onclick=e=>{soloLinea=!soloLinea;e.target.classList.toggle('on',soloLinea);pintarRep()};
     mapa=L.map('mapa').setView([42.3358,-7.8639],13);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(mapa);
@@ -212,7 +213,8 @@ function enlazarAcciones(tipo){
 /* ---------- Restaurantes ---------- */
 async function vRestaurantes(){
   locs=await rpc('admin_restaurantes');
-  $('#main').innerHTML=`<h1>Restaurantes</h1><div class="barra"><input id="buscar" placeholder="Buscar por nombre, dirección, teléfono o correo…" value="${esc(filtroLoc)}"><span class="sub">Tarifa por reparto: escribe el importe y pulsa Enter para guardar.</span></div><div id="lista"></div>`;
+  $('#main').innerHTML=`<h1>Restaurantes</h1><div class="barra"><input id="buscar" placeholder="Buscar por nombre, dirección, teléfono o correo…" value="${esc(filtroLoc)}"><span class="sub">Tarifa por reparto: escribe el importe y pulsa Enter para guardar.</span><button class="btn peq" id="nuevo" style="margin-left:auto">+ Nueva cuenta</button></div><div id="lista"></div>`;
+  $('#nuevo').onclick=()=>nuevaCuenta('restaurante');
   $('#buscar').oninput=e=>{filtroLoc=e.target.value;pintarLoc()};
   pintarLoc();
 }
@@ -298,6 +300,50 @@ async function geocodificar(d){
   try{const q=/ourense/i.test(d)?d:d+', Ourense';
    const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=es&accept-language=es&q='+encodeURIComponent(q));
    const j=await r.json();return j.length?{lat:+j[0].lat,lng:+j[0].lon}:null}catch(e){return null}
+}
+
+
+/* ---------- Crear cuentas desde el panel ---------- */
+const clavePropia=()=>{const a='abcdefghjkmnpqrstuvwxyz',n='23456789';let o='';const r=new Uint32Array(8);crypto.getRandomValues(r);
+  for(let i=0;i<6;i++)o+=a[r[i]%a.length];return o+n[r[6]%n.length]+n[r[7]%n.length]};
+function nuevaCuenta(tipo){
+  const rep=tipo==='repartidor',d=$('#dlg');
+  d.innerHTML=`<h2 style="margin-top:0">Nueva cuenta de ${rep?'repartidor':'restaurante'}</h2>
+   <p class="sub" style="margin-top:-6px">La cuenta queda aprobada al momento: la persona entra con el correo y la contraseña que pongas aquí.</p>
+   <div class="form">${rep
+     ?campo('nN','Nombre')+campo('nA','Apellido')+campo('nT','Teléfono','','tel')+campo('nD','DNI / NIE')+campo('nM','Moto (modelo)')+campo('nP','Matrícula')
+     :campo('nL','Nombre del restaurante','','text',1)+campo('nN','Nombre del titular')+campo('nA','Apellido')+campo('nT','Teléfono del titular','','tel')+campo('nTL','Teléfono del local','','tel')+campo('nC','CIF / NIF')+campo('nTa','Tarifa por reparto (€)')+campo('nDi','Dirección de recogida','','text',1)
+      +`<div class="ancho"><span class="sub" id="geoT">La ubicación en el mapa se calcula sola a partir de la dirección.</span></div>`}
+    <div class="ancho sub" style="border-top:1px solid var(--borde);padding-top:10px">Acceso a la app</div>
+    ${campo('nE','Correo (inicio de sesión)','','email')}
+    <label>Contraseña<input id="nW" type="text" value="${clavePropia()}"></label></div>
+   <p class="err" id="dErr"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="dCan">Cancelar</button><button class="btn" id="dOk">Crear cuenta</button></div>`;
+  d.showModal();$('#dCan').onclick=()=>d.close();
+  $('#dOk').onclick=async()=>{
+    const b=$('#dOk');b.disabled=true;$('#dErr').textContent='';
+    try{
+      const body={tipo,nombre:val('nN'),apellido:val('nA'),telefono:val('nT'),email:val('nE'),password:$('#nW').value};
+      if(rep)Object.assign(body,{dni:val('nD'),moto:val('nM'),matricula:val('nP')});
+      else{
+        const ta=num('nTa');Object.assign(body,{local:val('nL'),cif:val('nC'),telefono_local:val('nTL'),direccion:val('nDi'),tarifa_cent:ta==null?null:Math.round(ta*100)});
+        if(body.direccion){const p=await geocodificar(body.direccion);if(p){body.lat=p.lat;body.lng=p.lng}}
+      }
+      const{data,error}=await sb.functions.invoke('crear-cuenta',{body});
+      if(error){let m=error.message;try{const j=await error.context.json();if(j.error)m=j.error}catch(_){}throw new Error(m)}
+      if(data?.error)throw new Error(data.error);
+      cuentaCreada(tipo,body);
+    }catch(e){$('#dErr').textContent=e.message||'No se pudo crear la cuenta';b.disabled=false}
+  };
+}
+function cuentaCreada(tipo,x){
+  const rep=tipo==='repartidor',d=$('#dlg');
+  const texto=`¡Hola ${x.nombre}! Tu cuenta de ${rep?'repartidor':'restaurante'} en RapidOU ya está lista.\n\nAbre la app RapidOU e inicia sesión con:\nCorreo: ${x.email}\nContraseña: ${x.password}\n\nCuando entres, puedes cambiar la contraseña desde la app.`;
+  const tel=String(x.telefono||'').replace(/\D/g,'');const wa=tel?`https://wa.me/${tel.length===9?'34'+tel:tel}?text=${encodeURIComponent(texto)}`:'';
+  d.innerHTML=`<h2 style="margin-top:0">Cuenta creada</h2><p class="sub">${esc(rep?nombre(x):(x.local||nombre(x)))} ya puede iniciar sesión. Pásale estos datos (la contraseña no se vuelve a mostrar):</p>
+   <pre id="cTxt" style="white-space:pre-wrap;background:#000;border:1px solid var(--borde);border-radius:12px;padding:14px;font:14px/1.5 monospace;user-select:all">Correo: ${esc(x.email)}\nContraseña: ${esc(x.password)}</pre>
+   <div class="acciones" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn sec" id="cCop">Copiar mensaje</button>${wa?`<a class="btn ok" href="${wa}" target="_blank" rel="noopener" style="text-decoration:none">Enviar por WhatsApp</a>`:''}<button class="btn" id="cOk">Listo</button></div>`;
+  $('#cCop').onclick=async()=>{try{await navigator.clipboard.writeText(texto);aviso('Mensaje copiado')}catch(e){aviso('No se pudo copiar',1)}};
+  $('#cOk').onclick=()=>{d.close();ir(actual)};
 }
 
 /* ---------- Reportes ---------- */
