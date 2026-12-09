@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>RapidOU · Administrador</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--naranja:#FF7A1A;--negro:#0b0b0b;--tarjeta:#171717;--borde:#2a2a2a;--gris:#8d8d8d;--claro:#c9c9c9;--ok:#4CD964;--rojo:#ff5a4d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--negro);color:#fff;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit}
+.oculto{display:none!important}
+header{display:flex;align-items:center;gap:16px;padding:12px 24px;border-bottom:1px solid var(--borde);position:sticky;top:0;background:var(--negro);z-index:1000;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;letter-spacing:.3px}.logo b{color:var(--naranja)}
+nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+nav button{background:none;border:0;color:var(--claro);padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:600}
+nav button.on{background:rgba(255,122,26,.16);color:var(--naranja)}
+nav button .n{background:var(--naranja);color:#000;border-radius:9px;padding:0 6px;font-size:12px;margin-left:6px}
+main{max-width:1180px;margin:0 auto;padding:22px 24px 60px}
+h1{font-size:26px;margin:0 0 16px}h2{font-size:17px;margin:26px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.card{background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;padding:16px}
+.cifra .v{font-size:30px;font-weight:800}.cifra .t{color:var(--gris);font-size:13px}.cifra.dest{border-color:var(--naranja)}.cifra.dest .v{color:var(--naranja)}
+.btn{background:var(--naranja);color:#000;border:0;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer}
+.btn.sec{background:none;color:#fff;border:1px solid #444}.btn.mal{background:none;color:var(--rojo);border:1px solid var(--rojo)}.btn.ok{background:none;color:var(--ok);border:1px solid var(--ok)}
+.btn.peq{padding:5px 11px;font-size:13px}.btn:disabled{opacity:.5;cursor:wait}
+.chapa{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:#2a2a2a;color:var(--claro);white-space:nowrap}
+.chapa.f{background:var(--naranja);color:#000}.chapa.v{background:rgba(76,217,100,.18);color:var(--ok)}.chapa.r{background:rgba(255,90,77,.18);color:var(--rojo)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--borde);vertical-align:top}
+th{color:var(--gris);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+tr.off td{opacity:.5}.sub{color:var(--gris);font-size:13px}
+.acciones{display:flex;gap:6px;flex-wrap:wrap}
+#mapa{height:430px;border-radius:14px;border:1px solid var(--borde);margin-bottom:6px;z-index:1}
+.pin{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;border:2px solid #000;color:#000}
+.login{max-width:380px;margin:12vh auto;padding:0 20px}.login .card{display:grid;gap:12px}
+label{display:grid;gap:4px;color:var(--claro);font-size:13px}
+input,select{background:#0f0f0f;border:1px solid #3a3a3a;border-radius:10px;color:#fff;padding:10px 12px;width:100%}
+input:focus{outline:2px solid var(--naranja);border-color:transparent}
+dialog{background:var(--tarjeta);color:#fff;border:1px solid var(--borde);border-radius:16px;padding:22px;width:min(560px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form .ancho{grid-column:1/-1}
+.err{color:var(--rojo)}.aviso{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#fff;color:#000;padding:10px 18px;border-radius:12px;font-weight:600;z-index:3000;box-shadow:0 6px 24px #000a}
+.aviso.e{background:var(--rojo);color:#fff}
+.barra{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.barra input{max-width:280px}
+.vivo{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:6px;animation:p 1.6s infinite}@keyframes p{50%{opacity:.3}}
+
+.lnk{cursor:pointer;border-bottom:1px dashed #666}.lnk:hover{color:var(--naranja);border-color:var(--naranja)}
+.chip{background:none;border:1px solid #3a3a3a;color:var(--claro);border-radius:999px;padding:5px 13px;cursor:pointer;font-size:13px;font-weight:600}.chip.on{background:var(--naranja);border-color:var(--naranja);color:#000}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:14px}.kv dt{color:var(--gris)}.kv dd{margin:0;word-break:break-word}
+.per{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.per .card{padding:12px}.per .v{font-size:22px;font-weight:800}.per .t{color:var(--gris);font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}.per .s{color:var(--claro);font-size:13px}
+#fi{width:min(720px,96vw);max-height:92vh;overflow:auto}
+.tarin{width:92px;padding:6px 8px}
+@media(max-width:700px){.form{grid-template-columns:1fr}header{padding:10px 14px}main{padding:16px 12px 50px}.ocmov{display:none}}
+</style>
+</head>
+<body>
+
+<div id="vLogin" class="login oculto">
+  <div class="logo" style="font-size:28px;text-align:center;margin-bottom:18px">Rapid<b>OU</b> <span style="font-weight:500;font-size:16px;color:var(--gris)">Administrador</span></div>
+  <form class="card" id="fLogin">
+    <label>Correo<input id="lEmail" type="email" autocomplete="username" required></label>
+    <label>Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
+    <div id="lErr" class="err"></div>
+    <button class="btn" id="lBtn">Entrar</button>
+  </form>
+</div>
+
+<div id="vApp" class="oculto">
+  <header>
+    <div class="logo">Rapid<b>OU</b></div>
+    <nav id="nav"></nav>
+    <span class="sub" id="quien"></span>
+    <button class="btn sec peq" id="salir">Salir</button>
+  </header>
+  <main id="main"></main>
+</div>
+
+<dialog id="dlg"></dialog>
+<dialog id="fi"></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const SB_URL='https://qouirvpcytkyrqlmmgcx.supabase.co';
+// Clave pública (anon): es pública por diseño; la seguridad la ponen las reglas de la base de datos.
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFvdWlydnBjeXRreXJxbG1tZ2N4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NTExMjYsImV4cCI6MjExMjMyNzEyNn0.fVAxsqRF83R8yxV65LNLbXNiUMdR036c1Njs9K5XxsM';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=c=>(Number(c||0)/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+const nombre=m=>`${m.nombre||''} ${m.apellido||''}`.trim();
+const hace=iso=>{if(!iso)return 'sin señal';const m=Math.floor((Date.now()-new Date(iso))/60000);return m<1?'ahora mismo':m<60?`hace ${m} min`:m<1440?`hace ${Math.floor(m/60)} h`:`hace ${Math.floor(m/1440)} d`};
+const hora=iso=>iso?new Date(iso).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e?' e':'');d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3500)}
+async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new Error(error.message);return data}
+
+const PESTANAS=[['resumen','Resumen'],['repartidores','Repartidores'],['restaurantes','Restaurantes'],['pedidos','Pedidos'],['reportes','Reportes'],['precios','Precios']];
+let filtroRep='',soloLinea=false,filtroLoc='';let actual='resumen',timer=null,mapa=null,capa=null,reps=[],locs=[],centrado=false;
+
+/* ---------- Sesión ---------- */
+async function iniciar(){
+  const{data:{session}}=await sb.auth.getSession();
+  if(!session){mostrarLogin();return}
+  let ok=false;try{ok=await rpc('es_admin')===true}catch(e){}
+  if(!ok){await sb.auth.signOut();mostrarLogin('Esta cuenta no es de administrador.');return}
+  $('#vLogin').classList.add('oculto');$('#vApp').classList.remove('oculto');
+  $('#quien').textContent=session.user.email;
+  pintarNav();ir(location.hash.slice(1)||'resumen');
+}
+function mostrarLogin(msg){$('#vApp').classList.add('oculto');$('#vLogin').classList.remove('oculto');$('#lErr').textContent=msg||'';clearInterval(timer)}
+$('#fLogin').addEventListener('submit',async e=>{
+  e.preventDefault();$('#lBtn').disabled=true;$('#lErr').textContent='';
+  const{error}=await sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lPass').value});
+  $('#lBtn').disabled=false;
+  if(error){$('#lErr').textContent='Correo o contraseña incorrectos.';return}
+  iniciar();
+});
+$('#salir').onclick=async()=>{await sb.auth.signOut();mostrarLogin()};
+
+function pintarNav(){
+  $('#nav').innerHTML=PESTANAS.map(([id,t])=>`<button data-id="${id}" class="${id===actual?'on':''}">${t}<span class="n oculto" id="n-${id}"></span></button>`).join('');
+  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>ir(b.dataset.id));
+}
+function ir(id){
+  if(!PESTANAS.some(p=>p[0]===id))id='resumen';
+  actual=id;location.hash=id;pintarNav();clearInterval(timer);
+  if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
+  const f={resumen:vResumen,repartidores:vRepartidores,restaurantes:vRestaurantes,pedidos:vPedidos,reportes:vReportes,precios:vPrecios}[id];
+  const run=async()=>{try{await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
+  run();
+  const cada={resumen:15000,repartidores:5000,pedidos:15000,reportes:30000}[id];
+  if(cada)timer=setInterval(()=>{if(!document.hidden&&!$('#dlg').open)run()},cada);
+}
+
+/* ---------- Resumen ---------- */
+async function vResumen(){
+  const[r,p]=await Promise.all([rpc('admin_resumen'),rpc('admin_pedidos',{p_limite:15})]);
+  const c=(t,v,d)=>`<div class="card cifra ${d?'dest':''}"><div class="v">${esc(v)}</div><div class="t">${esc(t)}</div></div>`;
+  $('#main').innerHTML=`<h1><span class="vivo"></span>Resumen de hoy</h1>
+   <div class="grid">
+    ${c('Repartidores en línea',`${r.repartidores_en_linea}/${r.repartidores_total}`,1)}${c('Restaurantes',r.restaurantes_total)}
+    ${c('Pedidos hoy',r.pedidos_hoy)}${c('En curso',r.pedidos_en_curso)}
+    ${c('Esperando repartidor',r.pedidos_esperando,r.pedidos_esperando>0)}${c('Entregados hoy',r.entregados_hoy)}
+    ${c('Cancelados hoy',r.cancelados_hoy)}${c('Importe entregado',eur(r.importe_hoy))}
+    ${c('Reportes abiertos',r.reportes_abiertos,r.reportes_abiertos>0)}
+   </div><h2>Últimos pedidos</h2>${tablaPedidos(p)}`;
+  badge('reportes',r.reportes_abiertos);
+}
+function badge(id,n){const e=$('#n-'+id);if(!e)return;e.textContent=n;e.classList.toggle('oculto',!n)}
+const EST={solicitado:['Esperando',''],asignado:['Asignado','f'],aceptado:['Aceptado','f'],recogido:['En reparto','f'],entregado:['Entregado','v'],cancelado:['Cancelado','r']};
+function tablaPedidos(p){
+  if(!p.length)return '<p class="sub">Todavía no hay pedidos.</p>';
+  return `<div class="card" style="padding:0;overflow:auto"><table><tr><th>#</th><th>Restaurante</th><th>Repartidor</th><th>Hora</th><th>Importe</th><th>Estado</th></tr>${p.map(x=>{const[t,k]=EST[x.estado]||[x.estado,''];
+   return `<tr><td>${x.id}</td><td>${esc(x.restaurante)}</td><td>${esc(x.repartidor||'—')}</td><td>${hora(x.solicitado_en)}</td><td>${x.importe_cent!=null?eur(x.importe_cent):'—'}</td><td><span class="chapa ${k}">${t}</span>${x.sin_repartidor_en&&x.estado==='solicitado'?' <span class="chapa r">sin repartidor</span>':''}</td></tr>`}).join('')}</table></div>`;
+}
+let filtroPed='todos';
+async function vPedidos(){
+  const p=await rpc('admin_pedidos',{p_limite:150});
+  const f=filtroPed==='todos'?p:p.filter(x=>x.estado===filtroPed||(filtroPed==='curso'&&['asignado','aceptado','recogido'].includes(x.estado)));
+  const chips=[['todos','Todos'],['solicitado','Esperando'],['curso','En curso'],['entregado','Entregados'],['cancelado','Cancelados']];
+  $('#main').innerHTML=`<h1><span class="vivo"></span>Pedidos</h1><div class="barra">${chips.map(([k,t])=>`<button class="chip ${k===filtroPed?'on':''}" data-f="${k}">${t}</button>`).join('')}<span class="sub">${f.length} pedidos (últimos 150)</span></div>${tablaPedidos(f)}`;
+  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filtroPed=b.dataset.f;vPedidos()});
+}
+
+/* ---------- Repartidores (tiempo real) ---------- */
+async function vRepartidores(){
+  reps=await rpc('admin_repartidores');
+  if(!$('#mapa')){
+    $('#main').innerHTML=`<h1><span class="vivo"></span>Repartidores en tiempo real</h1><div id="mapa"></div><div class="sub" style="margin-bottom:14px">Naranja: en línea · Gris: sin señal reciente (más de 3 min) · Blanco R: restaurante. Se actualiza cada 5 segundos.</div><div class="barra"><input id="buscar" placeholder="Buscar por nombre, teléfono, correo o matrícula…" value="${esc(filtroRep)}"><button class="chip ${soloLinea?'on':''}" id="soloL">Solo en línea</button></div><div id="lista"></div>`;
+    $('#buscar').oninput=e=>{filtroRep=e.target.value;pintarRep()};$('#soloL').onclick=e=>{soloLinea=!soloLinea;e.target.classList.toggle('on',soloLinea);pintarRep()};
+    mapa=L.map('mapa').setView([42.3358,-7.8639],13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(mapa);
+    capa=L.layerGroup().addTo(mapa);centrado=false;
+    locs=await rpc('admin_restaurantes');
+  }
+  capa.clearLayers();const pts=[];
+  locs.forEach(l=>{if(l.lat!=null&&l.lng!=null&&l.activo)L.marker([l.lat,l.lng],{icon:L.divIcon({className:'',html:'<div class="pin" style="background:#fff">R</div>',iconSize:[34,34],iconAnchor:[17,17]})}).bindPopup(`<b>${esc(l.local||nombre(l))}</b><br>${esc(l.direccion)}`).addTo(capa)});
+  reps.forEach(r=>{if(!r.en_linea||r.lat==null||r.lng==null)return;
+    const viejo=!r.ubicacion_en||(Date.now()-new Date(r.ubicacion_en))>180000;pts.push([r.lat,r.lng]);
+    L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',html:`<div class="pin" style="background:${viejo?'#8d8d8d':'#FF7A1A'}">${esc((r.nombre||'?')[0].toUpperCase())}</div>`,iconSize:[34,34],iconAnchor:[17,17]})})
+     .bindPopup(`<b>${esc(nombre(r))}</b><br>${esc(r.moto||'')} ${esc(r.matricula||'')}<br>Posición: ${hace(r.ubicacion_en)}`).addTo(capa)});
+  if(!centrado&&pts.length){mapa.fitBounds(pts,{padding:[50,50],maxZoom:15});centrado=true}
+  pintarRep();
+}
+function pintarRep(){
+  const q=filtroRep.toLowerCase();
+  const l=reps.filter(r=>(!soloLinea||r.en_linea)&&(!q||[nombre(r),r.telefono,r.email,r.matricula,r.moto].join(' ').toLowerCase().includes(q)));
+  const en=reps.filter(r=>r.en_linea).length;
+  $('#lista').innerHTML=`<h2 style="margin-top:6px">${en} en línea de ${reps.length}</h2>`+(l.length?`<div class="card" style="padding:0;overflow:auto"><table><tr><th>Repartidor</th><th>Estado</th><th class="ocmov">Moto</th><th>Hoy</th><th>Posición</th><th></th></tr>${l.map(r=>`<tr class="${r.activo?'':'off'}">
+    <td><b class="lnk" data-ficha="${r.id}">${esc(nombre(r))}</b><div class="sub">${esc(r.telefono||'')} · ${esc(r.email)}</div></td>
+    <td>${!r.activo?'<span class="chapa r">Deshabilitado</span>':r.en_linea?'<span class="chapa v">En línea</span>':'<span class="chapa">Desconectado</span>'}${r.pedido_en_curso?` <span class="chapa f">${esc(r.pedido_en_curso)}</span>`:''}</td>
+    <td class="ocmov">${esc([r.moto,r.matricula].filter(Boolean).join(' · '))}</td><td>${r.entregados_hoy}</td><td>${hace(r.ubicacion_en)}</td>
+    <td><div class="acciones">${r.lat!=null?`<button class="btn sec peq" data-ver="${r.id}">Ver mapa</button>`:''}<button class="btn sec peq" data-ficha="${r.id}">Ficha</button>${botonActivo(r)}</div></td></tr>`).join('')}</table></div>`:'<p class="sub">No hay repartidores con ese filtro.</p>');
+  enlazarAcciones('repartidor');
+  $('#lista').querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>{const r=reps.find(x=>x.id===b.dataset.ver);mapa.setView([r.lat,r.lng],17);window.scrollTo({top:0,behavior:'smooth'})});
+}
+const botonActivo=x=>x.activo?`<button class="btn mal peq" data-act="${x.id}" data-v="0">Deshabilitar</button>`:`<button class="btn ok peq" data-act="${x.id}" data-v="1">Habilitar</button>`;
+function enlazarAcciones(tipo){
+  const base=tipo==='repartidor'?reps:locs;
+  document.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
+    const x=base.find(y=>y.id===b.dataset.act),h=b.dataset.v==='1';
+    const n=x.local||nombre(x);
+    if(!h&&!confirm(`¿Deshabilitar a ${n}? No podrá usar la app hasta que lo vuelvas a habilitar.`))return;
+    b.disabled=true;
+    try{await rpc('admin_set_activo',{p_id:x.id,p_activo:h});aviso(h?`${n} habilitado`:`${n} deshabilitado`);await ({repartidor:vRepartidores,restaurante:vRestaurantes})[tipo]()}catch(e){aviso(e.message,1);b.disabled=false}
+  });
+  document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>(tipo==='repartidor'?editarRep:editarLoc)(base.find(y=>y.id===b.dataset.ed)));
+  document.querySelectorAll('[data-ficha]').forEach(b=>b.onclick=()=>ficha(tipo,base.find(y=>y.id===b.dataset.ficha)));
+}
+
+/* ---------- Restaurantes ---------- */
+async function vRestaurantes(){
+  locs=await rpc('admin_restaurantes');
+  $('#main').innerHTML=`<h1>Restaurantes</h1><div class="barra"><input id="buscar" placeholder="Buscar por nombre, dirección, teléfono o correo…" value="${esc(filtroLoc)}"><span class="sub">Tarifa por reparto: escribe el importe y pulsa Enter para guardar.</span></div><div id="lista"></div>`;
+  $('#buscar').oninput=e=>{filtroLoc=e.target.value;pintarLoc()};
+  pintarLoc();
+}
+function pintarLoc(){
+  const q=filtroLoc.toLowerCase();
+  const l=locs.filter(x=>!q||[x.local,nombre(x),x.direccion,x.telefono,x.telefono_local,x.email].join(' ').toLowerCase().includes(q));
+  $('#lista').innerHTML=l.length?`<div class="card" style="padding:0;overflow:auto"><table><tr><th>Local</th><th>Dirección</th><th>Tarifa €</th><th class="ocmov">Este mes</th><th>Estado</th><th></th></tr>${l.map(x=>`<tr class="${x.activo?'':'off'}">
+   <td><b class="lnk" data-ficha="${x.id}">${esc(x.local||nombre(x))}</b><div class="sub">${esc(nombre(x))} · ${esc(x.telefono||x.telefono_local||'')}<br>${esc(x.email)}</div></td>
+   <td>${esc(x.direccion||'Sin dirección')}<div class="sub">${x.lat!=null?'Ubicación fijada':'Sin ubicación en el mapa'}</div></td>
+   <td><input class="tarin" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}"></td>
+   <td class="ocmov">${x.pedidos_mes} pedidos<div class="sub">${eur(x.importe_mes)}</div></td>
+   <td>${x.activo?'':'<span class="chapa r">Deshabilitado</span> '}<span class="chapa ${x.suscripcion==='activa'?'v':''}">${esc(x.suscripcion||'sin plan')}</span></td>
+   <td><div class="acciones"><button class="btn sec peq" data-ficha="${x.id}">Ficha</button><button class="btn sec peq" data-ed="${x.id}">Editar</button>${botonActivo(x)}</div></td></tr>`).join('')}</table></div>`:'<p class="sub">No hay restaurantes con ese filtro.</p>';
+  enlazarAcciones('restaurante');
+  $('#lista').querySelectorAll('[data-tar]').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')i.blur()}));
+  $('#lista').querySelectorAll('[data-tar]').forEach(i=>i.addEventListener('change',async()=>{
+    const x=locs.find(y=>y.id===i.dataset.tar),v=i.value.trim()===''?null:Number(i.value.replace(',','.'));
+    if(v!=null&&!(v>=0)){aviso('Escribe un importe válido.',1);return}
+    try{await rpc('admin_guardar_restaurante',{p_id:x.id,p_tarifa_cent:v==null?null:Math.round(v*100),p_direccion:x.direccion,p_lat:x.lat,p_lng:x.lng});x.tarifa_cent=v==null?null:Math.round(v*100);aviso(`Tarifa de ${x.local||nombre(x)}: ${v==null?'sin fijar':eur(x.tarifa_cent)}`)}catch(e){aviso(e.message,1)}
+  }));
+}
+
+/* ---------- Ficha detallada ---------- */
+async function ficha(tipo,x){
+  const d=$('#fi');d.innerHTML='<p class="sub">Cargando…</p>';d.showModal();
+  let det;try{det=await rpc('admin_detalle',{p_id:x.id})}catch(e){d.innerHTML=`<p class="err">${esc(e.message)}</p><button class="btn sec" onclick="document.getElementById('fi').close()">Cerrar</button>`;return}
+  const rep=tipo==='repartidor',P=det.periodos||{},s=det.suscripcion;
+  const per=(t,k)=>{const v=P[k]||{};return `<div class="card"><div class="t">${t}</div><div class="v">${v.entregados||0} <span style="font-size:13px;color:var(--gris);font-weight:600">entregados</span></div><div class="s">${eur(v.importe)} · ${v.pedidos||0} pedidos${v.cancelados?` · ${v.cancelados} cancelados`:''}</div></div>`};
+  const filas=(det.pedidos||[]).map(p=>{const[t,k]=EST[p.estado]||[p.estado,''];return `<tr><td>#${p.id}${p.de>1?` <span class="sub">(${p.numero}/${p.de})</span>`:''}</td><td>${hora(p.solicitado_en)}</td><td>${esc(p.otro||'—')}</td><td>${p.importe_cent!=null?eur(p.importe_cent):'—'}</td><td><span class="chapa ${k}">${t}</span></td></tr>`}).join('');
+  const fin=s?(s.estado==='prueba'?`Prueba hasta ${hora(s.prueba_fin)}`:s.periodo_fin?`Pagada hasta ${hora(s.periodo_fin)}`:''):'';
+  d.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><div><h2 style="margin:0">${esc(rep?nombre(x):(x.local||nombre(x)))}</h2><div class="sub">${rep?'Repartidor':'Restaurante'} · alta ${hora(det.creado_en)}</div></div>
+    <div>${x.activo?'<span class="chapa v">Habilitado</span>':'<span class="chapa r">Deshabilitado</span>'}${rep&&x.en_linea?' <span class="chapa v">En línea</span>':''}</div></div>
+   <div class="per">${per('Hoy','hoy')}${per('Semana','semana')}${per('Mes','mes')}</div>
+   <dl class="kv">
+    ${rep?`<dt>Nombre</dt><dd>${esc(nombre(x))}</dd><dt>Teléfono</dt><dd>${esc(x.telefono||'—')}</dd><dt>Correo</dt><dd>${esc(x.email)}</dd><dt>DNI / NIE</dt><dd>${esc(x.dni||'—')}</dd><dt>Moto</dt><dd>${esc([x.moto,x.matricula].filter(Boolean).join(' · ')||'—')}</dd><dt>Última posición</dt><dd>${hace(x.ubicacion_en)}</dd>`
+      :`<dt>Titular</dt><dd>${esc(nombre(x))}</dd><dt>Teléfono</dt><dd>${esc(x.telefono||'—')} / local: ${esc(x.telefono_local||'—')}</dd><dt>Correo</dt><dd>${esc(x.email)}</dd><dt>CIF / NIF</dt><dd>${esc(x.cif||'—')}</dd><dt>Dirección</dt><dd>${esc(x.direccion||'—')}</dd><dt>Ubicación</dt><dd>${x.lat!=null?`${x.lat}, ${x.lng}`:'Sin fijar'}</dd><dt>Tarifa de reparto</dt><dd><b>${x.tarifa_cent!=null?eur(x.tarifa_cent):'Sin fijar'}</b></dd>`}
+    <dt>Suscripción</dt><dd>${s?`${esc(s.plan||'')} · <span class="chapa ${s.estado==='activa'?'v':''}">${esc(s.estado)}</span> ${esc(fin)}`:'Sin suscripción'}</dd>
+   </dl>
+   <h2>Últimos pedidos</h2>${filas?`<div style="overflow:auto"><table><tr><th>#</th><th>Hora</th><th>${rep?'Restaurante':'Repartidor'}</th><th>Importe</th><th>Estado</th></tr>${filas}</table></div>`:'<p class="sub">Sin pedidos todavía.</p>'}
+   <div class="acciones" style="justify-content:flex-end;margin-top:18px"><button class="btn sec" id="fiC">Cerrar</button><button class="btn sec" id="fiE">Editar datos</button>${x.activo?'<button class="btn mal" id="fiA">Deshabilitar</button>':'<button class="btn ok" id="fiA">Habilitar</button>'}</div>`;
+  $('#fiC').onclick=()=>d.close();
+  $('#fiE').onclick=()=>{d.close();(rep?editarRep:editarLoc)(x)};
+  $('#fiA').onclick=async()=>{const h=!x.activo;if(!h&&!confirm(`¿Deshabilitar a ${rep?nombre(x):(x.local||nombre(x))}? No podrá usar la app hasta que lo vuelvas a habilitar.`))return;
+    try{await rpc('admin_set_activo',{p_id:x.id,p_activo:h});d.close();aviso(h?'Habilitado':'Deshabilitado');ir(actual)}catch(e){aviso(e.message,1)}};
+}
+
+/* ---------- Edición ---------- */
+const campo=(id,t,v,tipo='text',ancho)=>`<label class="${ancho?'ancho':''}">${t}<input id="${id}" type="${tipo}" ${tipo==='number'?'step="any"':''} value="${esc(v??'')}"></label>`;
+const val=id=>$('#'+id).value.trim();
+const num=id=>{const v=val(id).replace(',','.');return v===''?null:Number(v)};
+function abrir(titulo,html,guardar){
+  $('#dlg').innerHTML=`<h2 style="margin-top:0">${esc(titulo)}</h2><div class="form">${html}</div><p class="err" id="dErr"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="dCan">Cancelar</button><button class="btn" id="dOk">Guardar</button></div>`;
+  $('#dlg').showModal();$('#dCan').onclick=()=>$('#dlg').close();
+  $('#dOk').onclick=async()=>{$('#dOk').disabled=true;$('#dErr').textContent='';try{await guardar();$('#dlg').close();aviso('Guardado');ir(actual)}catch(e){$('#dErr').textContent=e.message;$('#dOk').disabled=false}};
+}
+function editarRep(r){
+  abrir('Editar repartidor',
+   campo('eN','Nombre',r.nombre)+campo('eA','Apellido',r.apellido)+campo('eT','Teléfono',r.telefono,'tel')+campo('eD','DNI / NIE',r.dni)+campo('eM','Moto (modelo)',r.moto)+campo('eP','Matrícula',r.matricula)+
+   `<div class="ancho sub">Correo: ${esc(r.email)} (no se cambia desde aquí)</div>`,
+   ()=>rpc('admin_editar_repartidor',{p_id:r.id,p_nombre:val('eN'),p_apellido:val('eA'),p_telefono:val('eT'),p_dni:val('eD'),p_moto:val('eM'),p_matricula:val('eP')}));
+}
+function editarLoc(l){
+  abrir('Editar restaurante',
+   campo('eL','Nombre del restaurante',l.local,'text',1)+campo('eN','Nombre del titular',l.nombre)+campo('eA','Apellido',l.apellido)+campo('eT','Teléfono del titular',l.telefono,'tel')+campo('eTL','Teléfono del local',l.telefono_local,'tel')+campo('eC','CIF / NIF',l.cif)+
+   campo('eTa','Tarifa por reparto (€)',l.tarifa_cent!=null?(l.tarifa_cent/100).toFixed(2).replace('.',','):'','text')+
+   campo('eDi','Dirección de recogida',l.direccion,'text',1)+campo('eLa','Latitud',l.lat,'number')+campo('eLn','Longitud',l.lng,'number')+
+   `<div class="ancho"><button class="btn sec peq" id="geo" type="button">Calcular ubicación desde la dirección</button> <span class="sub" id="geoT">Si dejas latitud y longitud vacías, se calculan solas al guardar.</span></div>`,
+   async()=>{
+     let la=num('eLa'),ln=num('eLn');
+     if((la==null)!==(ln==null))throw new Error('Escribe latitud y longitud, o deja las dos vacías.');
+     if(la==null&&val('eDi')){const p=await geocodificar(val('eDi'));if(p){la=p.lat;ln=p.lng}}
+     const t=num('eTa');
+     await rpc('admin_editar_restaurante',{p_id:l.id,p_nombre:val('eN'),p_apellido:val('eA'),p_telefono:val('eT'),p_local:val('eL'),p_cif:val('eC'),p_telefono_local:val('eTL'),p_direccion:val('eDi'),p_tarifa_cent:t==null?null:Math.round(t*100),p_lat:la,p_lng:ln});
+   });
+  $('#geo').onclick=async()=>{const p=await geocodificar(val('eDi'));if(p){$('#eLa').value=p.lat;$('#eLn').value=p.lng;$('#geoT').textContent='Ubicación encontrada.'}else $('#geoT').textContent='No se encontró esa dirección.'};
+}
+async function geocodificar(d){
+  try{const q=/ourense/i.test(d)?d:d+', Ourense';
+   const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=es&accept-language=es&q='+encodeURIComponent(q));
+   const j=await r.json();return j.length?{lat:+j[0].lat,lng:+j[0].lon}:null}catch(e){return null}
+}
+
+/* ---------- Reportes ---------- */
+const TIPOS={fallo:'Fallo de la app',pedido:'Pedido',pago:'Suscripción o pago',otro:'Otra cosa'};
+async function vReportes(){
+  const r=await rpc('admin_reportes');badge('reportes',r.filter(x=>x.estado!=='resuelto').length);
+  $('#main').innerHTML=`<h1>Reportes de ayuda</h1>`+(r.length?r.map(x=>`<div class="card" style="margin-bottom:10px">
+   <div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(TIPOS[x.tipo]||x.tipo)}</b><span class="chapa ${x.estado==='resuelto'?'v':'f'}">${esc(x.estado)}</span></div>
+   <p style="white-space:pre-wrap;margin:8px 0">${esc(x.mensaje)}</p>
+   <div class="sub">${esc(x.autor||'')} (${esc(x.cuenta||'')}) · ${esc(x.email||'')} ${x.telefono?'· '+esc(x.telefono):''}<br>${hace(x.creado_en)} · app ${esc(x.app_version||'?')}</div>
+   <div class="acciones" style="margin-top:10px">${x.estado==='abierto'?`<button class="btn sec peq" data-r="${x.id}|en revision">En revisión</button>`:''}${x.estado!=='resuelto'?`<button class="btn peq" data-r="${x.id}|resuelto">Resuelto</button>`:`<button class="btn sec peq" data-r="${x.id}|abierto">Reabrir</button>`}</div></div>`).join(''):'<p class="sub">No hay reportes.</p>');
+  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const[i,e]=b.dataset.r.split('|');b.disabled=true;try{await rpc('admin_estado_reporte',{p_id:+i,p_estado:e});vReportes()}catch(er){aviso(er.message,1);b.disabled=false}});
+}
+
+/* ---------- Precios ---------- */
+async function vPrecios(){
+  const p=await rpc('admin_planes');
+  $('#main').innerHTML=`<h1>Precios</h1><p class="sub">Suscripción mensual de cada tipo de cuenta. La tarifa por reparto de cada local se cambia en Restaurantes → Editar.</p>`+p.map(x=>`<div class="card" style="margin-bottom:12px;max-width:520px"><b>${esc(x.nombre)}</b><div class="sub">${x.dias_prueba} día(s) de prueba gratis</div>
+   <div style="display:flex;gap:10px;margin-top:12px;align-items:end"><label style="flex:1">Precio al mes (€)<input data-p="${esc(x.id)}" value="${(x.precio_cent/100).toFixed(2).replace('.',',')}"></label><button class="btn" data-g="${esc(x.id)}">Guardar</button></div></div>`).join('');
+  document.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{
+    const v=Number(document.querySelector(`[data-p="${b.dataset.g}"]`).value.replace(',','.'));
+    if(!(v>=0)){aviso('Escribe un precio válido.',1);return}
+    try{await rpc('admin_precio_plan',{p_id:b.dataset.g,p_precio_cent:Math.round(v*100)});aviso('Precio guardado')}catch(e){aviso(e.message,1)}
+  });
+}
+
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')mostrarLogin()});
+iniciar();
+</script>
+</body>
+</html>
