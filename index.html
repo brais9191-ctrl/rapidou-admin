@@ -203,14 +203,21 @@ async function vCurso(){
 /* ---------- Repartidores (tiempo real) ---------- */
 async function vRepartidores(){
   reps=await rpc('admin_repartidores');
-  if(!$('#mapa')){
+  if(actual!=='repartidores')return;
+  if(!$('#mapa')||!capa){
+    if(mapa){try{mapa.remove()}catch(e){}mapa=null;capa=null}
     $('#main').innerHTML=`<h1><span class="vivo"></span>Repartidores en tiempo real</h1><div id="mapa"></div><div class="sub" style="margin-bottom:14px">Naranja: en línea · Gris: sin señal reciente (más de 3 min). Se actualiza cada 5 segundos.</div><div class="barra"><input id="buscar" placeholder="Buscar por nombre, teléfono, correo o matrícula…" value="${esc(filtroRep)}"><button class="chip ${soloLinea?'on':''}" id="soloL">Solo en línea</button><button class="btn peq" id="nuevo" style="margin-left:auto">+ Nueva cuenta</button></div><div id="lista"></div>`;
     $('#nuevo').onclick=()=>nuevaCuenta('repartidor');
     $('#buscar').oninput=e=>{filtroRep=e.target.value;pintarRep()};$('#soloL').onclick=e=>{soloLinea=!soloLinea;e.target.classList.toggle('on',soloLinea);pintarRep()};
-    mapa=L.map('mapa').setView([42.3358,-7.8639],13);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(mapa);
-    capa=L.layerGroup().addTo(mapa);centrado=false;
+    if(typeof L==='undefined'){$('#mapa').innerHTML='<p class="sub" style="padding:20px">No se pudo cargar el mapa (revisa tu conexión o desactiva el bloqueador de contenido). La lista de abajo sigue funcionando.</p>';pintarRep();return}
+    try{
+      mapa=L.map('mapa').setView([42.3358,-7.8639],13);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(mapa);
+      capa=L.layerGroup().addTo(mapa);centrado=false;
+      setTimeout(()=>{try{mapa&&mapa.invalidateSize()}catch(e){}},200);
+    }catch(e){mapa=null;capa=null;pintarRep();return}
   }
+  if(!capa){pintarRep();return}
   capa.clearLayers();const pts=[];
   reps.forEach(r=>{if(!r.en_linea||r.lat==null||r.lng==null)return;
     const viejo=!r.ubicacion_en||(Date.now()-new Date(r.ubicacion_en))>180000;pts.push([r.lat,r.lng]);
@@ -229,7 +236,7 @@ function pintarRep(){
     <td class="ocmov">${esc([r.moto,r.matricula].filter(Boolean).join(' · '))}</td><td>${r.entregados_hoy}</td><td>${hace(r.ubicacion_en)}</td>
     <td><div class="acciones">${r.lat!=null?`<button class="btn sec peq" data-ver="${r.id}">Ver mapa</button>`:''}<button class="btn sec peq" data-ficha="${r.id}">Ficha</button>${botonActivo(r)}</div></td></tr>`).join('')}</table></div>`:'<p class="sub">No hay repartidores con ese filtro.</p>');
   enlazarAcciones('repartidor');
-  $('#lista').querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>{const r=reps.find(x=>x.id===b.dataset.ver);mapa.setView([r.lat,r.lng],17);window.scrollTo({top:0,behavior:'smooth'})});
+  $('#lista').querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>{const r=reps.find(x=>x.id===b.dataset.ver);if(mapa)mapa.setView([r.lat,r.lng],17);window.scrollTo({top:0,behavior:'smooth'})});
 }
 const botonActivo=x=>x.activo?`<button class="btn mal peq" data-act="${x.id}" data-v="0">Deshabilitar</button>`:`<button class="btn ok peq" data-act="${x.id}" data-v="1">Habilitar</button>`;
 function enlazarAcciones(tipo){
