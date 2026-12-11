@@ -413,12 +413,14 @@ async function enviarCorreoCuenta(id){
   try{const{data,error}=await sb.functions.invoke('correo-cuenta',{body:{id}});if(error)throw error;return data||{}}
   catch(e){return{enviado:false,error:'el servicio de correo no responde'}}
 }
+const DOCT={registro_empresa:'Registro de empresa',dni:'DNI',nie:'NIE',pasaporte:'Pasaporte'};
+function docTxt(x){return x.doc_numero?((DOCT[x.doc_tipo]||'Documento')+': '+x.doc_numero):''}
 async function vSolicitudes(){
   const l=await pendientesBadge();
   const dato=(t,v)=>v?`<dt>${t}</dt><dd>${esc(v)}</dd>`:'';
   $('#main').innerHTML=`<h1>Solicitudes de registro</h1><p class="sub">Las cuentas nuevas no pueden usar la app hasta que las apruebes. Al decidir, se envía un correo a la persona con sus datos para que los verifique.</p>`+
   (l.length?l.map(x=>`<div class="card" style="margin-bottom:12px;max-width:640px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><b>${esc(x.tipo==='restaurante'?(x.local||'Restaurante'):((x.nombre||'')+' '+(x.apellido||'')))}</b><div class="sub">${x.tipo==='restaurante'?'Restaurante':'Repartidor'} · registrado ${hora(x.creado_en)}</div></div></div>
-   <dl style="margin:12px 0;display:grid;grid-template-columns:150px 1fr;gap:4px 10px">${dato('Nombre',(x.nombre||'')+' '+(x.apellido||''))}${dato('Correo',x.email)}${dato('Teléfono',x.telefono)}${dato('Local',x.local)}${dato('Dirección',x.direccion)}${dato('CIF',x.cif)}${dato('DNI / NIE',x.dni)}${dato('Moto',x.moto)}${dato('Matrícula',x.matricula)}</dl>
+   <dl style="margin:12px 0;display:grid;grid-template-columns:150px 1fr;gap:4px 10px">${dato('Nombre',(x.nombre||'')+' '+(x.apellido||''))}${dato('Correo',x.email)}${dato('Teléfono',x.telefono)}${dato('Local',x.local)}${dato('Dirección',x.direccion)}${dato('CIF',x.cif)}${dato('DNI / NIE',x.dni)}${dato('Moto',x.moto)}${dato('Matrícula',x.matricula)}${dato('Documento',docTxt(x))}</dl>
    <div class="acciones"><button class="btn" data-ap="${x.id}">Aprobar y avisar por correo</button> <button class="btn sec" data-re="${x.id}">Rechazar</button></div></div>`).join(''):'<p class="sub">No hay solicitudes pendientes.</p>');
   document.querySelectorAll('[data-ap]').forEach(b=>b.onclick=async()=>{
     b.disabled=true;
