@@ -5,19 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>RapidOU · Administrador</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://qouirvpcytkyrqlmmgcx.supabase.co">
 <style>
 :root{--naranja:#FF7A1A;--negro:#0b0b0b;--tarjeta:#171717;--borde:#2a2a2a;--gris:#8d8d8d;--claro:#c9c9c9;--ok:#4CD964;--rojo:#ff5a4d}
 *{box-sizing:border-box}
 body{margin:0;background:var(--negro);color:#fff;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input,select{font:inherit}
 .oculto{display:none!important}
-header{display:flex;align-items:center;gap:16px;padding:12px 24px;border-bottom:1px solid var(--borde);position:sticky;top:0;background:var(--negro);z-index:1000;flex-wrap:wrap}
-.logo{font-weight:800;font-size:20px;letter-spacing:.3px}.logo b{color:var(--naranja)}
-nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
-nav button{background:none;border:0;color:var(--claro);padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:600}
-nav button.on{background:rgba(255,122,26,.16);color:var(--naranja)}
-nav button .n{background:var(--naranja);color:#000;border-radius:9px;padding:0 6px;font-size:12px;margin-left:6px}
+.logo{font-weight:800;font-size:20px;letter-spacing:.3px;padding:2px 10px 10px}.logo b{color:var(--naranja)}
+#vApp{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+#side{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--borde);padding:16px 10px;background:#0f0f0f;display:flex;flex-direction:column}
+#nav{flex:1}
+.sg{font-size:11px;color:var(--gris);text-transform:uppercase;letter-spacing:.6px;margin:16px 10px 5px}
+#nav button{display:flex;width:100%;align-items:center;background:none;border:0;color:var(--claro);padding:8px 10px;border-radius:10px;cursor:pointer;font-weight:600;text-align:left}
+#nav button:hover{background:#1b1b1b}
+#nav button.on{background:rgba(255,122,26,.16);color:var(--naranja)}
+#nav button .n{background:var(--naranja);color:#000;border-radius:9px;padding:0 6px;font-size:12px;margin-left:auto}
+.pie{border-top:1px solid var(--borde);padding-top:10px;display:grid;gap:8px}
+.top{display:flex;align-items:center;gap:10px;padding:12px 24px;border-bottom:1px solid var(--borde);position:sticky;top:0;background:var(--negro);z-index:1000}
+.bus{position:relative;flex:1;max-width:520px}
+#res{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;overflow:hidden;z-index:1200;box-shadow:0 10px 30px #000a}
+#res button{display:flex;gap:8px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--borde);color:#fff;padding:10px 12px;text-align:left;cursor:pointer}
+#res button:hover{background:#222}#res .t{color:var(--gris);font-size:12px;margin-left:auto}
+.mov,#movbar,#velo{display:none}
 main{max-width:1180px;margin:0 auto;padding:22px 24px 60px}
 h1{font-size:26px;margin:0 0 16px}h2{font-size:17px;margin:26px 0 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
@@ -53,12 +63,15 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 #fi{width:min(720px,96vw);max-height:92vh;overflow:auto}
 .tarin{width:92px;padding:6px 8px}
 @media(max-width:768px){
-header{gap:8px;padding:10px 12px;justify-content:space-between;flex-wrap:wrap}
-header .logo{font-size:18px}
-#quien{display:none}
-nav{order:3;flex:0 0 100%;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-nav::-webkit-scrollbar{display:none}
-nav button{flex:0 0 auto;white-space:nowrap;padding:8px 14px;font-size:14px;border-radius:999px}
+#vApp{display:block;padding-bottom:64px}
+#side{position:fixed;left:-270px;top:0;bottom:0;width:250px;z-index:1600;transition:left .2s;height:auto}
+#side.abierto{left:0}
+#velo.on{display:block;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1500}
+.top{padding:10px 12px;gap:8px}
+.mov{display:inline-block}.top .txt{display:none}
+#movbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;background:#0f0f0f;border-top:1px solid var(--borde);z-index:1400}
+#movbar button{background:none;border:0;color:var(--claro);padding:10px 4px 12px;font-size:12px;font-weight:600;cursor:pointer}
+#movbar button.on{color:var(--naranja)}
 main{padding:14px 12px 50px}
 h1{font-size:22px}
 .card{padding:14px}
@@ -91,20 +104,27 @@ dialog{padding:16px}
 </div>
 
 <div id="vApp" class="oculto">
-  <header>
+  <aside id="side">
     <div class="logo">Rapid<b>OU</b></div>
     <nav id="nav"></nav>
-    <span class="sub" id="quien"></span>
-    <button class="btn sec peq" id="salir">Salir</button>
-  </header>
-  <main id="main"></main>
+    <div class="pie"><span class="sub" id="quien"></span><button class="btn sec peq" id="salir">Salir</button></div>
+  </aside>
+  <div id="velo"></div>
+  <div class="cuerpo">
+    <div class="top">
+      <button class="btn sec peq mov" id="menu" aria-label="Abrir menú">Menú</button>
+      <div class="bus"><input id="busca" type="search" placeholder="Buscar pedido, repartidor o restaurante" autocomplete="off"><div id="res" class="oculto"></div></div>
+      <button class="btn" id="nuevoPed">+<span class="txt"> Crear pedido</span></button>
+    </div>
+    <main id="main"></main>
+  </div>
+  <div id="movbar"><button data-ir="curso">En curso</button><button data-ir="pedidos">Pedidos</button><button data-ir="crear">Crear</button><button id="movMenu">Menú</button></div>
 </div>
 
 <dialog id="dlg"></dialog>
 <dialog id="fi"></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const SB_URL='https://qouirvpcytkyrqlmmgcx.supabase.co';
 // Clave pública (anon): es pública por diseño; la seguridad la ponen las reglas de la base de datos.
@@ -120,7 +140,10 @@ function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e
 async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new Error(error.message);return data}
 
 const SUSC=false; // suscripciones desactivadas de momento (cambiar a true para volver a mostrarlas)
-const PESTANAS=[['resumen','Resumen'],['curso','En curso'],['crear','Crear pedido'],['solicitudes','Solicitudes'],['repartidores','Repartidores'],['restaurantes','Restaurantes'],['eliminadas','Eliminadas'],['documentos','Documentos'],['pedidos','Pedidos'],['finanzas','Finanzas'],['incidencias','Incidencias'],['zonas','Zonas'],['avisos','Avisos'],['actividad','Actividad'],['salud','Salud'],['reportes','Reportes'],['app','App'],...(SUSC?[['precios','Precios']]:[])];
+const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas'],...(SUSC?[['precios','Precios']]:[])]],['Comunicación',[['avisos','Avisos'],['reportes','Reportes']]],['Sistema',[['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+const PESTANAS=GRUPOS.flatMap(g=>g[1]);
+const ALTAS=[['solicitudes','Solicitudes'],['documentos','Documentos'],['eliminadas','Eliminadas']];
+let sub='solicitudes';const cnt={};
 let canal=null,rtT=null;let filtroRep='',soloLinea=false,filtroLoc='';let actual='resumen',timer=null,mapa=null,capa=null,reps=[],locs=[],centrado=false;
 
 /* ---------- Sesión ---------- */
@@ -144,17 +167,21 @@ $('#fLogin').addEventListener('submit',async e=>{
 $('#salir').onclick=async()=>{await sb.auth.signOut();mostrarLogin()};
 
 function pintarNav(){
-  $('#nav').innerHTML=PESTANAS.map(([id,t])=>`<button data-id="${id}" class="${id===actual?'on':''}">${t}<span class="n oculto" id="n-${id}"></span></button>`).join('');
-  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>ir(b.dataset.id));
+  $('#nav').innerHTML=GRUPOS.map(([g,l])=>`<div class="sg">${g}</div>`+l.map(([id,t])=>`<button data-id="${id}" class="${id===actual?'on':''}">${t}<span class="n oculto" id="n-${id}"></span></button>`).join('')).join('');
+  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{cerrarMenu();ir(b.dataset.id==='altas'?sub:b.dataset.id)});
+  Object.keys(cnt).forEach(k=>badge(k,cnt[k]));
+  document.querySelectorAll('#movbar [data-ir]').forEach(b=>b.classList.toggle('on',b.dataset.ir===actual));
 }
+function cerrarMenu(){$('#side').classList.remove('abierto');$('#velo').classList.remove('on')}
 function ir(id){
+  if(ALTAS.some(a=>a[0]===id)){sub=id;id='altas'}
   if(!PESTANAS.some(p=>p[0]===id))id='resumen';
-  actual=id;location.hash=id;pintarNav();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
+  actual=id;location.hash=id==='altas'?sub:id;pintarNav();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
-  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,restaurantes:vRestaurantes,eliminadas:vEliminadas,documentos:vDocumentos,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,pedidos:vPedidos,solicitudes:vSolicitudes,reportes:vReportes,app:vVersion,precios:vPrecios}[id];
-  const run=async()=>{try{await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
+  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,pedidos:vPedidos,reportes:vReportes,app:vVersion,precios:vPrecios}[id];
+  const run=async()=>{try{if(id==='repartidores'||id==='zonas')await cargarMapa();await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
-  const cada={solicitudes:15000,resumen:15000,curso:10000,repartidores:5000,pedidos:15000,reportes:30000}[id];
+  const cada={altas:sub==='solicitudes'?15000:0,resumen:15000,curso:10000,repartidores:5000,pedidos:15000,reportes:30000}[id];
   if(cada)timer=setInterval(()=>{if(!document.hidden&&!$('#dlg').open)run()},cada);
 }
 
@@ -172,7 +199,7 @@ async function vResumen(){
    </div><h2>Últimos pedidos</h2>${tablaPedidos(p)}`;
   badge('reportes',r.reportes_abiertos);badge('curso',r.pedidos_en_curso);
 }
-function badge(id,n){const e=$('#n-'+id);if(!e)return;e.textContent=n;e.classList.toggle('oculto',!n)}
+function badge(id,n){cnt[id]=n;const a=id==='solicitudes'||id==='documentos';const t=a?(cnt.solicitudes||0)+(cnt.documentos||0):n;const e=$('#n-'+(a?'altas':id));if(e){e.textContent=t;e.classList.toggle('oculto',!t)}const c=document.querySelector('[data-alta="'+id+'"] .n');if(c){c.textContent=n;c.classList.toggle('oculto',!n)}}
 const EST={solicitado:['Esperando',''],asignado:['Asignado','f'],aceptado:['Aceptado','f'],recogido:['En reparto','f'],entregado:['Entregado','v'],cancelado:['Cancelado','r']};
 function tablaPedidos(p){
   if(!p.length)return '<p class="sub">Todavía no hay pedidos.</p>';
@@ -719,6 +746,67 @@ async function vPrecios(){
 
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')mostrarLogin()});
 iniciar();
+
+/* ---------- Mapa: se carga solo cuando hace falta ---------- */
+let mapaLib=null;
+function cargarMapa(){
+  if(typeof L!=='undefined')return Promise.resolve();
+  if(mapaLib)return mapaLib;
+  mapaLib=new Promise(ok=>{
+    const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.append(c);
+    const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=ok;s.onerror=()=>{mapaLib=null;ok()};document.head.append(s);
+  });
+  return mapaLib;
+}
+
+/* ---------- Altas y documentos (Solicitudes, Documentos y Eliminadas juntas) ---------- */
+async function vAltas(){await({solicitudes:vSolicitudes,documentos:vDocumentos,eliminadas:vEliminadas}[sub])()}
+function chipsAltas(){return `<div class="acciones" style="margin-bottom:16px">${ALTAS.map(([k,t])=>`<button class="chip ${k===sub?'on':''}" data-alta="${k}" onclick="ir('${k}')">${t}<span class="n oculto" style="margin-left:6px;background:var(--naranja);color:#000;border-radius:9px;padding:0 6px;font-size:12px"></span></button>`).join('')}</div>`}
+const conSub=f=>async function(...a){const r=await f.apply(this,a);if(actual==='altas'){$('#main').insertAdjacentHTML('afterbegin',chipsAltas());Object.keys(cnt).forEach(k=>badge(k,cnt[k]))}return r};
+vSolicitudes=conSub(vSolicitudes);vDocumentos=conSub(vDocumentos);vEliminadas=conSub(vEliminadas);
+
+/* ---------- Buscador global ---------- */
+let cacheBus=null,cacheBusT=0,busT=null;
+async function datosBusqueda(){
+  if(cacheBus&&Date.now()-cacheBusT<60000)return cacheBus;
+  const[p,r,l]=await Promise.all([rpc('admin_pedidos',{p_limite:300}),rpc('admin_repartidores'),rpc('admin_restaurantes')]);
+  cacheBus={p,r,l};cacheBusT=Date.now();return cacheBus;
+}
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+async function buscar(){
+  const q=norm($('#busca').value.trim()),res=$('#res');
+  if(q.length<1){res.classList.add('oculto');return}
+  let d;try{d=await datosBusqueda()}catch(e){res.innerHTML='<div class="sub" style="padding:12px">No se pudo buscar ahora.</div>';res.classList.remove('oculto');return}
+  const num=q.replace('#','');
+  const p=d.p.filter(x=>/^\d+$/.test(num)?String(x.id).startsWith(num):norm([x.restaurante,x.repartidor].join(' ')).includes(q)).slice(0,5);
+  const r=d.r.filter(x=>norm([nombre(x),x.telefono,x.email,x.matricula].join(' ')).includes(q)).slice(0,4);
+  const l=d.l.filter(x=>norm([x.local,nombre(x),x.direccion,x.telefono,x.email].join(' ')).includes(q)).slice(0,4);
+  const fila=(k,v,t,s)=>`<button data-k="${k}" data-v="${esc(v)}"><span>${t}</span><span class="t">${s}</span></button>`;
+  const h=p.map(x=>fila('p',x.id,`Pedido #${x.id} · ${esc(x.restaurante)}`,(EST[x.estado]||[x.estado])[0])).concat(
+    r.map(x=>fila('r',nombre(x),esc(nombre(x)),'Repartidor')),l.map(x=>fila('l',x.local||nombre(x),esc(x.local||nombre(x)),'Restaurante'))).join('');
+  res.innerHTML=h||'<div class="sub" style="padding:12px">Sin resultados.</div>';res.classList.remove('oculto');
+  res.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    res.classList.add('oculto');$('#busca').value='';const v=b.dataset.v;
+    if(b.dataset.k==='r'){filtroRep=v;ir('repartidores')}
+    else if(b.dataset.k==='l'){filtroLoc=v;ir('restaurantes')}
+    else detallePedido(d.p.find(x=>String(x.id)===v));
+  });
+}
+function detallePedido(x){
+  if(!x)return;const[t,k]=EST[x.estado]||[x.estado,''],d=$('#dlg');
+  d.innerHTML=`<h2 style="margin-top:0">Pedido #${x.id} <span class="chapa ${k}">${t}</span></h2>
+   <dl class="kv"><dt>Restaurante</dt><dd>${esc(x.restaurante)}</dd><dt>Repartidor</dt><dd>${esc(x.repartidor||'—')}</dd><dt>Pedido</dt><dd>${hora(x.solicitado_en)}</dd><dt>Importe</dt><dd>${x.importe_cent!=null?eur(x.importe_cent):'—'}</dd></dl>
+   <div class="acciones" style="justify-content:flex-end;margin-top:14px"><button class="btn sec" id="dCan">Cerrar</button><button class="btn" id="dVer">${['solicitado','asignado','aceptado','recogido'].includes(x.estado)?'Ver en pedidos en curso':'Ver en pedidos'}</button></div>`;
+  d.showModal();$('#dCan').onclick=()=>d.close();
+  $('#dVer').onclick=()=>{d.close();ir(['solicitado','asignado','aceptado','recogido'].includes(x.estado)?'curso':'pedidos')};
+}
+$('#busca').addEventListener('input',()=>{clearTimeout(busT);busT=setTimeout(buscar,200)});
+$('#busca').addEventListener('keydown',e=>{if(e.key==='Escape'){$('#res').classList.add('oculto');e.target.blur()}});
+document.addEventListener('click',e=>{if(!e.target.closest('.bus'))$('#res').classList.add('oculto')});
+$('#nuevoPed').onclick=()=>{cerrarMenu();ir('crear')};
+$('#menu').onclick=$('#movMenu').onclick=()=>{$('#side').classList.add('abierto');$('#velo').classList.add('on')};
+$('#velo').onclick=cerrarMenu;
+document.querySelectorAll('#movbar [data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
 </script>
 </body>
 </html>
