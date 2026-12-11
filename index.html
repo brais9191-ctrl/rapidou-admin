@@ -52,7 +52,30 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .per{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.per .card{padding:12px}.per .v{font-size:22px;font-weight:800}.per .t{color:var(--gris);font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}.per .s{color:var(--claro);font-size:13px}
 #fi{width:min(720px,96vw);max-height:92vh;overflow:auto}
 .tarin{width:92px;padding:6px 8px}
-@media(max-width:700px){.form{grid-template-columns:1fr}header{padding:10px 14px}main{padding:16px 12px 50px}.ocmov{display:none}}
+@media(max-width:768px){
+header{gap:8px;padding:10px 12px;justify-content:space-between;flex-wrap:wrap}
+header .logo{font-size:18px}
+#quien{display:none}
+nav{order:3;flex:0 0 100%;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:0 0 auto;white-space:nowrap;padding:8px 14px;font-size:14px;border-radius:999px}
+main{padding:14px 12px 50px}
+h1{font-size:22px}
+.card{padding:14px}
+.form{grid-template-columns:1fr}
+.kv{grid-template-columns:1fr;gap:0}.kv dt{margin-top:8px;font-size:12px}
+dl[style*="grid-template-columns:150px"]{grid-template-columns:1fr!important}
+.per{grid-template-columns:1fr}
+table{min-width:520px}th,td{padding:9px 10px}
+#mapa,.leaflet-container{height:55vh!important}
+input,select,textarea{font-size:16px}
+.barra{gap:8px}.barra input{max-width:none}
+.btn{padding:10px 14px}.btn.peq{padding:8px 12px}
+.acciones{width:100%}.acciones .btn{flex:1 1 auto}
+dialog{padding:16px}
+.ocmov{display:none}
+.aviso{width:calc(100% - 24px);text-align:center;bottom:12px}
+}
 </style>
 </head>
 <body>
@@ -172,17 +195,18 @@ const tel=t=>t?`<a href="tel:${esc(t)}" style="color:var(--naranja,#FF7A1A)">${e
 async function vCurso(){
   const l=await rpc('admin_pedidos_en_curso');badge('curso',l.length);
   const fila=(t,v)=>v?`<dt>${t}</dt><dd>${v}</dd>`:'';
-  $('#main').innerHTML=`<h1><span class="vivo"></span>Pedidos en curso</h1><p class="sub">Todos los pedidos que aún no se han entregado, con sus datos. Si un repartidor acepta un pedido y no lo recoge en 10 minutos, pasa solo a otro; aquí también puedes reasignarlo a mano. Se actualiza cada 10 segundos.</p>`+
+  $('#main').innerHTML=`<h1><span class="vivo"></span>Pedidos en curso</h1><p class="sub">Todos los pedidos que aún no se han entregado, con sus datos. Si un repartidor acepta un pedido y no llega al local en 12 minutos, pasa solo a otro. Aquí puedes reasignarlo a mano cuantas veces quieras, o cancelarlo. Se actualiza cada 10 segundos.</p>`+
   (l.length?l.map(x=>{
     const[t,k]=EST[x.estado]||[x.estado,''],r=x.restaurante||{},d=x.repartidor,total=minDesde(x.solicitado_en);
-    const puedeReasignar=['asignado','aceptado'].includes(x.estado)&&d;
-    const quedan=x.estado==='aceptado'?10-minDesde(x.aceptado_en):null;
+    const puedeReasignar=['solicitado','asignado','aceptado'].includes(x.estado);
+    const quedan=x.estado==='aceptado'?12-minDesde(x.aceptado_en):null;
+    const prog=x.asignar_desde&&new Date(x.asignar_desde)>new Date();
     const pos=d&&d.lat!=null?`<a href="https://www.openstreetmap.org/?mlat=${d.lat}&mlon=${d.lng}#map=17/${d.lat}/${d.lng}" target="_blank" rel="noopener" style="color:var(--naranja,#FF7A1A)">ver en el mapa</a> (${hace(d.ubicacion_en)})`:'sin posición';
     const intentos=(x.intentos||[]).map(i=>`${esc(i.repartidor)}: ${esc(i.motivo)} (${hora(i.en)})`).join('<br>');
     return `<div class="card" style="margin-bottom:12px;max-width:760px">
      <div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><b>Pedido #${x.id}</b> <span class="chapa ${k}">${t}</span>${x.cantidad>1?` <span class="chapa">${x.cantidad} pedidos</span>`:''}${x.incidencia?' <span class="chapa r">incidencia</span>':''}
-       <div class="sub">Pedido hace ${total} min${x.estado==='aceptado'&&quedan!=null?` · ${quedan>0?`si no lo recoge, se reasigna en ${quedan} min`:'a punto de reasignarse'}`:''}</div></div>
-       <div class="acciones">${puedeReasignar?`<button class="btn sec peq" data-reasignar="${x.id}">Reasignar a otro</button>`:''}</div></div>
+       <div class="sub">${prog?`Programado: listo a las ${hora(x.listo_en)} · se asigna repartidor a las ${hora(x.asignar_desde)}`:`Pedido hace ${total} min`}${x.estado==='aceptado'&&quedan!=null?` · ${quedan>0?`si no llega al local, se reasigna en ${quedan} min`:'a punto de reasignarse'}`:''}</div></div>
+       <div class="acciones">${puedeReasignar?`<button class="btn sec peq" data-reasignar="${x.id}" data-rep="${d?1:0}">Reasignar</button>`:''}<button class="btn mal peq" data-cancelar="${x.id}">Cancelar pedido</button></div></div>
      <dl class="kv" style="margin-top:10px">
       ${fila('Restaurante',`<b>${esc(r.local||'—')}</b> · ${tel(r.telefono)}`)}
       ${fila('Recoger en',esc(r.direccion||'—'))}
@@ -194,9 +218,15 @@ async function vCurso(){
       ${intentos?fila('Intentos anteriores',`<span class="sub">${intentos}</span>`):''}
      </dl></div>`}).join(''):'<p class="sub">No hay pedidos en curso ahora mismo.</p>');
   document.querySelectorAll('[data-reasignar]').forEach(b=>b.onclick=async()=>{
-    if(!confirm(`¿Quitarle el pedido #${b.dataset.reasignar} a su repartidor y ofrecérselo a otro? Al primero le aparecerá un aviso.`))return;
+    const msg=b.dataset.rep==='1'?`¿Reasignar el pedido #${b.dataset.reasignar}? Se le quitará a su repartidor (le aparecerá un aviso) y se ofrecerá a otro. Puedes repetirlo las veces que haga falta.`:`¿Reasignar el pedido #${b.dataset.reasignar}? Volverá a buscar repartidor ahora mismo.`;
+    if(!confirm(msg))return;
     b.disabled=true;
-    try{const e=await rpc('admin_reasignar_pedido',{p_id:+b.dataset.reasignar});aviso(e==='solicitado'?'Pedido liberado: no hay otro repartidor libre, esperará en cola':'Pedido reasignado a otro repartidor');await vCurso()}catch(er){aviso(er.message,1);b.disabled=false}
+    try{const e=await rpc('admin_reasignar_pedido',{p_id:+b.dataset.reasignar});aviso(e==='solicitado'?'Pedido liberado: no hay otro repartidor libre, seguirá buscando':'Pedido reasignado a otro repartidor');await vCurso()}catch(er){aviso(er.message,1);b.disabled=false}
+  });
+  document.querySelectorAll('[data-cancelar]').forEach(b=>b.onclick=async()=>{
+    if(!confirm(`¿Cancelar el pedido #${b.dataset.cancelar}?\n\nSe cancelará y, si tiene repartidor, quedará libre. No se puede deshacer.`))return;
+    b.disabled=true;
+    try{await rpc('admin_cancelar_pedido',{p_id:+b.dataset.cancelar});aviso('Pedido cancelado');await vCurso()}catch(er){aviso(er.message,1);b.disabled=false}
   });
 }
 
