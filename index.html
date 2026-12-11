@@ -404,16 +404,40 @@ async function vDocumentos(){
 
 async function vAvisos(){
   const l=await rpc('admin_avisos');
-  $('#main').innerHTML=`<h1>Avisos</h1><div class="sub" style="margin-bottom:12px">Mensajes que verán los repartidores y restaurantes al abrir la app (requiere la versión 1.18 o posterior). Cada persona lo ve una vez.</div>
+  const canalTxt={app:'App',correo:'Correo',ambos:'App y correo'};
+  $('#main').innerHTML=`<h1>Avisos</h1><div class="sub" style="margin-bottom:12px">Elige cómo llega el aviso: por la <b>App</b> (queda guardado en la bandeja “Avisos de RapidOU” de cada usuario) y/o por <b>correo</b> (a las cuentas aprobadas, desde info@rapidou.es). Requiere la versión 1.21 de la app para ver la bandeja.</div>
   <div class="card" style="max-width:620px;display:grid;gap:10px;margin-bottom:18px">
    <label>Para<select id="avD"><option value="todos">Todos</option><option value="repartidores">Solo repartidores</option><option value="restaurantes">Solo restaurantes</option></select></label>
+   <div><b>Enviar por</b><div style="display:flex;gap:18px;margin-top:6px;flex-wrap:wrap">
+     <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="avApp" checked style="width:auto"> App</label>
+     <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="avMail" style="width:auto"> Correo</label></div></div>
+   <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="avImp" style="width:auto"> Importante: además sale como ventana emergente al abrir la app</label>
    <label>Título<input id="avT" maxlength="80" placeholder="Mantenimiento esta noche"></label>
-   <label>Mensaje<input id="avM" maxlength="400" placeholder="Entre las 3:00 y las 4:00 la app puede ir lenta."></label>
-   <label>Se muestra durante (días)<input id="avDi" type="number" min="1" max="60" value="7" style="max-width:120px"></label>
+   <label>Mensaje<textarea id="avM" maxlength="1000" rows="4" placeholder="Entre las 3:00 y las 4:00 la app puede ir lenta." style="width:100%"></textarea></label>
+   <label>Se muestra en la app durante (días)<input id="avDi" type="number" min="1" max="60" value="7" style="max-width:120px"></label>
    <button class="btn" id="avE">Enviar aviso</button></div>
-  <h2>Enviados</h2>${tabla(['Fecha','Para','Aviso','Leído por','Estado',''],l.map(x=>[hora(x.creado_en),esc(x.destino),`<b>${esc(x.titulo)}</b><br><span class="sub">${esc(x.mensaje)}</span>`,`${x.leidos} de ${x.destinatarios}`,x.vigente?'<span class="chapa v">Activo</span>':'<span class="chapa">Caducado</span>',`<button class="btn sec peq" data-b="${x.id}">Borrar</button>`]),'Todavía no has enviado ningún aviso.')}`;
-  $('#avE').onclick=async()=>{try{await rpc('admin_crear_aviso',{p_destino:$('#avD').value,p_titulo:$('#avT').value,p_mensaje:$('#avM').value,p_dias:+$('#avDi').value||7});aviso('Aviso enviado');vAvisos()}catch(e){aviso(e.message,1)}};
-  document.querySelectorAll('[data-b]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Borrar este aviso? Dejará de mostrarse.'))return;try{await rpc('admin_borrar_aviso',{p_id:+b.dataset.b});vAvisos()}catch(e){aviso(e.message,1)}});
+  <h2>Enviados</h2>${tabla(['Fecha','Para','Canal','Aviso','Leído en la app','Estado',''],l.map(x=>[hora(x.creado_en),esc(x.destino),esc(canalTxt[x.canal]||'App')+(x.importante?' · importante':''),`<b>${esc(x.titulo)}</b><br><span class="sub">${esc(x.mensaje)}</span>`,x.canal==='correo'?'—':`${x.leidos} de ${x.destinatarios}`,x.vigente?'<span class="chapa v">Activo</span>':'<span class="chapa">Caducado</span>',`<button class="btn sec peq" data-b="${x.id}">Borrar</button>`]),'Todavía no has enviado ningún aviso.')}`;
+  $('#avE').onclick=async()=>{
+    const app=$('#avApp').checked,mail=$('#avMail').checked;
+    if(!app&&!mail){aviso('Elige al menos un canal: App o Correo',1);return}
+    const t=$('#avT').value.trim(),m=$('#avM').value.trim();
+    if(t.length<3||m.length<3){aviso('Escribe el título y el mensaje',1);return}
+    const destino=$('#avD').value,dTxt={todos:'todos los usuarios',repartidores:'todos los repartidores',restaurantes:'todos los restaurantes'}[destino];
+    if(!confirm(`¿Enviar este aviso a ${dTxt} por ${app&&mail?'la app y por correo':app?'la app':'correo'}?\n\n${t}`))return;
+    const canal=app&&mail?'ambos':app?'app':'correo';
+    $('#avE').disabled=true;
+    try{
+      await rpc('admin_crear_aviso',{p_destino:destino,p_titulo:t,p_mensaje:m,p_dias:+$('#avDi').value||7,p_importante:$('#avImp').checked&&app,p_canal:canal});
+      let extra='';
+      if(mail){
+        const{data,error}=await sb.functions.invoke('correo-aviso',{body:{titulo:t,mensaje:m,destino}});
+        if(error||!data||!data.enviado){aviso('El aviso se guardó, pero el correo falló: '+((data&&data.error)||(error&&error.message)||'error'),1);vAvisos();return}
+        extra=` · correo a ${data.destinatarios} personas`;
+      }
+      aviso('Aviso enviado'+extra);vAvisos()
+    }catch(e){aviso(e.message,1);$('#avE').disabled=false}
+  };
+  document.querySelectorAll('[data-b]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Borrar este aviso? Dejará de mostrarse en la app (los correos ya enviados no se pueden retirar).'))return;try{await rpc('admin_borrar_aviso',{p_id:+b.dataset.b});vAvisos()}catch(e){aviso(e.message,1)}});
 }
 
 async function vActividad(){
