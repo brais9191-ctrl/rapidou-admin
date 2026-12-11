@@ -368,11 +368,12 @@ async function vFinanzas(){
 
 let incDias=30;
 async function vIncidencias(){
-  const r=await rpc('admin_incidencias',{p_dias:incDias}),s=r.resumen,pc=s.pedidos?Math.round(s.cancelados*100/s.pedidos):0;
+  const re=await rpc('admin_reasignaciones',{p_dias:incDias}).catch(()=>[]),r=await rpc('admin_incidencias',{p_dias:incDias}),s=r.resumen,pc=s.pedidos?Math.round(s.cancelados*100/s.pedidos):0;
   $('#main').innerHTML=`<h1>Incidencias</h1><div class="barra">${[7,30,90].map(d=>`<button class="chip ${d===incDias?'on':''}" data-d="${d}">Últimos ${d} días</button>`).join('')}</div>
   ${rejilla(tarj('Pedidos',s.pedidos,'en el periodo')+tarj('Cancelados',s.cancelados,pc+'% de los pedidos')+tarj('Sin repartidor',s.sin_repartidor,'cancelados por falta de repartidor')+tarj('Pedidos soltados',s.liberados,'repartidor no respondió o no recogió'))}
   <h2>Repartidores que sueltan pedidos</h2>${tabla(['Repartidor','Soltados','Sin respuesta','Sin recoger','Entregados'],r.repartidores.map(x=>[esc(x.nombre),`<b>${x.liberados}</b>`,x.sin_respuesta,x.sin_recoger,x.entregados]),'Ninguno. Todo en orden.')}
   <h2>Restaurantes con cancelaciones</h2>${tabla(['Restaurante','Cancelados','Pedidos'],r.restaurantes.map(x=>[esc(x.local),`<b>${x.cancelados}</b>`,x.pedidos]),'Ninguno.')}
+  <h2>Reasignaciones recientes</h2><div class="sub" style="margin-bottom:8px">Cada vez que un pedido se quita a un repartidor: por qué y cuándo.</div>${tabla(['#','Hora','Repartidor','Restaurante','Motivo','Ahora'],re.map(x=>[x.id,hora(x.en),esc(x.repartidor),esc(x.local),esc(x.motivo||'—'),esc(x.estado)]),'Ninguna.')}
   <h2>Últimos cancelados</h2>${tabla(['#','Hora','Restaurante','Dirección','Motivo'],r.recientes.map(x=>[x.id,hora(x.solicitado_en),esc(x.local),esc(x.direccion_entrega||'—'),x.sin_repartidor?'Sin repartidor':'Cancelado']),'Ninguno.')}`;
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{incDias=+b.dataset.d;vIncidencias()});
 }
