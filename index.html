@@ -97,7 +97,7 @@ function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e
 async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new Error(error.message);return data}
 
 const SUSC=false; // suscripciones desactivadas de momento (cambiar a true para volver a mostrarlas)
-const PESTANAS=[['resumen','Resumen'],['curso','En curso'],['solicitudes','Solicitudes'],['repartidores','Repartidores'],['restaurantes','Restaurantes'],['eliminadas','Eliminadas'],['pedidos','Pedidos'],['reportes','Reportes'],['app','App'],...(SUSC?[['precios','Precios']]:[])];
+const PESTANAS=[['resumen','Resumen'],['curso','En curso'],['solicitudes','Solicitudes'],['repartidores','Repartidores'],['restaurantes','Restaurantes'],['eliminadas','Eliminadas'],['documentos','Documentos'],['pedidos','Pedidos'],['finanzas','Finanzas'],['incidencias','Incidencias'],['zonas','Zonas'],['avisos','Avisos'],['actividad','Actividad'],['salud','Salud'],['reportes','Reportes'],['app','App'],...(SUSC?[['precios','Precios']]:[])];
 let filtroRep='',soloLinea=false,filtroLoc='';let actual='resumen',timer=null,mapa=null,capa=null,reps=[],locs=[],centrado=false;
 
 /* ---------- Sesión ---------- */
@@ -128,7 +128,7 @@ function ir(id){
   if(!PESTANAS.some(p=>p[0]===id))id='resumen';
   actual=id;location.hash=id;pintarNav();clearInterval(timer);
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
-  const f={resumen:vResumen,curso:vCurso,repartidores:vRepartidores,restaurantes:vRestaurantes,eliminadas:vEliminadas,pedidos:vPedidos,solicitudes:vSolicitudes,reportes:vReportes,app:vVersion,precios:vPrecios}[id];
+  const f={resumen:vResumen,curso:vCurso,repartidores:vRepartidores,restaurantes:vRestaurantes,eliminadas:vEliminadas,documentos:vDocumentos,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,pedidos:vPedidos,solicitudes:vSolicitudes,reportes:vReportes,app:vVersion,precios:vPrecios}[id];
   const run=async()=>{try{await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
   const cada={solicitudes:15000,resumen:15000,curso:10000,repartidores:5000,pedidos:15000,reportes:30000}[id];
@@ -305,6 +305,110 @@ async function ficha(tipo,x){
     try{await rpc('admin_set_activo',{p_id:x.id,p_activo:h});d.close();aviso(h?'Habilitado':'Deshabilitado');ir(actual)}catch(e){aviso(e.message,1)}};
 }
 
+/* ---------- Paneles nuevos ---------- */
+const diaTxt=iso=>iso?new Date(iso).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'2-digit'}):'';
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const tarj=(t,v,s)=>`<div class="card"><div class="t" style="color:var(--gris);font-size:12px;text-transform:uppercase;letter-spacing:.5px">${t}</div><div style="font-size:24px;font-weight:800;margin:4px 0">${v}</div><div class="sub">${s||''}</div></div>`;
+const rejilla=h=>`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0">${h}</div>`;
+function barras(vals,etq){const m=Math.max(1,...vals);return `<div style="display:flex;align-items:flex-end;gap:4px;height:130px;margin:10px 0 4px">${vals.map((v,i)=>`<div title="${etq[i]}: ${v}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%"><span style="font-size:10px;color:var(--gris)">${v||''}</span><div style="width:100%;background:var(--naranja);border-radius:4px 4px 0 0;height:${Math.round(v/m*100)}%;min-height:${v?2:0}px"></div></div>`).join('')}</div><div style="display:flex;gap:4px">${etq.map(e=>`<span style="flex:1;text-align:center;font-size:10px;color:var(--gris)">${e}</span>`).join('')}</div>`}
+const tabla=(cab,filas,vacio)=>filas.length?`<div style="overflow:auto"><table><tr>${cab.map(c=>`<th>${c}</th>`).join('')}</tr>${filas.map(f=>`<tr>${f.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`:`<p class="sub">${vacio}</p>`;
+function csv(nombre,cab,filas){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';const t='﻿'+[cab,...filas].map(f=>f.map(q).join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+
+let finDesde=null,finHasta=null;
+async function vFinanzas(){
+  const hoy=new Date();if(!finDesde){finDesde=ymd(new Date(hoy.getFullYear(),hoy.getMonth(),1));finHasta=ymd(hoy)}
+  const f=await rpc('admin_finanzas',{p_desde:finDesde,p_hasta:finHasta}),t=f.totales;
+  $('#main').innerHTML=`<h1>Finanzas</h1><div class="sub" style="margin-bottom:12px">Entregas completadas en el periodo. «A cobrar» = entregas × tarifa de reparto actual de cada restaurante.</div>
+  <div class="barra"><label>Desde <input type="date" id="fD" value="${finDesde}" style="max-width:160px"></label><label>Hasta <input type="date" id="fH" value="${finHasta}" style="max-width:160px"></label>
+   <button class="chip" id="fMes">Este mes</button><button class="chip" id="fAnt">Mes anterior</button><button class="chip" id="fSem">Últimos 7 días</button></div>
+  ${rejilla(tarj('Entregas',t.entregas,`${f.cancelados} cancelados`)+tarj('A cobrar a restaurantes',eur(t.a_cobrar_cent),'por reparto')+tarj('Total de tickets',eur(t.tickets_cent),'importe de los pedidos'))}
+  <h2>Por restaurante</h2><div style="margin-bottom:8px"><button class="btn sec peq" id="fCsvR">Exportar a Excel (CSV)</button></div>
+  ${tabla(['Restaurante','Entregas','Tarifa','A cobrar','Tickets'],f.restaurantes.map(x=>[esc(x.local),x.entregas,x.tarifa_cent!=null?eur(x.tarifa_cent):'<span class="chapa r">sin fijar</span>',`<b>${eur(x.a_cobrar_cent)}</b>`,eur(x.tickets_cent)]),'Sin entregas en este periodo.')}
+  <h2>Por repartidor</h2><div style="margin-bottom:8px"><button class="btn sec peq" id="fCsvP">Exportar a Excel (CSV)</button></div>
+  ${tabla(['Repartidor','Entregas','Tiempo medio','Tickets'],f.repartidores.map(x=>[esc(x.nombre),x.entregas,x.minutos_medios!=null?x.minutos_medios+' min':'—',eur(x.tickets_cent)]),'Sin entregas en este periodo.')}
+  <h2>Por día</h2>${tabla(['Día','Entregas','A cobrar'],f.dias.map(x=>[diaTxt(x.dia),x.entregas,eur(x.a_cobrar_cent)]),'Sin datos.')}`;
+  const rec=()=>{finDesde=$('#fD').value;finHasta=$('#fH').value;vFinanzas()};
+  $('#fD').onchange=rec;$('#fH').onchange=rec;
+  $('#fMes').onclick=()=>{finDesde=ymd(new Date(hoy.getFullYear(),hoy.getMonth(),1));finHasta=ymd(hoy);vFinanzas()};
+  $('#fAnt').onclick=()=>{finDesde=ymd(new Date(hoy.getFullYear(),hoy.getMonth()-1,1));finHasta=ymd(new Date(hoy.getFullYear(),hoy.getMonth(),0));vFinanzas()};
+  $('#fSem').onclick=()=>{finDesde=ymd(new Date(hoy.getTime()-6*864e5));finHasta=ymd(hoy);vFinanzas()};
+  $('#fCsvR').onclick=()=>csv(`finanzas-restaurantes-${finDesde}-a-${finHasta}.csv`,['Restaurante','Entregas','Tarifa (€)','A cobrar (€)','Tickets (€)'],f.restaurantes.map(x=>[x.local,x.entregas,(x.tarifa_cent||0)/100,x.a_cobrar_cent/100,x.tickets_cent/100]));
+  $('#fCsvP').onclick=()=>csv(`finanzas-repartidores-${finDesde}-a-${finHasta}.csv`,['Repartidor','Entregas','Minutos medios','Tickets (€)'],f.repartidores.map(x=>[x.nombre,x.entregas,x.minutos_medios,x.tickets_cent/100]));
+}
+
+let incDias=30;
+async function vIncidencias(){
+  const r=await rpc('admin_incidencias',{p_dias:incDias}),s=r.resumen,pc=s.pedidos?Math.round(s.cancelados*100/s.pedidos):0;
+  $('#main').innerHTML=`<h1>Incidencias</h1><div class="barra">${[7,30,90].map(d=>`<button class="chip ${d===incDias?'on':''}" data-d="${d}">Últimos ${d} días</button>`).join('')}</div>
+  ${rejilla(tarj('Pedidos',s.pedidos,'en el periodo')+tarj('Cancelados',s.cancelados,pc+'% de los pedidos')+tarj('Sin repartidor',s.sin_repartidor,'cancelados por falta de repartidor')+tarj('Pedidos soltados',s.liberados,'repartidor no respondió o no recogió'))}
+  <h2>Repartidores que sueltan pedidos</h2>${tabla(['Repartidor','Soltados','Sin respuesta','Sin recoger','Entregados'],r.repartidores.map(x=>[esc(x.nombre),`<b>${x.liberados}</b>`,x.sin_respuesta,x.sin_recoger,x.entregados]),'Ninguno. Todo en orden.')}
+  <h2>Restaurantes con cancelaciones</h2>${tabla(['Restaurante','Cancelados','Pedidos'],r.restaurantes.map(x=>[esc(x.local),`<b>${x.cancelados}</b>`,x.pedidos]),'Ninguno.')}
+  <h2>Últimos cancelados</h2>${tabla(['#','Hora','Restaurante','Dirección','Motivo'],r.recientes.map(x=>[x.id,hora(x.solicitado_en),esc(x.local),esc(x.direccion_entrega||'—'),x.sin_repartidor?'Sin repartidor':'Cancelado']),'Ninguno.')}`;
+  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{incDias=+b.dataset.d;vIncidencias()});
+}
+
+let zonDias=30;
+async function vZonas(){
+  const z=await rpc('admin_zonas',{p_dias:zonDias}),H=[...Array(24).keys()].map(h=>String(h)),D=['L','M','X','J','V','S','D'];
+  const tot=z.por_hora.reduce((a,b)=>a+b,0),pico=z.por_hora.indexOf(Math.max(...z.por_hora));
+  $('#main').innerHTML=`<h1>Zonas y horarios</h1><div class="barra">${[7,30,90].map(d=>`<button class="chip ${d===zonDias?'on':''}" data-d="${d}">Últimos ${d} días</button>`).join('')}</div>
+  ${rejilla(tarj('Pedidos',tot,'en el periodo')+tarj('Hora punta',tot?pico+':00':'—','la que más pedidos tiene')+tarj('Tiempo medio',z.minutos_medios!=null?z.minutos_medios+' min':'—','del pedido a la entrega')+tarj('Repartidores en línea',z.repartidores_en_linea,'ahora mismo'))}
+  <h2>Pedidos por hora del día</h2><div class="card">${barras(z.por_hora,H)}</div>
+  <h2>Pedidos por día de la semana</h2><div class="card">${barras(z.por_dia,D)}</div>
+  <h2>Mapa de restaurantes</h2><div id="mapa" style="height:340px"></div>
+  <h2>Pedidos por restaurante</h2>${tabla(['Restaurante','Pedidos'],z.locales.map(x=>[esc(x.local),x.pedidos]),'Sin datos.')}`;
+  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{zonDias=+b.dataset.d;vZonas()});
+  if(typeof L==='undefined'){$('#mapa').innerHTML='<p class="sub" style="padding:20px">No se pudo cargar el mapa.</p>';return}
+  try{mapa=L.map('mapa').setView([42.3358,-7.8639],13);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(mapa);
+    const m=Math.max(1,...z.locales.map(x=>x.pedidos));
+    z.locales.filter(x=>x.lat!=null).forEach(x=>L.circleMarker([x.lat,x.lng],{radius:8+22*x.pedidos/m,color:'#ff7a1a',fillColor:'#ff7a1a',fillOpacity:.45,weight:2}).addTo(mapa).bindPopup(`<b>${esc(x.local)}</b><br>${x.pedidos} pedidos`))}catch(e){}
+}
+
+async function vDocumentos(){
+  const l=await rpc('admin_documentos'),DT={registro_empresa:'CIF/NIF',dni:'DNI',nie:'NIE',pasaporte:'Pasaporte'};
+  const pend=l.filter(x=>!x.verificado).length;badge('documentos',pend);
+  $('#main').innerHTML=`<h1>Documentos</h1><div class="sub" style="margin-bottom:12px">Datos de identidad que dieron al registrarse. Marca «Verificado» cuando hayas comprobado que son correctos.</div>`+
+   tabla(['Cuenta','Tipo','Documento','Número','Contacto','Estado',''],l.map(x=>[`<b>${esc(x.tipo==='restaurante'?(x.local||nombre(x)):nombre(x))}</b>`,x.tipo==='restaurante'?'Restaurante':'Repartidor',x.doc_tipo?esc(DT[x.doc_tipo]||x.doc_tipo):'<span class="chapa r">sin datos</span>',esc(x.doc_numero||'—'),`${esc(x.email||'')}<br><span class="sub">${esc(x.telefono||'')}</span>`,x.verificado?`<span class="chapa v">Verificado ${diaTxt(x.doc_verificado_en)}</span>`:'<span class="chapa">Pendiente</span>',x.doc_numero?`<button class="btn ${x.verificado?'sec':'ok'} peq" data-v="${x.id}|${x.verificado?0:1}">${x.verificado?'Quitar':'Verificar'}</button>`:'']),'No hay cuentas.');
+  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const[i,o]=b.dataset.v.split('|');b.disabled=true;try{await rpc('admin_verificar_documento',{p_id:i,p_ok:o==='1'});await vDocumentos()}catch(e){aviso(e.message,1);b.disabled=false}});
+}
+
+async function vAvisos(){
+  const l=await rpc('admin_avisos');
+  $('#main').innerHTML=`<h1>Avisos</h1><div class="sub" style="margin-bottom:12px">Mensajes que verán los repartidores y restaurantes al abrir la app (requiere la versión 1.18 o posterior). Cada persona lo ve una vez.</div>
+  <div class="card" style="max-width:620px;display:grid;gap:10px;margin-bottom:18px">
+   <label>Para<select id="avD"><option value="todos">Todos</option><option value="repartidores">Solo repartidores</option><option value="restaurantes">Solo restaurantes</option></select></label>
+   <label>Título<input id="avT" maxlength="80" placeholder="Mantenimiento esta noche"></label>
+   <label>Mensaje<input id="avM" maxlength="400" placeholder="Entre las 3:00 y las 4:00 la app puede ir lenta."></label>
+   <label>Se muestra durante (días)<input id="avDi" type="number" min="1" max="60" value="7" style="max-width:120px"></label>
+   <button class="btn" id="avE">Enviar aviso</button></div>
+  <h2>Enviados</h2>${tabla(['Fecha','Para','Aviso','Leído por','Estado',''],l.map(x=>[hora(x.creado_en),esc(x.destino),`<b>${esc(x.titulo)}</b><br><span class="sub">${esc(x.mensaje)}</span>`,`${x.leidos} de ${x.destinatarios}`,x.vigente?'<span class="chapa v">Activo</span>':'<span class="chapa">Caducado</span>',`<button class="btn sec peq" data-b="${x.id}">Borrar</button>`]),'Todavía no has enviado ningún aviso.')}`;
+  $('#avE').onclick=async()=>{try{await rpc('admin_crear_aviso',{p_destino:$('#avD').value,p_titulo:$('#avT').value,p_mensaje:$('#avM').value,p_dias:+$('#avDi').value||7});aviso('Aviso enviado');vAvisos()}catch(e){aviso(e.message,1)}};
+  document.querySelectorAll('[data-b]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Borrar este aviso? Dejará de mostrarse.'))return;try{await rpc('admin_borrar_aviso',{p_id:+b.dataset.b});vAvisos()}catch(e){aviso(e.message,1)}});
+}
+
+async function vActividad(){
+  const l=await rpc('admin_actividad_lista',{p_limite:200});
+  $('#main').innerHTML=`<h1>Registro de actividad</h1><div class="sub" style="margin-bottom:12px">Lo que han hecho los administradores: habilitar, eliminar, aprobar, editar tarifas, publicar versiones y enviar avisos.</div>`+
+   tabla(['Cuándo','Administrador','Acción','Detalle'],l.map(x=>[hora(x.en),esc(x.admin||'—'),`<b>${esc(x.accion)}</b>`,esc(x.detalle||'')]),'Todavía no hay actividad registrada.');
+}
+
+async function vSalud(){
+  const s=await rpc('admin_salud');
+  const ok=(b,t,m)=>`<tr><td>${b?'<span class="chapa v">OK</span>':'<span class="chapa r">Revisar</span>'}</td><td><b>${t}</b></td><td class="sub">${m}</td></tr>`;
+  const cr=s.cron;
+  $('#main').innerHTML=`<h1>Salud del sistema</h1><div class="sub" style="margin-bottom:12px">Se actualiza cada vez que entras en esta pestaña.</div>
+  ${rejilla(tarj('Repartidores',s.cuentas.repartidores,'cuentas')+tarj('Restaurantes',s.cuentas.restaurantes,'cuentas')+tarj('Pendientes de aprobar',s.cuentas.pendientes,'')+tarj('Base de datos',s.bd_mb+' MB','')+tarj('Versión publicada',esc(s.version_publicada||'—'),''))}
+  <div style="overflow:auto"><table>
+   ${ok(s.correos_pendientes===0,'Correos de registro',s.correos_pendientes?`${s.correos_pendientes} cuenta(s) llevan más de 1 hora sin recibir el correo`:`Sin pendientes. Último enviado: ${s.ultimo_correo?hora(s.ultimo_correo):'ninguno'}`)}
+   ${ok(s.pedidos_atascados===0,'Pedidos atascados',s.pedidos_atascados?`${s.pedidos_atascados} pedido(s) llevan más de 10 min sin repartidor`:'Ninguno. Último pedido: '+(s.ultimo_pedido?hora(s.ultimo_pedido):'ninguno'))}
+   ${ok(s.repartidores_sin_senal===0,'Repartidores sin señal',s.repartidores_sin_senal?`${s.repartidores_sin_senal} en línea pero sin posición reciente`:'Todos los repartidores en línea envían su posición')}
+   ${ok(s.reportes_abiertos===0,'Reportes sin resolver',s.reportes_abiertos+' abierto(s)')}
+   ${ok(s.fotos_sin_borrar===0,'Fotos de tickets antiguas',s.fotos_sin_borrar?`${s.fotos_sin_borrar} foto(s) con más de 48 h: la limpieza automática no está funcionando`:'Se borran bien a las 24 h')}
+   ${cr===null?ok(false,'Tareas programadas','pg_cron no está disponible: la reasignación y las limpiezas automáticas no se ejecutan'):cr.length?cr.map(j=>ok(j.activo&&j.ultimo_estado!=='failed',`Tarea: ${esc(j.nombre||'')}`,`${esc(j.horario)} · última ejecución ${j.ultima?hora(j.ultima):'nunca'} (${esc(j.ultimo_estado||'—')})`)).join(''):ok(false,'Tareas programadas','No hay ninguna tarea programada')}
+  </table></div>
+  <h2>Copias de seguridad</h2><p class="sub">Las copias las gestiona Supabase y no se pueden consultar desde aquí. Compruébalas en Supabase → Database → Backups.</p>`;
+}
+
 /* ---------- Eliminar y recuperar (30 días) ---------- */
 async function eliminarCuenta(tipo,x){
   const n=tipo==='repartidor'?nombre(x):(x.local||nombre(x));
@@ -458,7 +562,9 @@ async function vVersion(){
    <label>Enlace de descarga de la APK<input id="avU" value="${esc(r.url)}"></label>
    <label>Qué hay de nuevo (opcional)<input id="avN" value="${esc(r.notas)}"></label>
    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="avO" ${r.obligatoria?'checked':''} style="width:auto"> Actualización obligatoria (no deja usar la app hasta actualizar)</label>
-   <button class="btn" id="avG">Publicar versión</button></div>`;
+   <button class="btn" id="avG">Publicar versión</button></div><div id="avH"></div>`;
+  try{const i=await rpc('admin_app_info');
+   $('#avH').innerHTML=`<h2>Qué versión tiene cada cuenta</h2><div class="sub" style="margin-bottom:8px">Se cuenta cada cuenta que abrió la app en los últimos 60 días (a partir de la versión 1.18). ${i.sin_dato?`${i.sin_dato} cuenta(s) aún sin dato.`:''}</div>`+tabla(['Versión','Plataforma','Cuentas'],i.instalaciones.map(x=>[esc(x.version),esc(x.plataforma),x.cuentas]),'Todavía nadie ha abierto la versión 1.18.')+`<h2>Historial de versiones</h2>`+tabla(['Fecha','Versión','Novedades',''],i.historial.map(x=>[hora(x.publicada_en),`<b>${esc(x.version)}</b>`,esc(x.notas||'—'),x.obligatoria?'<span class="chapa r">Obligatoria</span>':'']),'Sin historial.')}catch(e){}
   $('#avG').onclick=async()=>{try{await rpc('admin_publicar_version',{p_version:$('#avV').value,p_url:$('#avU').value,p_obligatoria:$('#avO').checked,p_notas:$('#avN').value});aviso('Versión publicada')}catch(e){aviso(e.message,1)}};
 }
 async function vPrecios(){
