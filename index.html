@@ -120,8 +120,8 @@ function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e
 async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new Error(error.message);return data}
 
 const SUSC=false; // suscripciones desactivadas de momento (cambiar a true para volver a mostrarlas)
-const PESTANAS=[['resumen','Resumen'],['curso','En curso'],['solicitudes','Solicitudes'],['repartidores','Repartidores'],['restaurantes','Restaurantes'],['eliminadas','Eliminadas'],['documentos','Documentos'],['pedidos','Pedidos'],['finanzas','Finanzas'],['incidencias','Incidencias'],['zonas','Zonas'],['avisos','Avisos'],['actividad','Actividad'],['salud','Salud'],['reportes','Reportes'],['app','App'],...(SUSC?[['precios','Precios']]:[])];
-let filtroRep='',soloLinea=false,filtroLoc='';let actual='resumen',timer=null,mapa=null,capa=null,reps=[],locs=[],centrado=false;
+const PESTANAS=[['resumen','Resumen'],['curso','En curso'],['crear','Crear pedido'],['solicitudes','Solicitudes'],['repartidores','Repartidores'],['restaurantes','Restaurantes'],['eliminadas','Eliminadas'],['documentos','Documentos'],['pedidos','Pedidos'],['finanzas','Finanzas'],['incidencias','Incidencias'],['zonas','Zonas'],['avisos','Avisos'],['actividad','Actividad'],['salud','Salud'],['reportes','Reportes'],['app','App'],...(SUSC?[['precios','Precios']]:[])];
+let canal=null,rtT=null;let filtroRep='',soloLinea=false,filtroLoc='';let actual='resumen',timer=null,mapa=null,capa=null,reps=[],locs=[],centrado=false;
 
 /* ---------- Sesión ---------- */
 async function iniciar(){
@@ -149,9 +149,9 @@ function pintarNav(){
 }
 function ir(id){
   if(!PESTANAS.some(p=>p[0]===id))id='resumen';
-  actual=id;location.hash=id;pintarNav();clearInterval(timer);
+  actual=id;location.hash=id;pintarNav();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
-  const f={resumen:vResumen,curso:vCurso,repartidores:vRepartidores,restaurantes:vRestaurantes,eliminadas:vEliminadas,documentos:vDocumentos,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,pedidos:vPedidos,solicitudes:vSolicitudes,reportes:vReportes,app:vVersion,precios:vPrecios}[id];
+  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,restaurantes:vRestaurantes,eliminadas:vEliminadas,documentos:vDocumentos,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,pedidos:vPedidos,solicitudes:vSolicitudes,reportes:vReportes,app:vVersion,precios:vPrecios}[id];
   const run=async()=>{try{await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
   const cada={solicitudes:15000,resumen:15000,curso:10000,repartidores:5000,pedidos:15000,reportes:30000}[id];
@@ -192,31 +192,56 @@ async function vPedidos(){
 /* ---------- Pedidos en curso ---------- */
 const minDesde=iso=>iso?Math.max(0,Math.floor((Date.now()-new Date(iso))/60000)):null;
 const tel=t=>t?`<a href="tel:${esc(t)}" style="color:var(--naranja,#FF7A1A)">${esc(t)}</a>`:'—';
+const hh=iso=>iso?new Date(iso).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'';
+function metros(a,b,c,d){if([a,b,c,d].some(v=>v==null))return null;const R=6371000,t=Math.PI/180,x=(c-a)*t,y=(d-b)*t;const q=Math.sin(x/2)**2+Math.cos(a*t)*Math.cos(c*t)*Math.sin(y/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(q)))}
+const dist=m=>m==null?'—':m>=1000?(m/1000).toFixed(1).replace('.',',')+' km':m+' m';
+function escucharPedidos(){
+  if(canal)return;
+  canal=sb.channel('curso-admin').on('postgres_changes',{event:'*',schema:'public',table:'pedidos'},()=>{
+    clearTimeout(rtT);rtT=setTimeout(()=>{if(actual==='curso'&&!$('#dlg').open&&!$('#fi').open)vCurso().catch(()=>{})},500)}).subscribe();
+}
 async function vCurso(){
-  const l=await rpc('admin_pedidos_en_curso');badge('curso',l.length);
+  const l=await rpc('admin_pedidos_en_curso');badge('curso',l.length);escucharPedidos();
   const fila=(t,v)=>v?`<dt>${t}</dt><dd>${v}</dd>`:'';
-  $('#main').innerHTML=`<h1><span class="vivo"></span>Pedidos en curso</h1><p class="sub">Todos los pedidos que aún no se han entregado, con sus datos. Si un repartidor acepta un pedido y no llega al local en 12 minutos, pasa solo a otro. Aquí puedes reasignarlo a mano cuantas veces quieras, o cancelarlo. Se actualiza cada 10 segundos.</p>`+
+  const hoy=new Date();
+  $('#main').innerHTML=`<h1><span class="vivo"></span>Pedidos en curso</h1><p class="sub">Todos los pedidos que aún no se han entregado. Se actualiza en tiempo real. Los que van con retraso salen con el borde rojo. Aquí puedes reasignar, cancelar o completar a mano un pedido.</p>`+
   (l.length?l.map(x=>{
     const[t,k]=EST[x.estado]||[x.estado,''],r=x.restaurante||{},d=x.repartidor,total=minDesde(x.solicitado_en);
     const puedeReasignar=['solicitado','asignado','aceptado'].includes(x.estado);
-    const quedan=x.estado==='aceptado'?12-minDesde(x.aceptado_en):null;
-    const prog=x.asignar_desde&&new Date(x.asignar_desde)>new Date();
+    const puedeCompletar=!!d&&['asignado','aceptado','recogido'].includes(x.estado);
+    const prog=x.asignar_desde&&new Date(x.asignar_desde)>hoy;
+    const faltan=x.listo_en?Math.round((new Date(x.listo_en)-hoy)/60000):null;
+    const retrasoListo=x.estado!=='recogido'&&faltan!=null&&faltan<-5;
+    const sinRep=!d&&x.asignar_desde&&!prog&&minDesde(x.asignar_desde)>=5;
+    const alerta=retrasoListo||sinRep;
+    const gpsFresco=d&&d.ubicacion_en&&(hoy-new Date(d.ubicacion_en))<10*60000;
+    const mDist=gpsFresco?metros(d.lat,d.lng,r.lat,r.lng):null;
     const pos=d&&d.lat!=null?`<a href="https://www.openstreetmap.org/?mlat=${d.lat}&mlon=${d.lng}#map=17/${d.lat}/${d.lng}" target="_blank" rel="noopener" style="color:var(--naranja,#FF7A1A)">ver en el mapa</a> (${hace(d.ubicacion_en)})`:'sin posición';
     const intentos=(x.intentos||[]).map(i=>`${esc(i.repartidor)}: ${esc(i.motivo)} (${hora(i.en)})`).join('<br>');
-    return `<div class="card" style="margin-bottom:12px;max-width:760px">
-     <div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><b>Pedido #${x.id}</b> <span class="chapa ${k}">${t}</span>${x.cantidad>1?` <span class="chapa">${x.cantidad} pedidos</span>`:''}${x.incidencia?' <span class="chapa r">incidencia</span>':''}
-       <div class="sub">${prog?`Programado: listo a las ${hora(x.listo_en)} · se asigna repartidor a las ${hora(x.asignar_desde)}`:`Pedido hace ${total} min`}${x.estado==='aceptado'&&quedan!=null?` · ${quedan>0?`si no llega al local, se reasigna en ${quedan} min`:'a punto de reasignarse'}`:''}</div></div>
-       <div class="acciones">${puedeReasignar?`<button class="btn sec peq" data-reasignar="${x.id}" data-rep="${d?1:0}">Reasignar</button>`:''}<button class="btn mal peq" data-cancelar="${x.id}">Cancelar pedido</button></div></div>
+    const listoTxt=x.listo_en?`<b>${hh(x.listo_en)}</b> · ${faltan>=0?`faltan ${faltan} min`:`<span style="color:var(--rojo)">${-faltan} min de retraso</span>`}`:'';
+    return `<div class="card" style="margin-bottom:12px;max-width:780px${alerta?';border-color:var(--rojo)':''}">
+     <div style="display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap"><div><b>Pedido #${x.id}</b> <span class="chapa ${k}">${t}</span>${x.cantidad>1?` <span class="chapa">${x.cantidad} pedidos</span>`:''}${x.incidencia?' <span class="chapa r">incidencia</span>':''}${x.creado_por_admin?' <span class="chapa">creado por admin</span>':''}${alerta?` <span class="chapa r">${sinRep?'sin repartidor':'con retraso'}</span>`:''}
+       <div class="sub">${prog?`Programado: listo a las ${hh(x.listo_en)} · se asigna repartidor a las ${hh(x.asignar_desde)}`:`Pedido hace ${total} min`}</div></div>
+       <div class="acciones">${x.foto_ruta?`<button class="btn sec peq" data-foto="${esc(x.foto_ruta)}">Ver foto</button>`:''}${puedeReasignar?`<button class="btn sec peq" data-reasignar="${x.id}" data-rep="${d?1:0}">Reasignar</button>`:''}${puedeCompletar?`<button class="btn ok peq" data-completar="${x.id}" data-nom="${esc(d.nombre)}">Completar pedido</button>`:''}<button class="btn mal peq" data-cancelar="${x.id}">Cancelar</button></div></div>
      <dl class="kv" style="margin-top:10px">
       ${fila('Restaurante',`<b>${esc(r.local||'—')}</b> · ${tel(r.telefono)}`)}
       ${fila('Recoger en',esc(r.direccion||'—'))}
       ${fila('Entregar en',esc(x.direccion_entrega||(x.con_ticket?'Está en la foto del ticket':'Sin dirección')))}
-      ${fila('Importe del pedido',x.importe_cent!=null?eur(x.importe_cent):'—')}
-      ${fila('Tarifa de reparto',r.tarifa_cent!=null?eur(r.tarifa_cent):'Sin fijar')}
+      ${fila('Listo a las',listoTxt)}
+      ${fila('Importe / tarifa',`${x.importe_cent!=null?eur(x.importe_cent):'—'} (tarifa de reparto${r.tarifa_cent!=null?'':' sin fijar'})`)}
       ${fila('Repartidor',d?`<b>${esc(d.nombre)}</b> · ${tel(d.telefono)}<div class="sub">${esc(d.moto||'')} · ${pos}</div>`:'<span class="sub">Todavía sin repartidor</span>')}
-      ${fila('Tiempos',`Pedido ${hora(x.solicitado_en)}${x.asignado_en?` · ofrecido ${hora(x.asignado_en)}`:''}${x.aceptado_en?` · aceptado ${hora(x.aceptado_en)}`:''}${x.recogido_en?` · recogido ${hora(x.recogido_en)}`:''}`)}
-      ${intentos?fila('Intentos anteriores',`<span class="sub">${intentos}</span>`):''}
+      ${d&&x.estado!=='recogido'?fila('Distancia al local',dist(mDist)+(mDist==null?' <span class="sub">(sin GPS reciente)</span>':'')):''}
+      ${fila('Llegó al local',x.llegada_en?`${hh(x.llegada_en)} · espera ${minDesde(x.llegada_en)} min`:'')}
+      ${fila('Tiempos',`Pedido ${hh(x.solicitado_en)}${x.asignado_en?` · ofrecido ${hh(x.asignado_en)}`:''}${x.aceptado_en?` · aceptado ${hh(x.aceptado_en)} (hace ${minDesde(x.aceptado_en)} min)`:''}${x.recogido_en?` · recogido ${hh(x.recogido_en)}`:''}`)}
+      ${x.n_intentos?fila('Reasignaciones',`${x.n_intentos}<div class="sub">${intentos}</div>`):''}
      </dl></div>`}).join(''):'<p class="sub">No hay pedidos en curso ahora mismo.</p>');
+  document.querySelectorAll('[data-foto]').forEach(b=>b.onclick=async()=>{
+    const{data,error}=await sb.storage.from('tickets').createSignedUrl(b.dataset.foto,300);
+    if(error||!data){aviso('No se pudo abrir la foto (puede haber caducado: se borran a las 24 h)',1);return}
+    const f=$('#fi');f.innerHTML=`<img src="${esc(data.signedUrl)}" alt="Foto del ticket" style="max-width:100%;border-radius:10px"><div class="acciones" style="justify-content:flex-end;margin-top:10px"><button class="btn sec" id="fiC">Cerrar</button></div>`;
+    f.showModal();$('#fiC').onclick=()=>f.close();
+  });
+  document.querySelectorAll('[data-completar]').forEach(b=>b.onclick=()=>completarPedido(+b.dataset.completar,b.dataset.nom));
   document.querySelectorAll('[data-reasignar]').forEach(b=>b.onclick=async()=>{
     const msg=b.dataset.rep==='1'?`¿Reasignar el pedido #${b.dataset.reasignar}? Se le quitará a su repartidor (le aparecerá un aviso) y se ofrecerá a otro. Puedes repetirlo las veces que haga falta.`:`¿Reasignar el pedido #${b.dataset.reasignar}? Volverá a buscar repartidor ahora mismo.`;
     if(!confirm(msg))return;
@@ -229,8 +254,67 @@ async function vCurso(){
     try{await rpc('admin_cancelar_pedido',{p_id:+b.dataset.cancelar});aviso('Pedido cancelado');await vCurso()}catch(er){aviso(er.message,1);b.disabled=false}
   });
 }
+const aLocal=d=>{const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
+function completarPedido(id,nom){
+  const d=$('#dlg');
+  d.innerHTML=`<h2 style="margin-top:0">Completar el pedido #${id} a mano</h2>
+   <p class="sub" style="margin-top:-6px">Se marcará como entregado a nombre de ${esc(nom)} y quedará anotado como "completado por admin" con su motivo. No cuenta para los tiempos medios.</p>
+   <div class="form">
+    <label class="ancho">Motivo (obligatorio)<select id="cM"><option>Entregado pero no lo marcó</option><option>Repartidor sin batería o sin cobertura</option><option>Fallo de la app</option><option>Otro</option></select></label>
+    <label>Hora real de entrega<input id="cH" type="datetime-local" value="${aLocal(new Date())}"></label>
+    <label>Comentario (opcional)<input id="cC" type="text" placeholder="Qué ha pasado"></label></div>
+   <p class="err" id="dErr"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="dCan">Volver</button><button class="btn" id="dOk">Confirmar entrega</button></div>`;
+  d.showModal();$('#dCan').onclick=()=>d.close();
+  $('#dOk').onclick=async()=>{
+    const b=$('#dOk');b.disabled=true;$('#dErr').textContent='';
+    try{
+      const h=$('#cH').value;if(!h)throw new Error('Indica la hora de entrega');
+      await rpc('admin_completar_pedido',{p_id:id,p_motivo:$('#cM').value,p_comentario:$('#cC').value.trim()||null,p_entregado_en:new Date(h).toISOString()});
+      d.close();aviso(`Pedido #${id} completado`);await vCurso();
+    }catch(e){$('#dErr').textContent=e.message;b.disabled=false}
+  };
+}
 
-/* ---------- Repartidores (tiempo real) ---------- */
+/* ---------- Crear pedido (en nombre de un restaurante) ---------- */
+function comprimirFoto(file){return new Promise((ok,ko)=>{
+  const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(new Error('No se pudo preparar la foto')),'image/jpeg',.8)};
+  img.onerror=()=>ko(new Error('No se pudo leer la foto'));img.src=u})}
+async function vCrear(){
+  const rs=(await rpc('admin_restaurantes')).filter(x=>x.activo!==false);
+  $('#main').innerHTML=`<h1>Crear pedido</h1><p class="sub">Envía un pedido al reparto en nombre de un restaurante, igual que lo haría el local desde su app. Entra en la misma cola, se asigna con las mismas reglas y lo ve el restaurante.</p>
+  <div class="card" style="max-width:640px"><div class="form">
+   <label class="ancho">Restaurante<select id="cR"><option value="">Selecciona un restaurante</option>${rs.map(x=>`<option value="${esc(x.id)}">${esc(x.local||nombre(x))}${x.direccion?' · '+esc(x.direccion):''}</option>`).join('')}</select></label>
+   <label>Listo para recoger<select id="cL"><option value="10">en 10 minutos</option><option value="15" selected>en 15 minutos</option><option value="20">en 20 minutos</option><option value="30">en 30 minutos</option><option value="45">en 45 minutos</option><option value="60">en 1 hora</option><option value="hora">a una hora concreta…</option></select></label>
+   <label id="cHw" class="oculto">Hora de listo<input id="cHo" type="datetime-local"></label>
+   <label class="ancho">Dirección de entrega<input id="cD" type="text" placeholder="Rúa do Paseo 14, 3ºB"></label>
+   <label class="ancho">Foto del ticket (opcional si pones la dirección)<input id="cF" type="file" accept="image/*"></label>
+   <div class="ancho"><img id="cP" alt="" style="max-width:220px;border-radius:10px;display:none"></div>
+  </div><p class="err" id="cE"></p>
+  <div class="acciones" style="justify-content:space-between;align-items:center;margin-top:12px"><span class="sub">Se registra a nombre del restaurante elegido.</span><button class="btn" id="cOk">Enviar a reparto</button></div></div>`;
+  $('#cL').onchange=()=>{const h=$('#cL').value==='hora';$('#cHw').classList.toggle('oculto',!h);if(h&&!$('#cHo').value)$('#cHo').value=aLocal(new Date(Date.now()+30*60000))};
+  $('#cF').onchange=()=>{const f=$('#cF').files[0],p=$('#cP');if(!f){p.style.display='none';return}p.src=URL.createObjectURL(f);p.style.display='block'};
+  $('#cOk').onclick=async()=>{
+    const b=$('#cOk'),e=$('#cE');e.textContent='';
+    const rid=$('#cR').value,dir=$('#cD').value.trim(),f=$('#cF').files[0];
+    if(!rid){e.textContent='Elige un restaurante';return}
+    if(!dir&&!f){e.textContent='Escribe la dirección de entrega o sube la foto del ticket';return}
+    let listo=null;
+    if($('#cL').value==='hora'){const v=$('#cHo').value;if(!v){e.textContent='Indica la hora de listo';return}listo=new Date(v).toISOString()}
+    else listo=new Date(Date.now()+Number($('#cL').value)*60000).toISOString();
+    const nomR=$('#cR').selectedOptions[0].textContent.split(' · ')[0];
+    if(!confirm(`¿Enviar el pedido a reparto en nombre de ${nomR}?`))return;
+    b.disabled=true;
+    try{
+      let ruta=null;
+      if(f){const blob=await comprimirFoto(f);ruta=`${rid}/${Date.now()}.jpg`;
+        const{error}=await sb.storage.from('tickets').upload(ruta,blob,{contentType:'image/jpeg'});if(error)throw new Error('No se pudo subir la foto: '+error.message)}
+      const id=await rpc('admin_crear_pedido',{p_restaurante:rid,p_foto:ruta,p_direccion:dir||null,p_listo:listo});
+      aviso(`Pedido #${id} enviado a reparto`);ir('curso');
+    }catch(er){e.textContent=er.message;b.disabled=false}
+  };
+}
+
 async function vRepartidores(){
   reps=await rpc('admin_repartidores');
   if(actual!=='repartidores')return;
