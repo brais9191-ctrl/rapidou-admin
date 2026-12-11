@@ -97,7 +97,7 @@ function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e
 async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new Error(error.message);return data}
 
 const SUSC=false; // suscripciones desactivadas de momento (cambiar a true para volver a mostrarlas)
-const PESTANAS=[['resumen','Resumen'],['curso','En curso'],['solicitudes','Solicitudes'],['repartidores','Repartidores'],['restaurantes','Restaurantes'],['pedidos','Pedidos'],['reportes','Reportes'],['app','App'],...(SUSC?[['precios','Precios']]:[])];
+const PESTANAS=[['resumen','Resumen'],['curso','En curso'],['solicitudes','Solicitudes'],['repartidores','Repartidores'],['restaurantes','Restaurantes'],['eliminadas','Eliminadas'],['pedidos','Pedidos'],['reportes','Reportes'],['app','App'],...(SUSC?[['precios','Precios']]:[])];
 let filtroRep='',soloLinea=false,filtroLoc='';let actual='resumen',timer=null,mapa=null,capa=null,reps=[],locs=[],centrado=false;
 
 /* ---------- Sesión ---------- */
@@ -128,7 +128,7 @@ function ir(id){
   if(!PESTANAS.some(p=>p[0]===id))id='resumen';
   actual=id;location.hash=id;pintarNav();clearInterval(timer);
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
-  const f={resumen:vResumen,curso:vCurso,repartidores:vRepartidores,restaurantes:vRestaurantes,pedidos:vPedidos,solicitudes:vSolicitudes,reportes:vReportes,app:vVersion,precios:vPrecios}[id];
+  const f={resumen:vResumen,curso:vCurso,repartidores:vRepartidores,restaurantes:vRestaurantes,eliminadas:vEliminadas,pedidos:vPedidos,solicitudes:vSolicitudes,reportes:vReportes,app:vVersion,precios:vPrecios}[id];
   const run=async()=>{try{await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
   const cada={solicitudes:15000,resumen:15000,curso:10000,repartidores:5000,pedidos:15000,reportes:30000}[id];
@@ -238,7 +238,7 @@ function pintarRep(){
   enlazarAcciones('repartidor');
   $('#lista').querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>{const r=reps.find(x=>x.id===b.dataset.ver);if(mapa)mapa.setView([r.lat,r.lng],17);window.scrollTo({top:0,behavior:'smooth'})});
 }
-const botonActivo=x=>x.activo?`<button class="btn mal peq" data-act="${x.id}" data-v="0">Deshabilitar</button>`:`<button class="btn ok peq" data-act="${x.id}" data-v="1">Habilitar</button>`;
+const botonActivo=x=>(x.activo?`<button class="btn mal peq" data-act="${x.id}" data-v="0">Deshabilitar</button>`:`<button class="btn ok peq" data-act="${x.id}" data-v="1">Habilitar</button>`)+`<button class="btn sec peq" data-del="${x.id}">Eliminar</button>`;
 function enlazarAcciones(tipo){
   const base=tipo==='repartidor'?reps:locs;
   document.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
@@ -248,6 +248,7 @@ function enlazarAcciones(tipo){
     b.disabled=true;
     try{await rpc('admin_set_activo',{p_id:x.id,p_activo:h});aviso(h?`${n} habilitado`:`${n} deshabilitado`);await ({repartidor:vRepartidores,restaurante:vRestaurantes})[tipo]()}catch(e){aviso(e.message,1);b.disabled=false}
   });
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>eliminarCuenta(tipo,base.find(y=>y.id===b.dataset.del)));
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>(tipo==='repartidor'?editarRep:editarLoc)(base.find(y=>y.id===b.dataset.ed)));
   document.querySelectorAll('[data-ficha]').forEach(b=>b.onclick=()=>ficha(tipo,base.find(y=>y.id===b.dataset.ficha)));
 }
@@ -296,11 +297,24 @@ async function ficha(tipo,x){
     ${SUSC?`<dt>Suscripción</dt><dd>${s?`${esc(s.plan||'')} · <span class="chapa ${s.estado==='activa'?'v':''}">${esc(s.estado)}</span> ${esc(fin)}`:'Sin suscripción'}</dd>`:''}
    </dl>
    <h2>Últimos pedidos</h2>${filas?`<div style="overflow:auto"><table><tr><th>#</th><th>Hora</th><th>${rep?'Restaurante':'Repartidor'}</th><th>Importe</th><th>Estado</th></tr>${filas}</table></div>`:'<p class="sub">Sin pedidos todavía.</p>'}
-   <div class="acciones" style="justify-content:flex-end;margin-top:18px"><button class="btn sec" id="fiC">Cerrar</button><button class="btn sec" id="fiE">Editar datos</button>${x.activo?'<button class="btn mal" id="fiA">Deshabilitar</button>':'<button class="btn ok" id="fiA">Habilitar</button>'}</div>`;
+   <div class="acciones" style="justify-content:flex-end;margin-top:18px"><button class="btn sec" id="fiC">Cerrar</button><button class="btn sec" id="fiE">Editar datos</button><button class="btn sec" id="fiD">Eliminar</button>${x.activo?'<button class="btn mal" id="fiA">Deshabilitar</button>':'<button class="btn ok" id="fiA">Habilitar</button>'}</div>`;
   $('#fiC').onclick=()=>d.close();
+  $('#fiD').onclick=()=>{d.close();eliminarCuenta(tipo,x)};
   $('#fiE').onclick=()=>{d.close();(rep?editarRep:editarLoc)(x)};
   $('#fiA').onclick=async()=>{const h=!x.activo;if(!h&&!confirm(`¿Deshabilitar a ${rep?nombre(x):(x.local||nombre(x))}? No podrá usar la app hasta que lo vuelvas a habilitar.`))return;
     try{await rpc('admin_set_activo',{p_id:x.id,p_activo:h});d.close();aviso(h?'Habilitado':'Deshabilitado');ir(actual)}catch(e){aviso(e.message,1)}};
+}
+
+/* ---------- Eliminar y recuperar (30 días) ---------- */
+async function eliminarCuenta(tipo,x){
+  const n=tipo==='repartidor'?nombre(x):(x.local||nombre(x));
+  if(!confirm(`¿Eliminar la cuenta de ${n}?\n\nDejará de poder entrar y desaparecerá de las listas. Podrás recuperarla durante 30 días desde la pestaña "Eliminadas"; pasado ese plazo se borra definitivamente.`))return;
+  try{await rpc('admin_eliminar_cuenta',{p_id:x.id});aviso(`${n} eliminado. Se puede recuperar durante 30 días`);ir(actual)}catch(e){aviso(e.message,1)}
+}
+async function vEliminadas(){
+  const l=await rpc('admin_eliminadas');badge('eliminadas',l.length);
+  $('#main').innerHTML=`<h1>Cuentas eliminadas</h1><div class="sub" style="margin-bottom:14px">Se borran definitivamente a los 30 días. Hasta entonces puedes recuperarlas con sus datos.</div>`+(l.length?`<div style="overflow:auto"><table><tr><th>Cuenta</th><th>Tipo</th><th>Contacto</th><th>Eliminada</th><th>Días para recuperarla</th><th></th></tr>${l.map(x=>`<tr><td><b>${esc(x.tipo==='restaurante'?(x.local||nombre(x)):nombre(x))}</b></td><td>${x.tipo==='restaurante'?'Restaurante':'Repartidor'}</td><td>${esc(x.email||'')}<br><span class="sub">${esc(x.telefono||'')}</span></td><td>${hora(x.eliminado_en)}</td><td><span class="chapa ${x.dias_restantes<=5?'r':'v'}">${x.dias_restantes} días</span></td><td><button class="btn ok peq" data-rec="${x.id}">Recuperar</button></td></tr>`).join('')}</table></div>`:'<p class="sub">No hay cuentas eliminadas.</p>');
+  document.querySelectorAll('[data-rec]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await rpc('admin_recuperar_cuenta',{p_id:b.dataset.rec});aviso('Cuenta recuperada y habilitada');await vEliminadas()}catch(e){aviso(e.message,1);b.disabled=false}});
 }
 
 /* ---------- Edición ---------- */
