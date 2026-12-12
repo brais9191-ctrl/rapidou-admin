@@ -21,6 +21,7 @@ button,input,select{font:inherit}
 #nav button:hover{background:#1b1b1b}
 #nav button.on{background:rgba(255,122,26,.16);color:var(--naranja)}
 #nav button .n{background:var(--naranja);color:#000;border-radius:9px;padding:0 6px;font-size:12px;margin-left:auto}
+#nav button #n-repartidores{background:var(--ok)}
 .pie{border-top:1px solid var(--borde);padding-top:10px;display:grid;gap:8px}
 .top{display:flex;align-items:center;gap:10px;padding:12px 24px;border-bottom:1px solid var(--borde);position:sticky;top:0;background:var(--negro);z-index:1000}
 .bus{position:relative;flex:1;max-width:520px}
@@ -209,7 +210,7 @@ async function vResumen(){
     ${c('Cancelados hoy',r.cancelados_hoy)}${c('Importe entregado',eur(r.importe_hoy))}
     ${c('Reportes abiertos',r.reportes_abiertos,r.reportes_abiertos>0)}
    </div><h2>Últimos pedidos</h2>${tablaPedidos(p)}`;
-  badge('reportes',r.reportes_abiertos);badge('curso',r.pedidos_en_curso);
+  badge('reportes',r.reportes_abiertos);badge('curso',r.pedidos_en_curso);badge('repartidores',r.repartidores_en_linea);
 }
 function badge(id,n){cnt[id]=n;const a=id==='solicitudes'||id==='documentos';const t=a?(cnt.solicitudes||0)+(cnt.documentos||0):n;const e=$('#n-'+(a?'altas':id));if(e){e.textContent=t;e.classList.toggle('oculto',!t)}const c=document.querySelector('[data-alta="'+id+'"] .n');if(c){c.textContent=n;c.classList.toggle('oculto',!n)}}
 const EST={solicitado:['Esperando',''],asignado:['Asignado','f'],aceptado:['Aceptado','f'],recogido:['En reparto','f'],entregado:['Entregado','v'],cancelado:['Cancelado','r']};
@@ -711,7 +712,7 @@ async function vReportes(){
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const[i,e]=b.dataset.r.split('|');b.disabled=true;try{await rpc('admin_estado_reporte',{p_id:+i,p_estado:e});vReportes()}catch(er){aviso(er.message,1);b.disabled=false}});
 }
 
-async function pendientesBadge(){try{const l=await rpc('admin_pendientes');badge('solicitudes',l.length);return l}catch(e){return []}}
+async function pendientesBadge(){try{const r=await rpc('admin_resumen');badge('repartidores',r.repartidores_en_linea)}catch(e){}try{const l=await rpc('admin_pendientes');badge('solicitudes',l.length);return l}catch(e){return []}}
 async function enviarCorreoCuenta(id){
   try{const{data,error}=await sb.functions.invoke('correo-cuenta',{body:{id}});if(error)throw error;return data||{}}
   catch(e){return{enviado:false,error:'el servicio de correo no responde'}}
