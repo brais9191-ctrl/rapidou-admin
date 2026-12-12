@@ -30,6 +30,7 @@ button,input,select{font:inherit}
 #res button:hover{background:#222}#res .t{color:var(--gris);font-size:12px;margin-left:auto}
 .mov,#movbar,#velo{display:none}
 main{max-width:1180px;margin:0 auto;padding:22px 24px 60px}
+main:has(.ocl){max-width:1760px}
 h1{font-size:26px;margin:0 0 16px}h2{font-size:17px;margin:26px 0 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
 .card{background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;padding:16px}
@@ -98,8 +99,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .pd-r{font-size:13px;line-height:1.6}.pd-r i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px}.pd-r small{color:var(--gris)}
 .pd-ban{margin-top:12px;background:#3A1515;border:1px solid #7D2F2F;border-radius:14px;padding:12px 14px;font-weight:700;color:#FCA5A5}
 @media(max-width:900px){.pd-k,.pd-k4{grid-template-columns:1fr 1fr}.pd{grid-template-columns:1fr}.pd-g2{grid-template-columns:1fr}.pd-ls{max-height:340px}}
-.ocl{background:var(--tarjeta);border:1px solid var(--borde);border-radius:20px;max-width:1280px}
-.ocr-h,.ocr{display:grid;grid-template-columns:120px minmax(130px,1.1fr) minmax(190px,1.5fr) minmax(180px,1.3fr) 150px 120px;gap:24px;align-items:center;padding:22px 22px}.ocr-h{font-size:12px;color:var(--gris);font-weight:700}
+.ocl{background:var(--tarjeta);border:1px solid var(--borde);border-radius:20px;max-width:none}
+.ocr-h,.ocr{display:grid;grid-template-columns:130px minmax(160px,1.1fr) minmax(260px,1.8fr) minmax(240px,1.4fr) 200px 190px;gap:24px;align-items:center;padding:22px 22px}.ocr-h{font-size:12px;color:var(--gris);font-weight:700}
 .ocr{border-top:1px solid var(--borde);cursor:pointer}.ocr:hover,.ocr.on{background:#1b1c21}.ocr.al{box-shadow:inset 3px 0 0 var(--rojo)}.ocr .tt{font-size:16px;font-weight:800;margin-bottom:8px}
 .ocr .ru{font-size:13px;font-weight:700;line-height:2;min-width:0}.ocr .ru div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ocr .ru i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px;background:var(--naranja)}.ocr .ru div+div i{background:#fff}
 .ocr .sub i{display:inline-block;width:7px;height:7px;border-radius:4px;margin-right:5px}
