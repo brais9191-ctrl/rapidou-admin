@@ -100,12 +100,16 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .pd-ban{margin-top:12px;background:#3A1515;border:1px solid #7D2F2F;border-radius:14px;padding:12px 14px;font-weight:700;color:#FCA5A5}
 @media(max-width:900px){.pd-k,.pd-k4{grid-template-columns:1fr 1fr}.pd{grid-template-columns:1fr}.pd-g2{grid-template-columns:1fr}.pd-ls{max-height:340px}}
 .ocl{background:var(--tarjeta);border:1px solid var(--borde);border-radius:20px;max-width:none}
-.ocr-h,.ocr{display:grid;grid-template-columns:130px minmax(160px,1.1fr) minmax(260px,1.8fr) minmax(240px,1.4fr) 200px 190px;gap:24px;align-items:center;padding:22px 22px}.ocr-h{font-size:12px;color:var(--gris);font-weight:700}
+.ocr-h,.ocr{display:grid;grid-template-columns:130px minmax(160px,1.1fr) minmax(260px,1.8fr) minmax(240px,1.4fr) 330px 190px;gap:24px;align-items:center;padding:22px 22px}.ocr-h{font-size:12px;color:var(--gris);font-weight:700}
 .ocr{border-top:1px solid var(--borde);cursor:pointer}.ocr:hover,.ocr.on{background:#1b1c21}.ocr.al{box-shadow:inset 3px 0 0 var(--rojo)}.ocr .tt{font-size:16px;font-weight:800;margin-bottom:8px}
 .ocr .ru{font-size:13px;font-weight:700;line-height:2;min-width:0}.ocr .ru div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ocr .ru i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px;background:var(--naranja)}.ocr .ru div+div i{background:#fff}
 .ocr .sub i{display:inline-block;width:7px;height:7px;border-radius:4px;margin-right:5px}
 .mp{display:flex;align-items:center}.mp i{width:12px;height:12px;border-radius:6px;background:#3a3b42;flex:none}.mp i.d{background:var(--ok)}.mp i.c{background:var(--naranja);box-shadow:0 0 0 4px rgba(255,122,26,.25)}.mp s{flex:1;height:3px;border-radius:2px;background:#2a2b31}.mp s.d{background:var(--ok)}
 .ocr .ac{display:flex;gap:8px;justify-content:flex-end;align-items:center}.ocv{color:var(--gris);font-size:14px;padding:0 4px}
+.mpl{display:flex}.mpl .ps{flex:1;text-align:center;position:relative;min-width:0}.mpl .ps i{display:block;width:12px;height:12px;border-radius:6px;background:#3a3b42;margin:0 auto 6px;position:relative;z-index:1}
+.mpl .ps::before{content:'';position:absolute;top:4px;left:-50%;width:100%;height:3px;background:#2a2b31}.mpl .ps:first-child::before{display:none}
+.mpl .ps.d i{background:var(--ok)}.mpl .ps.d::before,.mpl .ps.c::before{background:var(--ok)}.mpl .ps.c i{background:var(--naranja);box-shadow:0 0 0 4px rgba(255,122,26,.25)}
+.mpl .ps b{display:block;font-size:11px;color:var(--gris);font-weight:700}.mpl .ps small{display:block;font-size:11px;color:#6e6f77}.mpl .ps.c b{color:#fff}.mpl .ps.c small{color:#ffb070}
 .mn{position:relative}.mn-b{width:34px;height:34px;border-radius:17px;border:1px solid var(--borde);background:transparent;color:#fff;font-size:18px;font-weight:800;cursor:pointer}.mn-b:hover{background:#26272d}
 .mn-l{position:absolute;right:0;top:40px;z-index:20;width:250px;background:#1E1F24;border:1px solid #3A3B42;border-radius:14px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.6)}
 .mn-l button{display:block;width:100%;text-align:left;background:transparent;border:0;color:#fff;font:inherit;font-size:14px;font-weight:700;padding:10px 12px;border-radius:10px;cursor:pointer}.mn-l button:hover{background:#2a2b31}
@@ -389,7 +393,7 @@ function pintarCurso(){
     const prog=x.asignar_desde&&new Date(x.asignar_desde)>hoy;
     const faltan=x.listo_en?Math.round((new Date(x.listo_en)-hoy)/60000):null;
     const retrasoListo=x.estado!=='recogido'&&faltan!=null&&faltan<-5;
-    const sinRep=!d&&x.estado!=='recogido'&&x.asignar_desde&&!prog&&minDesde(x.asignar_desde)>=5;
+    const sinRep=!d&&!['aceptado','recogido'].includes(x.estado)&&x.asignar_desde&&!prog&&minDesde(x.asignar_desde)>=5;
     const gpsFresco=!!(d&&d.ubicacion_en&&(hoy-new Date(d.ubicacion_en))<10*60000);
     return {x,r,d,prog,faltan,retrasoListo,sinRep,alerta:retrasoListo||sinRep,gpsFresco,sinGps:!!d&&!gpsFresco,reas:(x.n_intentos||0)>0};
   });
@@ -400,12 +404,12 @@ function pintarCurso(){
   const tarj=({x,r,d,prog,faltan,sinRep,alerta,gpsFresco})=>{
     const[t,k]=EST[x.estado]||[x.estado,''],total=minDesde(x.solicitado_en);
     const puedeReasignar=['solicitado','asignado','aceptado'].includes(x.estado);
-    const asumido=!d&&x.estado==='recogido';
-    const puedeAsumir=!!d&&x.estado==='recogido';
+    const asumido=!d&&['aceptado','recogido'].includes(x.estado);
+    const puedeAsumir=!!d&&['aceptado','recogido'].includes(x.estado);
     const puedeCompletar=(!!d||asumido)&&['asignado','aceptado','recogido'].includes(x.estado);
     const mDist=gpsFresco?metros(d.lat,d.lng,r.lat,r.lng):null;
     const cur=POS[x.estado]??0,hs=[x.solicitado_en,x.asignado_en,x.aceptado_en,x.recogido_en,null];
-    const mp=PASOS.map((p,i)=>`<i class="${i<cur?'d':i===cur?'c':''}"></i>${i<4?`<s class="${i<cur?'d':''}"></s>`:''}`).join('');
+    const mp=PASOS.map((p,i)=>`<div class="ps${i<cur?' d':i===cur?' c':''}"><i></i><b>${p}</b><small>${hs[i]?hh(hs[i]):'—'}</small></div>`).join('');
     const intentos=(x.intentos||[]).map(i=>`${esc(i.repartidor)}: ${esc(i.motivo)} (${hora(i.en)})`).join(' · ');
     const listo=prog?`<span class="chapa" style="background:#2a1a0d;color:#ffb070">Programado · se asigna a las ${hh(x.asignar_desde)}</span>`:x.listo_en?`<span class="chapa ${faltan>=0?'f':'r'}" style="${faltan>=0?'background:#2a1a0d;color:#ffb070':''}">Listo ${hh(x.listo_en)} · ${faltan>=0?`faltan ${faltan} min`:`${-faltan} min de retraso`}</span>`:'';
     const gpsTxt=d?(d.lat!=null?`<i style="background:${gpsFresco?'var(--ok)':'#f59e0b'}"></i>${[x.estado!=='recogido'&&mDist!=null?`a ${dist(mDist)} del local`:'',gpsFresco?'GPS ahora mismo':'GPS '+hace(d.ubicacion_en)+' · sin GPS reciente'].filter(Boolean).join(' · ')}`:'<i style="background:#6e6f77"></i>Sin posición'):'';
@@ -417,7 +421,7 @@ function pintarCurso(){
      <div><b>${esc(r.local||'—')}</b><div style="margin-top:4px">${listo}</div></div>
      <div class="ru"><div title="${esc(r.direccion||'')}"><i></i>${esc(r.direccion||'—')}</div><div title="${esc(x.direccion_entrega||'')}"><i></i>${esc(x.direccion_entrega||(x.con_ticket?'Está en la foto del ticket':'Sin dirección'))}</div></div>
      <div>${d?`<div class="rep"><span class="av">${esc((d.nombre||'?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(d.nombre)}</b><div class="sub">${gpsTxt}${lleg&&!gpsTxt.includes('del local')?' · '+lleg:''}</div></div></div>`:asumido?'<span class="sub"><b style="color:#A78BFA">Tú (admin)</b> · lo entregas tú</span>':'<span class="sub">Todavía sin repartidor</span>'}</div>
-     <div><div class="mp">${mp}</div><div class="sub" style="font-size:11px;margin-top:4px">${t}${hs[cur]?' · '+hh(hs[cur]):''}</div></div>
+     <div class="mpl">${mp}</div>
      <div class="ac">${puedeCompletar?`<button class="btn ok peq" data-completar="${x.id}" data-nom="${esc(d?d.nombre:'admin')}">Completar</button>`:''}<span class="mn"><button class="mn-b" data-menu="${x.id}" aria-label="Más opciones">⋯</button>${menuAbierto===x.id?`<div class="mn-l">${puedeAsumir?`<button class="mn-p" data-asumir="${x.id}" data-nom="${esc(d.nombre)}">Lo recojo yo</button>`:''}${puedeReasignar?`<button data-reasignar="${x.id}" data-rep="${d?1:0}">Reasignar a otro repartidor</button>`:''}${x.foto_ruta?`<button data-foto="${esc(x.foto_ruta)}">Ver foto del ticket</button>`:''}<button class="mn-r" data-cancelar="${x.id}">Cancelar pedido</button></div>`:''}</span><span class="ocv">${abierto?'▴':'▾'}</span></div></div>`;
     if(!abierto)return fila;
     return fila+`<div class="ocd"><div class="nota" style="margin:0">
@@ -433,7 +437,7 @@ function pintarCurso(){
   if(menuAbierto!=null&&!window.__cierraMenu){window.__cierraMenu=1;document.addEventListener('click',e=>{if(menuAbierto!=null&&!e.target.closest('.mn')){menuAbierto=null;if(actual==='curso')pintarCurso()}})}
   document.querySelectorAll('[data-asumir]').forEach(b=>b.onclick=async()=>{
     const id=+b.dataset.asumir;
-    if(!confirm(`¿Te quedas con el pedido #${id}?\n\n${b.dataset.nom} ya lo recogió. Se le quitará y no se ofrecerá a nadie más: lo entregas tú. Seguirá como "Recogido" y aparecerá "A tu cargo". Al entregarlo, pulsa Completar.`))return;
+    if(!confirm(`¿Te quedas con el pedido #${id}?\n\nSe le quitará a ${b.dataset.nom} y no se ofrecerá a nadie más: lo recoges y lo entregas tú. Aparecerá "A tu cargo". Al entregarlo, pulsa Completar.`))return;
     b.disabled=true;
     try{await rpc('admin_asumir_pedido',{p_id:id});menuAbierto=null;aviso(`Pedido #${id} a tu cargo`);await vCurso()}catch(er){aviso(er.message,1);b.disabled=false}
   });
