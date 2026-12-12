@@ -220,7 +220,7 @@ const hora=iso=>iso?new Date(iso).toLocaleString('es-ES',{day:'2-digit',month:'2
 function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e?' e':'');d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3500)}
 async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new Error(error.message);return data}
 
-const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas']]],['Comunicación',[['avisos','Avisos'],['reportes','Reportes']]],['Sistema',[['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas']]],['Comunicación',[['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 const ALTAS=[['solicitudes','Solicitudes'],['documentos','Documentos'],['eliminadas','Eliminadas']];
 let sub='solicitudes';const cnt={};
@@ -258,7 +258,7 @@ function ir(id){
   if(!PESTANAS.some(p=>p[0]===id))id='resumen';
   actual=id;location.hash=id==='altas'?sub:id;pintarNav();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
-  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,pedidos:vPedidos,reportes:vReportes,app:vVersion,}[id];
+  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
   const run=async()=>{try{if(id==='repartidores'||id==='zonas')await cargarMapa();await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
   const cada={altas:sub==='solicitudes'?15000:0,resumen:15000,curso:10000,repartidores:5000,pedidos:15000,reportes:30000}[id];
@@ -1120,6 +1120,42 @@ function cuentaCreada(tipo,x){
 const TIPOS={sugerencia:'💡 Sugerencia o mejora',fallo:'Fallo de la app',pedido:'Pedido',pago:'Un cobro o pago',otro:'Otra cosa'};
 let filtroAyuda='todos';
 const ESTADO_SUG={abierto:'Recibida','en revision':'En estudio',resuelto:'Aplicada'};
+let fbLista=[],fbSel=null,fbF='nuevos',fbQ='';
+const FB_TIPO={sugerencia:'Sugerencia',fallo:'Algo falla',me_gusta:'Me gusta',otro:'Otro'},FB_ROL={restaurante:'Restaurante',repartidor:'Repartidor',otro:'Otro'};
+const FB_EST={nuevo:['Nuevo','f'],en_estudio:['En estudio',''],resuelto:['Resuelto','v']};
+const estrellasTxt=n=>n?`<span style="color:var(--naranja);letter-spacing:2px">${'★'.repeat(n)}</span><span style="color:#3a3b42;letter-spacing:2px">${'★'.repeat(5-n)}</span>`:'<span class="sub">sin valoración</span>';
+async function vFeedback(){fbLista=await rpc('admin_feedback');pintarFeedback()}
+function pintarFeedback(){
+  const act=fbLista.filter(x=>!x.archivado),q=fbQ.toLowerCase();
+  const filtros=[['nuevos','Nuevos',x=>!x.archivado&&x.estado==='nuevo'],['fallos','Fallos',x=>!x.archivado&&x.tipo==='fallo'],['sugerencias','Sugerencias',x=>!x.archivado&&x.tipo==='sugerencia'],['todos','Todos',x=>!x.archivado],['archivados','Archivados',x=>x.archivado]];
+  const cur=(filtros.find(f=>f[0]===fbF)||filtros[3])[2];
+  const vis=fbLista.filter(x=>cur(x)&&(!q||[x.mensaje,x.nombre,x.email].join(' ').toLowerCase().includes(q)));
+  if(!vis.find(x=>x.id===fbSel))fbSel=vis.length?vis[0].id:null;
+  const val=act.filter(x=>x.valoracion),media=val.length?(val.reduce((s,x)=>s+x.valoracion,0)/val.length).toFixed(1).replace('.',','):'—';
+  const mes=act.filter(x=>new Date(x.creado_en)>new Date(Date.now()-30*864e5)).length;
+  const kpi=(t,v,c)=>`<div class="card" style="padding:12px 14px"><div class="sub">${t}</div><div style="font-size:24px;font-weight:800${c?';color:'+c:''}">${v}</div></div>`;
+  const li=vis.map(x=>{const[t,k]=FB_EST[x.estado];return `<div class="pd-i ${x.id===fbSel?'on':''}" data-fb="${x.id}"><span style="width:8px;height:8px;border-radius:4px;flex:none;background:${x.estado==='nuevo'?'var(--naranja)':'transparent'}"></span><div style="flex:1;min-width:0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${FB_TIPO[x.tipo]}</b><span class="chapa">${FB_ROL[x.rol]}</span></div><div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.mensaje)}</div></div><div style="text-align:right"><div class="sub">${hora(x.creado_en)}</div><span class="chapa ${k}">${t}</span></div></div>`}).join('');
+  $('#main').innerHTML=`<h1>Feedback</h1><p class="sub">Opiniones enviadas desde rapidou.es. Solo las ves tú.</p>
+   <div class="pd-k">${kpi('Nuevos',act.filter(x=>x.estado==='nuevo').length,'var(--naranja)')}${kpi('En estudio',act.filter(x=>x.estado==='en_estudio').length,'#A78BFA')}${kpi('Valoración media',media==='—'?'—':media+' ★')}${kpi('Últimos 30 días',mes)}</div>
+   <div class="pd"><div class="card pd-l"><input id="fbBus" placeholder="Buscar en las opiniones" value="${esc(fbQ)}"><div class="chips">${filtros.map(f=>`<button class="chip ${f[0]===fbF?'on':''}" data-ff="${f[0]}">${f[1]}</button>`).join('')}</div><div class="pd-ls">${li||'<p class="sub">No hay opiniones con ese filtro.</p>'}</div></div><div class="card pd-d2" id="fbDet"></div></div>`;
+  $('#fbBus').oninput=e=>{fbQ=e.target.value;const p=e.target.selectionStart;pintarFeedback();const i=$('#fbBus');i.focus();i.setSelectionRange(p,p)};
+  document.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{fbF=b.dataset.ff;pintarFeedback()});
+  document.querySelectorAll('[data-fb]').forEach(d=>d.onclick=()=>{fbSel=+d.dataset.fb;pintarFeedback();if(window.innerWidth<900)$('#fbDet').scrollIntoView({behavior:'smooth',block:'start'})});
+  const x=fbLista.find(y=>y.id===fbSel),c=$('#fbDet');
+  if(!x){c.innerHTML='<p class="sub">Elige una opinión de la lista.</p>';return}
+  const[t,k]=FB_EST[x.estado];
+  c.innerHTML=`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:0"><div style="font-size:22px;font-weight:800">${FB_TIPO[x.tipo]}</div><div class="sub">${FB_ROL[x.rol]} · ${hora(x.creado_en)} · ${hace(x.creado_en)}</div></div><span class="chapa ${k}">${t}</span>${x.archivado?'<span class="chapa">archivada</span>':''}</div>
+   <div style="margin:12px 0;font-size:22px">${estrellasTxt(x.valoracion)}</div>
+   <div class="pd-c" style="font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(x.mensaje)}</div>
+   <div class="pd-g2"><div class="pd-c"><div class="sub" style="margin-bottom:6px">Contacto</div>${x.nombre||x.email?`<b>${esc(x.nombre||'Sin nombre')}</b><div class="sub">${x.email?`<a href="mailto:${esc(x.email)}" style="color:var(--naranja)">${esc(x.email)}</a>`:'sin email'}</div>`:'<span class="sub">No ha dejado contacto</span>'}</div>
+   <div class="pd-c"><div class="sub" style="margin-bottom:8px">Estado</div><div class="chips">${Object.entries(FB_EST).map(([v,e])=>`<button class="chip ${v===x.estado?'on':''}" data-fest="${v}">${e[0]}</button>`).join('')}</div></div></div>
+   <div style="margin-top:12px"><label class="sub">Nota interna (solo la ves tú)</label><textarea id="fbNota" rows="3" style="width:100%;box-sizing:border-box;margin-top:6px;background:#0f0f0f;border:1px solid #3a3a3a;border-radius:10px;color:#fff;padding:10px 12px;font:inherit" placeholder="Ej.: revisar el rendimiento del mapa">${esc(x.nota||'')}</textarea></div>
+   <div class="acciones" style="margin-top:12px"><button class="btn peq" id="fbGuardar">Guardar nota</button>${x.estado!=='resuelto'?'<button class="btn sec peq" data-fest="resuelto">Marcar como resuelto</button>':''}<button class="btn sec peq" id="fbArch">${x.archivado?'Sacar del archivo':'Archivar'}</button></div>`;
+  const guardar=async(p,msg)=>{try{await rpc('admin_feedback_actualizar',{p_id:x.id,...p});Object.assign(x,{estado:p.p_estado??x.estado,archivado:p.p_archivado??x.archivado});if(p.p_nota!==undefined)x.nota=p.p_nota.trim()||null;aviso(msg);pintarFeedback()}catch(e){aviso(e.message,1)}};
+  c.querySelectorAll('[data-fest]').forEach(b=>b.onclick=()=>guardar({p_estado:b.dataset.fest},'Estado actualizado'));
+  $('#fbGuardar').onclick=()=>guardar({p_nota:$('#fbNota').value},'Nota guardada');
+  $('#fbArch').onclick=()=>guardar({p_archivado:!x.archivado},x.archivado?'Sacada del archivo':'Opinión archivada');
+}
 async function vReportes(){
   const todos=await rpc('admin_reportes');badge('reportes',todos.filter(x=>x.estado!=='resuelto').length);
   const nSug=todos.filter(x=>x.tipo==='sugerencia').length;
