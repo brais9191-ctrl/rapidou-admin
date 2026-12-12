@@ -964,12 +964,58 @@ async function vZonas(){
     z.locales.filter(x=>x.lat!=null).forEach(x=>L.circleMarker([x.lat,x.lng],{radius:8+22*x.pedidos/m,color:'#ff7a1a',fillColor:'#ff7a1a',fillOpacity:.45,weight:2}).addTo(mapa).bindPopup(`<b>${esc(x.local)}</b><br>${x.pedidos} pedidos`))}catch(e){}
 }
 
+let docLista=[],docTab='repartidor',docQ='',docSel=null;
 async function vDocumentos(){
-  const l=await rpc('admin_documentos'),DT={registro_empresa:'CIF/NIF',dni:'DNI',nie:'NIE',pasaporte:'Pasaporte'};
-  const pend=l.filter(x=>!x.verificado).length;badge('documentos',pend);
-  $('#main').innerHTML=`<h1>Documentos</h1><div class="sub" style="margin-bottom:12px">Datos de identidad que dieron al registrarse. Marca «Verificado» cuando hayas comprobado que son correctos.</div>`+
-   tabla(['Cuenta','Tipo','Documento','Número','Contacto','Estado',''],l.map(x=>[`<b>${esc(x.tipo==='restaurante'?(x.local||nombre(x)):nombre(x))}</b>`,x.tipo==='restaurante'?'Restaurante':'Repartidor',x.doc_tipo?esc(DT[x.doc_tipo]||x.doc_tipo):'<span class="chapa r">sin datos</span>',esc(x.doc_numero||'—'),`${esc(x.email||'')}<br><span class="sub">${esc(x.telefono||'')}</span>`,x.verificado?`<span class="chapa v">Verificado ${diaTxt(x.doc_verificado_en)}</span>`:'<span class="chapa">Pendiente</span>',x.doc_numero?`<button class="btn ${x.verificado?'sec':'ok'} peq" data-v="${x.id}|${x.verificado?0:1}">${x.verificado?'Quitar':'Verificar'}</button>`:'']),'No hay cuentas.');
-  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const[i,o]=b.dataset.v.split('|');b.disabled=true;try{await rpc('admin_verificar_documento',{p_id:i,p_ok:o==='1'});await vDocumentos()}catch(e){aviso(e.message,1);b.disabled=false}});
+  docLista=await rpc('admin_documentos');
+  badge('documentos',docLista.filter(x=>!x.verificado).length);
+  pintarDocumentos();
+}
+function pintarDocumentos(){
+  const DT={registro_empresa:'CIF/NIF',dni:'DNI',nie:'NIE',pasaporte:'Pasaporte'},q=docQ.toLowerCase();
+  const nom=x=>x.tipo==='restaurante'?(x.local||nombre(x)):nombre(x);
+  const nRep=docLista.filter(x=>x.tipo==='repartidor').length,nRes=docLista.filter(x=>x.tipo==='restaurante').length;
+  const vis=docLista.filter(x=>x.tipo===docTab&&(!q||[nom(x),x.email,x.telefono,x.doc_numero].join(' ').toLowerCase().includes(q)));
+  if(!vis.find(x=>x.id===docSel))docSel=vis.length?vis[0].id:null;
+  const est=x=>x.verificado?`<span class="chapa v">Verificado ${diaTxt(x.doc_verificado_en)}</span>`:x.doc_numero?'<span class="chapa">Pendiente</span>':'<span class="chapa r">sin datos</span>';
+  const li=vis.map(x=>`<div class="pd-i ${x.id===docSel?'on':''}" data-dc="${x.id}"><span class="av">${esc((nom(x)||'?').trim().charAt(0).toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(nom(x)||'Sin nombre')}</b><div class="sub">${x.activo?'':'Deshabilitado · '}${x.doc_tipo?esc(DT[x.doc_tipo]||x.doc_tipo):'Sin documento'}</div></div>${est(x)}</div>`).join('');
+  $('#main').innerHTML=`<h1>Documentos</h1><p class="sub">Datos de identidad de cada cuenta: súbelos tú, pide que los actualicen o deshabilita el acceso.</p>
+   <div class="chips" style="margin:12px 0"><button class="chip ${docTab==='repartidor'?'on':''}" data-dt="repartidor">Repartidores · ${nRep}</button><button class="chip ${docTab==='restaurante'?'on':''}" data-dt="restaurante">Restaurantes · ${nRes}</button></div>
+   <div class="pd"><div class="card pd-l"><input id="docBus" placeholder="Buscar por nombre, correo, teléfono o número" value="${esc(docQ)}"><div class="pd-ls">${li||'<p class="sub">No hay cuentas.</p>'}</div></div><div class="card pd-d2" id="docDet"></div></div>`;
+  $('#docBus').oninput=e=>{docQ=e.target.value;const p=e.target.selectionStart;pintarDocumentos();const i=$('#docBus');i.focus();i.setSelectionRange(p,p)};
+  document.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{docTab=b.dataset.dt;docSel=null;pintarDocumentos()});
+  document.querySelectorAll('[data-dc]').forEach(d=>d.onclick=()=>{docSel=d.dataset.dc;pintarDocumentos();if(window.innerWidth<900)$('#docDet').scrollIntoView({behavior:'smooth',block:'start'})});
+  const x=docLista.find(y=>y.id===docSel),c=$('#docDet');
+  if(!x){c.innerHTML='<p class="sub">Elige una cuenta de la lista.</p>';return}
+  const esRes=x.tipo==='restaurante',tipos=esRes?['registro_empresa']:['dni','nie','pasaporte'];
+  const msg=`Hola ${esRes?(x.local||nombre(x)):(x.nombre||'')}, necesitamos que completes tus datos de identidad en la app para seguir ${esRes?'trabajando con RapidOU':'repartiendo'}. Entra en la app y revisa tu perfil. Gracias, RapidOU.`;
+  c.innerHTML=`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="av" style="width:44px;height:44px;font-size:18px">${esc((nom(x)||'?').trim().charAt(0).toUpperCase())}</span><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:800">${esc(nom(x)||'Sin nombre')}</div><div class="sub">${esRes?'Restaurante':'Repartidor'} · alta ${diaTxt(x.creado_en)}${x.email?' · '+esc(x.email):''}${x.telefono?' · '+esc(x.telefono):''}</div></div>${est(x)}</div>
+   <div class="pd-g2" style="margin-top:14px"><label>Tipo de documento<select id="dcTipo">${tipos.map(t=>`<option value="${t}" ${x.doc_tipo===t?'selected':''}>${DT[t]}</option>`).join('')}</select></label><label>Número<input id="dcNum" maxlength="30" value="${esc(x.doc_numero||'')}" placeholder="Ej.: X1234567A"></label></div>
+   <div class="pd-c" style="margin-top:12px"><div class="sub" style="margin-bottom:8px">Archivo del documento ${x.doc_ruta?'· <b>subido'+(x.doc_subido_en?' '+diaTxt(x.doc_subido_en):'')+'</b>':'· aún no hay archivo'}</div>
+    <div id="dcDrop" style="border:2px dashed #3a3a3a;border-radius:12px;padding:18px;text-align:center;cursor:pointer"><div id="dcDropTxt"><b>Arrastra aquí el documento</b><div class="sub">Foto o PDF, máximo 5 MB</div></div><input type="file" id="dcFile" accept="image/*,application/pdf" style="display:none"><button class="btn sec peq" id="dcElegir" style="margin-top:8px">Elegir archivo</button></div>
+    ${x.doc_ruta?'<div class="acciones" style="margin-top:8px"><button class="btn sec peq" id="dcVer">Ver archivo actual</button></div>':''}</div>
+   <div class="pd-c" style="margin-top:12px"><div class="sub" style="margin-bottom:6px">Pedir que actualice sus datos</div><textarea id="dcMsg" rows="3" style="width:100%;box-sizing:border-box;background:#0f0f0f;border:1px solid #3a3a3a;border-radius:10px;color:#fff;padding:10px 12px;font:inherit">${esc(msg)}</textarea>
+    <div class="acciones" style="margin-top:8px"><button class="btn sec peq" id="dcApp">Enviar por la app</button>${x.email?'<button class="btn sec peq" id="dcMail">Enviar por correo</button>':''}</div></div>
+   ${esRes?'':`<div class="pd-c" style="margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>Acceso a la app</b><div class="sub">${x.activo?'Puede conectarse y recibir pedidos.':'Deshabilitado: no puede usar la app hasta que lo permitas.'}</div></div><button class="btn ${x.activo?'mal':'ok'} peq" id="dcAct">${x.activo?'Deshabilitar':'Habilitar'}</button></div>`}
+   <div class="acciones" style="margin-top:14px"><button class="btn" id="dcGuardar">Guardar datos</button>${x.doc_numero?`<button class="btn ${x.verificado?'sec':'ok'}" id="dcVerif">${x.verificado?'Quitar verificación':'Verificar'}</button>`:''}</div>`;
+  let archivo=null;
+  const elegir=f=>{if(!f)return;if(f.size>5*1024*1024){aviso('El archivo pesa más de 5 MB',1);return}if(!/^(image\/|application\/pdf)/.test(f.type)){aviso('Sube una foto o un PDF',1);return}archivo=f;$('#dcDropTxt').innerHTML=`<b>${esc(f.name)}</b><div class="sub">${(f.size/1024).toFixed(0)} KB · se subirá al guardar</div>`};
+  $('#dcElegir').onclick=e=>{e.stopPropagation();$('#dcFile').click()};
+  $('#dcFile').onchange=e=>elegir(e.target.files[0]);
+  const dz=$('#dcDrop');dz.ondragover=e=>{e.preventDefault();dz.style.borderColor='var(--naranja)'};dz.ondragleave=()=>{dz.style.borderColor='#3a3a3a'};dz.ondrop=e=>{e.preventDefault();dz.style.borderColor='#3a3a3a';elegir(e.dataTransfer.files[0])};
+  if($('#dcVer'))$('#dcVer').onclick=async()=>{try{const{data,error}=await sb.storage.from('documentos').createSignedUrl(x.doc_ruta,120);if(error)throw error;window.open(data.signedUrl,'_blank')}catch(e){aviso('No se pudo abrir el archivo: '+e.message,1)}};
+  $('#dcGuardar').onclick=async()=>{
+    const num=$('#dcNum').value.trim();if(num.length<5){aviso('Escribe el número del documento',1);return}
+    const b=$('#dcGuardar');b.disabled=true;
+    try{
+      let ruta=null;
+      if(archivo){const ext=(archivo.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'bin';ruta=`${x.id}/${Date.now()}.${ext}`;const{error}=await sb.storage.from('documentos').upload(ruta,archivo,{contentType:archivo.type,upsert:true});if(error)throw error}
+      await rpc('admin_guardar_documento',{p_id:x.id,p_tipo:$('#dcTipo').value,p_numero:num,p_ruta:ruta});
+      aviso('Datos guardados');await vDocumentos();
+    }catch(e){aviso(e.message,1);b.disabled=false}};
+  if($('#dcVerif'))$('#dcVerif').onclick=async()=>{try{await rpc('admin_verificar_documento',{p_id:x.id,p_ok:!x.verificado});await vDocumentos()}catch(e){aviso(e.message,1)}};
+  $('#dcApp').onclick=async()=>{const m=$('#dcMsg').value.trim();if(m.length<5){aviso('Escribe el mensaje',1);return}if(!confirm(`¿Enviar este aviso a ${nom(x)} por la app?`))return;try{await rpc('admin_crear_aviso_persona',{p_perfil:x.id,p_titulo:'Actualiza tus datos',p_mensaje:m});aviso('Aviso enviado por la app')}catch(e){aviso(e.message,1)}};
+  if($('#dcMail'))$('#dcMail').onclick=()=>{window.location.href=`mailto:${encodeURIComponent(x.email)}?subject=${encodeURIComponent('Actualiza tus datos en RapidOU')}&body=${encodeURIComponent($('#dcMsg').value)}`};
+  if($('#dcAct'))$('#dcAct').onclick=async()=>{const nuevo=!x.activo;if(!confirm(nuevo?`¿Habilitar a ${nom(x)}?`:`¿Deshabilitar a ${nom(x)}? No podrá usar la app y se le quitarán los pedidos asignados o aceptados.`))return;try{await rpc('admin_set_activo',{p_id:x.id,p_activo:nuevo});aviso(nuevo?'Cuenta habilitada':'Cuenta deshabilitada');await vDocumentos()}catch(e){aviso(e.message,1)}};
 }
 
 async function vAvisos(){
