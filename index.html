@@ -76,7 +76,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .ac-l{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:#17181c;border:1px solid #34353b;border-radius:14px;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.55)}
 .ac-r{display:flex;gap:12px;align-items:center;padding:10px 14px;cursor:pointer}.ac-r.on,.ac-r:hover{background:#1e1f24}.ac-p{color:var(--naranja);display:flex}.ac-t{font-weight:800;font-size:15px}.ac-m{color:var(--naranja)}.ac-s{font-size:12px;color:var(--gris);font-weight:600}
 .ac-f{padding:8px 14px;font-size:12px;color:#6e6f77;font-weight:600;border-top:1px solid #26272c}
-.tres{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px}.tres label{display:flex;flex-direction:column;gap:6px}
+.ac-r-l{max-height:320px;overflow:auto}.tres{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px}.tres label{display:flex;flex-direction:column;gap:6px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chips .chip{height:40px;padding:0 16px;font-size:14px}
 .dz{border:2px dashed #3a3b42;border-radius:12px;min-height:64px;display:flex;align-items:center;justify-content:center;color:var(--gris);font-weight:700;font-size:14px;cursor:pointer;text-align:center;padding:10px}.dz:hover,.dz.sobre,.dz:focus{border-color:var(--naranja);color:var(--naranja);outline:none}
 .rr{display:flex;justify-content:space-between;gap:16px;font-size:14px;padding:9px 0;border-bottom:1px solid var(--borde)}.rr span{color:var(--gris);font-weight:700;flex:none}.rr b{text-align:right}
@@ -358,7 +358,7 @@ async function vCrear(){
   const cache=new Map();
   $('#main').innerHTML=`<h1>Crear pedido</h1><p class="sub">Envía un pedido al reparto en nombre de un restaurante, igual que lo haría el local desde su app. Entra en la misma cola, se asigna con las mismas reglas y lo ve el restaurante.</p>
   <div class="crear"><div class="card"><div class="form">
-   <label class="ancho">Restaurante<select id="cR"><option value="">Selecciona un restaurante</option>${rs.map(x=>`<option value="${esc(x.id)}">${esc(x.local||nombre(x))}${x.direccion?' · '+esc(x.direccion):''}</option>`).join('')}</select></label>
+   <div class="ancho"><div class="lbl">Restaurante</div><div class="ac"><input id="cRq" type="text" autocomplete="off" placeholder="Busca por nombre o dirección" aria-autocomplete="list" aria-controls="cRl"><input id="cR" type="hidden"><div id="cRl" class="ac-l ac-r-l oculto" role="listbox"></div></div></div>
    <div class="ancho"><div class="lbl">Dirección de entrega</div><div class="ac"><input id="cD" type="text" autocomplete="off" placeholder="Empieza a escribir: Rúa do Paseo 14" aria-autocomplete="list" aria-controls="cSug"><div id="cSug" class="ac-l oculto" role="listbox"></div></div><div id="cEst" class="est"></div></div>
    <div class="ancho tres"><label>Portal / bloque<input id="cPo" type="text" placeholder="—"></label><label>Piso<input id="cPi" type="text" placeholder="3º"></label><label>Puerta<input id="cPu" type="text" placeholder="B"></label></div>
    <div class="ancho"><div class="lbl">Listo para recoger</div><div class="chips" id="cLc">${LISTOS.map(([v,t])=>`<button type="button" class="chip ${v===listo?'on':''}" data-l="${v}">${t}</button>`).join('')}</div><label id="cHw" class="oculto" style="margin-top:10px">Hora de listo<input id="cHo" type="datetime-local"></label></div>
@@ -443,7 +443,27 @@ async function vCrear(){
   $('#cD').onblur=()=>setTimeout(()=>{$('#cSug')&&$('#cSug').classList.add('oculto')},180);
   $('#cD').onfocus=()=>{if(lista.length||msg)pintarLista()};
   $('#cSug').onmousedown=ev=>{const r=ev.target.closest('[data-i]');if(r){ev.preventDefault();elegir(+r.dataset.i)}};
-  $('#cR').onchange=()=>{pintarRes();pintarMapa()};
+  let rAct=-1,rLista=[];
+  const rHtml=(x,q,i)=>{const n=x.local||nombre(x),pre=q&&n.toLowerCase().startsWith(q.toLowerCase())?`<span class="ac-m">${esc(n.slice(0,q.length))}</span>${esc(n.slice(q.length))}`:esc(n);return `<div class="ac-r ${i===rAct?'on':''}" data-r="${esc(x.id)}" role="option"><span class="rav" style="width:36px;height:36px;border-radius:18px">${esc(iniciales(n))}</span><div><div class="ac-t">${pre}</div><div class="ac-s">${esc(x.direccion||'Sin dirección')}</div></div></div>`};
+  function pintarRL(){
+    const q=$('#cRq').value.trim().toLowerCase(),c=$('#cRl');
+    rLista=rs.filter(x=>!q||[x.local,nombre(x),x.direccion].join(' ').toLowerCase().includes(q));
+    c.innerHTML=rLista.length?rLista.map((x,i)=>rHtml(x,$('#cRq').value.trim(),i)).join('')+'<div class="ac-f">Escribe parte del nombre o de la dirección</div>':'<div class="ac-f" style="border:0">Ningún restaurante coincide con lo que has escrito.</div>';
+    c.classList.remove('oculto');
+  }
+  function elegirR(x){
+    $('#cR').value=x.id;$('#cRq').value=x.local||nombre(x);$('#cRl').classList.add('oculto');rAct=-1;pintarRes();pintarMapa();
+  }
+  $('#cRq').onfocus=()=>{$('#cRq').select();pintarRL()};
+  $('#cRq').oninput=()=>{$('#cR').value='';rAct=-1;pintarRL();pintarRes();pintarMapa()};
+  $('#cRq').onkeydown=ev=>{
+    if(ev.key==='ArrowDown'&&rLista.length){ev.preventDefault();rAct=(rAct+1)%rLista.length;pintarRL()}
+    else if(ev.key==='ArrowUp'&&rLista.length){ev.preventDefault();rAct=(rAct-1+rLista.length)%rLista.length;pintarRL()}
+    else if(ev.key==='Enter'){ev.preventDefault();const x=rLista[rAct>=0?rAct:0];if(x&&!$('#cRl').classList.contains('oculto'))elegirR(x)}
+    else if(ev.key==='Escape'){$('#cRl').classList.add('oculto')}
+  };
+  $('#cRq').onblur=()=>setTimeout(()=>{const c=$('#cRl');if(c)c.classList.add('oculto')},180);
+  $('#cRl').onmousedown=ev=>{const r=ev.target.closest('[data-r]');if(r){ev.preventDefault();elegirR(rs.find(x=>x.id===r.dataset.r))}};
   ['#cPo','#cPi','#cPu','#cHo'].forEach(s=>$(s).oninput=pintarRes);
   $('#cLc').onclick=ev=>{
     const b=ev.target.closest('[data-l]');if(!b)return;
@@ -469,12 +489,12 @@ async function vCrear(){
   $('#cOk').onclick=async()=>{
     const b=$('#cOk'),e=$('#cE');e.textContent='';
     const rid=$('#cR').value,dir=dirFinal(),f=$('#cF').files[0];
-    if(!rid){e.textContent='Elige un restaurante';return}
+    if(!rid){e.textContent='Elige un restaurante de la lista';return}
     if(!dir&&!f){e.textContent='Escribe la dirección de entrega o sube la foto del ticket';return}
     let lf=null;
     if(listo==='hora'){const v=$('#cHo').value;if(!v){e.textContent='Indica la hora de listo';return}lf=new Date(v).toISOString()}
     else lf=new Date(Date.now()+Number(listo)*60000).toISOString();
-    const nomR=$('#cR').selectedOptions[0].textContent.split(' · ')[0];
+    const r0=R(),nomR=r0?(r0.local||nombre(r0)):'';
     if(!confirm(`¿Enviar el pedido a reparto en nombre de ${nomR}?${dir?'\n\nEntrega: '+dir:''}`))return;
     b.disabled=true;
     try{
