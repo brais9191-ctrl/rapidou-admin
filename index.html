@@ -87,6 +87,21 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .per{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.per .card{padding:12px}.per .v{font-size:22px;font-weight:800}.per .t{color:var(--gris);font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}.per .s{color:var(--claro);font-size:13px}
 #fi{width:min(720px,96vw);max-height:92vh;overflow:auto}
 .tarin{width:92px;padding:6px 8px}
+.rt{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}.rt #mapa{margin:0;height:calc(100vh - 150px);min-height:460px;max-height:780px}
+.rt-l{display:flex;flex-direction:column;gap:10px;height:calc(100vh - 150px);min-height:460px;max-height:780px;padding:14px;box-sizing:border-box}.rt-l input{max-width:none;width:100%;box-sizing:border-box}.rt-l #lista{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.rt-i{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid transparent;cursor:pointer}.rt-i:hover{background:#1b1c21}.rt-i.on{background:#1E1F24;border-color:var(--naranja)}.rt-i.off b{opacity:.55}
+.rt-i .av,.rt-d .av{width:38px;height:38px;border-radius:19px;background:#2A1A0D;color:var(--naranja);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.rt-mas{padding:10px 12px;font-size:13px;font-weight:800;color:var(--naranja);cursor:pointer}.rt-d{background:#141417;border:1px solid var(--borde);border-radius:14px;padding:12px}.rt-d .rep{display:flex;gap:10px;align-items:center}
+@media(max-width:900px){.rt{grid-template-columns:1fr}.rt-l{height:auto;max-height:none}.rt-l #lista{max-height:340px}}
+.ocl{background:var(--tarjeta);border:1px solid var(--borde);border-radius:20px;overflow:hidden;max-width:1280px}
+.ocr-h,.ocr{display:grid;grid-template-columns:120px minmax(130px,1.1fr) minmax(190px,1.5fr) minmax(180px,1.3fr) 150px 120px;gap:16px;align-items:center;padding:12px 16px}.ocr-h{font-size:12px;color:var(--gris);font-weight:700}
+.ocr{border-top:1px solid var(--borde);cursor:pointer}.ocr:hover,.ocr.on{background:#1b1c21}.ocr.al{box-shadow:inset 3px 0 0 var(--rojo)}.ocr .tt{font-size:16px;font-weight:800;margin-bottom:3px}
+.ocr .ru{font-size:13px;font-weight:700;line-height:1.5;min-width:0}.ocr .ru div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ocr .ru i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px;background:var(--naranja)}.ocr .ru div+div i{background:#fff}
+.ocr .sub i{display:inline-block;width:7px;height:7px;border-radius:4px;margin-right:5px}
+.mp{display:flex;align-items:center}.mp i{width:12px;height:12px;border-radius:6px;background:#3a3b42;flex:none}.mp i.d{background:var(--ok)}.mp i.c{background:var(--naranja);box-shadow:0 0 0 4px rgba(255,122,26,.25)}.mp s{flex:1;height:3px;border-radius:2px;background:#2a2b31}.mp s.d{background:var(--ok)}
+.ocr .ac{display:flex;gap:8px;justify-content:flex-end;align-items:center}.ocv{color:var(--gris);font-size:14px;padding:0 4px}
+.ocd{background:#1b1c21;padding:2px 16px 16px;display:grid;grid-template-columns:1.5fr 1fr;gap:20px}
+@media(max-width:900px){.ocr-h{display:none}.ocr{grid-template-columns:1fr 1fr;gap:10px}.ocd{grid-template-columns:1fr}}
 .fin-k{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}.fin-g{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
 .fh{margin:0 0 8px;font-size:15px}.fhh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.fhh .fh{margin:0}
 .fbar{height:8px;border-radius:4px;background:#26272C;overflow:hidden}.fbar>div{height:100%;border-radius:4px}
@@ -180,7 +195,7 @@ const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['crear'
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 const ALTAS=[['solicitudes','Solicitudes'],['documentos','Documentos'],['eliminadas','Eliminadas']];
 let sub='solicitudes';const cnt={};
-let canal=null,rtT=null;let filtroRep='',soloLinea=false,filtroLoc='';let actual='resumen',timer=null,mapa=null,capa=null,reps=[],locs=[],centrado=false;
+let canal=null,rtT=null;let filtroRep='',soloLinea=true,selRep=null,repMk={},filtroLoc='';let actual='resumen',timer=null,mapa=null,capa=null,reps=[],locs=[],centrado=false;
 
 /* ---------- Sesión ---------- */
 async function iniciar(){
@@ -263,7 +278,7 @@ function escucharPedidos(){
   canal=sb.channel('curso-admin').on('postgres_changes',{event:'*',schema:'public',table:'pedidos'},()=>{
     clearTimeout(rtT);rtT=setTimeout(()=>{if(actual==='curso'&&!$('#dlg').open&&!$('#fi').open)vCurso().catch(()=>{})},500)}).subscribe();
 }
-let lCurso=[],fCurso='todos';
+let lCurso=[],fCurso='todos',selCurso=null;
 async function vCurso(){
   lCurso=await rpc('admin_pedidos_en_curso');badge('curso',lCurso.length);escucharPedidos();pintarCurso();
 }
@@ -289,24 +304,30 @@ function pintarCurso(){
     const puedeCompletar=!!d&&['asignado','aceptado','recogido'].includes(x.estado);
     const mDist=gpsFresco?metros(d.lat,d.lng,r.lat,r.lng):null;
     const cur=POS[x.estado]??0,hs=[x.solicitado_en,x.asignado_en,x.aceptado_en,x.recogido_en,null];
-    const tl=PASOS.map((p,i)=>`<div class="p ${i<cur?'d':i===cur?'c':''}"><i>${i<cur?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>':''}</i>${p}<small>${hs[i]?hh(hs[i]):'—'}</small></div>${i<4?`<div class="l ${i<cur?'d':''}"></div>`:''}`).join('');
+    const mp=PASOS.map((p,i)=>`<i class="${i<cur?'d':i===cur?'c':''}"></i>${i<4?`<s class="${i<cur?'d':''}"></s>`:''}`).join('');
     const intentos=(x.intentos||[]).map(i=>`${esc(i.repartidor)}: ${esc(i.motivo)} (${hora(i.en)})`).join(' · ');
-    const listo=x.listo_en?`<span class="chapa ${faltan>=0?'f':'r'}" style="${faltan>=0?'background:#2a1a0d;color:#ffb070':''}">Listo a las ${hh(x.listo_en)} · ${faltan>=0?`faltan ${faltan} min`:`${-faltan} min de retraso`}</span>`:'';
-    const gps=d?(d.lat!=null?`<span><i style="background:${gpsFresco?'var(--ok)':'#f59e0b'}"></i>GPS ${hace(d.ubicacion_en)}${gpsFresco?'':' · sin GPS reciente'}</span>`:'<span><i style="background:#6e6f77"></i>Sin posición</span>'):'';
-    const lleg=[d&&x.estado!=='recogido'&&mDist!=null?`A ${dist(mDist)} del local`:'',x.llegada_en?`Llegó ${hh(x.llegada_en)} · espera ${minDesde(x.llegada_en)} min`:(d&&x.estado==='aceptado'?'Aún no ha llegado al local':'')].filter(Boolean).join(' · ');
-    return `<div class="oc${alerta?' al':''}">
-     <div class="oc-top"><div><span class="oc-t">Pedido #${x.id}</span> <span class="chapa ${k}">${t}</span>${x.cantidad>1?` <span class="chapa">${x.cantidad} pedidos</span>`:''}${x.incidencia?' <span class="chapa r">incidencia</span>':''}${x.creado_por_admin?' <span class="chapa">creado por admin</span>':''}${alerta?` <span class="chapa r">${sinRep?'sin repartidor':'con retraso'}</span>`:''}
-       <div class="sub">${prog?`Programado: listo a las ${hh(x.listo_en)} · se asigna repartidor a las ${hh(x.asignar_desde)}`:`Pedido hace ${total} min`}</div></div>
-       <div class="acciones">${puedeCompletar?`<button class="btn ok peq" data-completar="${x.id}" data-nom="${esc(d.nombre)}">Completar pedido</button>`:''}${puedeReasignar?`<button class="btn sec peq" data-reasignar="${x.id}" data-rep="${d?1:0}">Reasignar</button>`:''}${x.foto_ruta?`<button class="btn sec peq" data-foto="${esc(x.foto_ruta)}">Ver foto</button>`:''}<button class="btn mal peq" data-cancelar="${x.id}">Cancelar</button></div></div>
-     <div class="tl">${tl}</div>
-     <div class="oc-g">
-      <div><div class="e">Restaurante</div><b style="font-size:18px">${esc(r.local||'—')}</b><div class="sub">${tel(r.telefono)}</div><div style="margin-top:8px">${listo}</div><div style="margin-top:8px;font-weight:800;color:var(--naranja)">${x.importe_cent!=null?eur(x.importe_cent):'—'} <span class="sub">tarifa de reparto${r.tarifa_cent!=null?'':' sin fijar'}</span></div></div>
-      <div><div class="e">Ruta</div><div class="ruta"><div class="rd"><b></b><span></span><b></b></div><div class="rt"><div><small>Recoger · </small>${esc(r.direccion||'—')}</div><div><small>Entregar · </small>${esc(x.direccion_entrega||(x.con_ticket?'Está en la foto del ticket':'Sin dirección'))}</div></div></div></div>
-      <div><div class="e">Repartidor</div>${d?`<div class="rep"><span class="av">${esc((d.nombre||'?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(d.nombre)}</b><div class="sub">${esc(d.moto||'')} ${d.moto?'· ':''}${tel(d.telefono)}${d.lat!=null?` · <a href="https://www.openstreetmap.org/?mlat=${d.lat}&mlon=${d.lng}#map=17/${d.lat}/${d.lng}" target="_blank" rel="noopener" style="color:var(--naranja,#FF7A1A)">ver en el mapa</a>`:''}</div></div></div><div class="gps">${gps}${lleg?`<span>${lleg}</span>`:''}</div>`:'<span class="sub">Todavía sin repartidor</span>'}</div>
-     </div>
-     ${x.n_intentos?`<div class="nota">Reasignado ${x.n_intentos} ${x.n_intentos===1?'vez':'veces'}${intentos?' · '+intentos:''}</div>`:''}</div>`};
-  $('#main').innerHTML=`<h1><span class="vivo"></span>Pedidos en curso</h1><p class="sub">Todos los pedidos que aún no se han entregado, en tiempo real. Los que van con retraso salen con el borde rojo.</p>`+
-  (info.length?`<div class="acciones" style="margin:14px 0">${FIL.map(([k,t])=>`<button class="chip ${k===fCurso?'on':''}" data-fcurso="${k}">${t} · ${cnt[k]}</button>`).join('')}</div>`+(vis.length?vis.map(tarj).join(''):'<p class="sub">Ningún pedido cumple este filtro.</p>'):'<p class="sub">No hay pedidos en curso ahora mismo.</p>');
+    const listo=prog?`<span class="chapa" style="background:#2a1a0d;color:#ffb070">Programado · se asigna a las ${hh(x.asignar_desde)}</span>`:x.listo_en?`<span class="chapa ${faltan>=0?'f':'r'}" style="${faltan>=0?'background:#2a1a0d;color:#ffb070':''}">Listo ${hh(x.listo_en)} · ${faltan>=0?`faltan ${faltan} min`:`${-faltan} min de retraso`}</span>`:'';
+    const gpsTxt=d?(d.lat!=null?`<i style="background:${gpsFresco?'var(--ok)':'#f59e0b'}"></i>${[x.estado!=='recogido'&&mDist!=null?`a ${dist(mDist)} del local`:'',gpsFresco?'GPS ahora mismo':'GPS '+hace(d.ubicacion_en)+' · sin GPS reciente'].filter(Boolean).join(' · ')}`:'<i style="background:#6e6f77"></i>Sin posición'):'';
+    const lleg=x.llegada_en?`Llegó ${hh(x.llegada_en)} · espera ${minDesde(x.llegada_en)} min`:(d&&x.estado==='aceptado'?'Aún no ha llegado al local':'');
+    const abierto=selCurso===x.id;
+    const tiempos=[['Pedido',x.solicitado_en],['Ofrecido',x.asignado_en],['Aceptado',x.aceptado_en],['Recogido',x.recogido_en]].filter(a=>a[1]).map(a=>`${a[0]} ${hh(a[1])}`).join(' · ');
+    const fila=`<div class="ocr${alerta?' al':''}${abierto?' on':''}" data-oc="${x.id}">
+     <div><div class="tt">#${x.id}</div><span class="chapa ${k}">${t}</span>${alerta?` <span class="chapa r">${sinRep?'sin repartidor':'con retraso'}</span>`:''}</div>
+     <div><b>${esc(r.local||'—')}</b><div style="margin-top:4px">${listo}</div></div>
+     <div class="ru"><div title="${esc(r.direccion||'')}"><i></i>${esc(r.direccion||'—')}</div><div title="${esc(x.direccion_entrega||'')}"><i></i>${esc(x.direccion_entrega||(x.con_ticket?'Está en la foto del ticket':'Sin dirección'))}</div></div>
+     <div>${d?`<div class="rep"><span class="av">${esc((d.nombre||'?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(d.nombre)}</b><div class="sub">${gpsTxt}${lleg&&!gpsTxt.includes('del local')?' · '+lleg:''}</div></div></div>`:'<span class="sub">Todavía sin repartidor</span>'}</div>
+     <div><div class="mp">${mp}</div><div class="sub" style="font-size:11px;margin-top:4px">${t}${hs[cur]?' · '+hh(hs[cur]):''}</div></div>
+     <div class="ac">${puedeCompletar?`<button class="btn ok peq" data-completar="${x.id}" data-nom="${esc(d.nombre)}">Completar</button>`:''}<span class="ocv">${abierto?'▴':'▾'}</span></div></div>`;
+    if(!abierto)return fila;
+    return fila+`<div class="ocd"><div class="nota" style="margin:0">
+      ${x.n_intentos?`<b>Reasignado ${x.n_intentos} ${x.n_intentos===1?'vez':'veces'}</b>${intentos?' · '+intentos:''}<br>`:''}
+      ${prog?`Programado: listo a las ${hh(x.listo_en)} · se asigna repartidor a las ${hh(x.asignar_desde)}`:`Pedido hace ${total} min`} · ${tiempos}<br>
+      <span style="color:var(--naranja);font-weight:800">${x.importe_cent!=null?eur(x.importe_cent):'—'}</span> tarifa de reparto${r.tarifa_cent!=null?'':' sin fijar'}${x.cantidad>1?` · ${x.cantidad} pedidos`:''}${x.incidencia?' · <span class="chapa r">incidencia</span>':''}${x.creado_por_admin?' · creado por admin':''}<br>
+      Restaurante: ${tel(r.telefono)||'—'}${d?` · Repartidor: ${esc(d.moto||'')} ${d.moto?'· ':''}${tel(d.telefono)}${d.lat!=null?` · <a href="https://www.openstreetmap.org/?mlat=${d.lat}&mlon=${d.lng}#map=17/${d.lat}/${d.lng}" target="_blank" rel="noopener" style="color:var(--naranja,#FF7A1A)">Ver en el mapa</a>`:''}`:''}${lleg?`<br>${lleg}`:''}</div>
+      <div class="acciones" style="justify-content:flex-end;align-content:flex-start">${puedeReasignar?`<button class="btn sec peq" data-reasignar="${x.id}" data-rep="${d?1:0}">Reasignar</button>`:''}${x.foto_ruta?`<button class="btn sec peq" data-foto="${esc(x.foto_ruta)}">Ver foto</button>`:''}<button class="btn mal peq" data-cancelar="${x.id}">Cancelar</button></div></div>`};
+  $('#main').innerHTML=`<h1><span class="vivo"></span>Pedidos en curso</h1><p class="sub">En tiempo real. Los pedidos con retraso se marcan en rojo. Pulsa un pedido para ver el detalle.</p>`+
+  (info.length?`<div class="acciones" style="margin:14px 0">${FIL.map(([k,t])=>`<button class="chip ${k===fCurso?'on':''}" data-fcurso="${k}">${t} · ${cnt[k]}</button>`).join('')}</div>`+(vis.length?`<div class="ocl"><div class="ocr-h"><span>Pedido</span><span>Restaurante</span><span>Ruta</span><span>Repartidor</span><span>Progreso</span><span></span></div>${vis.map(tarj).join('')}</div>`:'<p class="sub">Ningún pedido cumple este filtro.</p>'):'<p class="sub">No hay pedidos en curso ahora mismo.</p>');
+  document.querySelectorAll('[data-oc]').forEach(f=>f.onclick=e=>{if(e.target.closest('button,a'))return;const id=+f.dataset.oc;selCurso=selCurso===id?null:id;pintarCurso()});
   document.querySelectorAll('[data-fcurso]').forEach(b=>b.onclick=()=>{fCurso=b.dataset.fcurso;pintarCurso()});
   document.querySelectorAll('[data-foto]').forEach(b=>b.onclick=async()=>{
     const{data,error}=await sb.storage.from('tickets').createSignedUrl(b.dataset.foto,300);
@@ -518,9 +539,9 @@ async function vRepartidores(){
   if(actual!=='repartidores')return;
   if(!$('#mapa')||!capa){
     if(mapa){try{mapa.remove()}catch(e){}mapa=null;capa=null}
-    $('#main').innerHTML=`<h1><span class="vivo"></span>Repartidores en tiempo real</h1><div id="mapa"></div><div class="sub" style="margin-bottom:14px">Naranja: en línea · Gris: sin señal reciente (más de 3 min). Se actualiza cada 5 segundos.</div><div class="barra"><input id="buscar" placeholder="Buscar por nombre, teléfono, correo o matrícula…" value="${esc(filtroRep)}"><button class="chip ${soloLinea?'on':''}" id="soloL">Solo en línea</button><button class="btn peq" id="nuevo" style="margin-left:auto">+ Nueva cuenta</button></div><div id="lista"></div>`;
+    $('#main').innerHTML=`<h1><span class="vivo"></span>Repartidores en tiempo real</h1><div class="sub" style="margin-bottom:12px">Naranja: en línea · Gris: sin señal reciente (más de 3 min). Se actualiza cada 5 segundos.</div><div class="rt"><div id="mapa"></div><div class="card rt-l"><div style="display:flex;gap:8px"><input id="buscar" placeholder="Buscar por nombre, teléfono, correo o matrícula…" value="${esc(filtroRep)}"><button class="btn peq" id="nuevo" style="white-space:nowrap">+ Nueva</button></div><div id="repF" class="chips"></div><div id="lista"></div><div id="repDet"></div></div></div>`;
     $('#nuevo').onclick=()=>nuevaCuenta('repartidor');
-    $('#buscar').oninput=e=>{filtroRep=e.target.value;pintarRep()};$('#soloL').onclick=e=>{soloLinea=!soloLinea;e.target.classList.toggle('on',soloLinea);pintarRep()};
+    $('#buscar').oninput=e=>{filtroRep=e.target.value;pintarRep()};
     if(typeof L==='undefined'){$('#mapa').innerHTML='<p class="sub" style="padding:20px">No se pudo cargar el mapa (revisa tu conexión o desactiva el bloqueador de contenido). La lista de abajo sigue funcionando.</p>';pintarRep();return}
     try{
       mapa=L.map('mapa').setView([42.3358,-7.8639],13);
@@ -530,473 +551,38 @@ async function vRepartidores(){
     }catch(e){mapa=null;capa=null;pintarRep();return}
   }
   if(!capa){pintarRep();return}
-  capa.clearLayers();const pts=[];
+  capa.clearLayers();repMk={};const pts=[];
   reps.forEach(r=>{if(!r.en_linea||r.lat==null||r.lng==null)return;
     const viejo=!r.ubicacion_en||(Date.now()-new Date(r.ubicacion_en))>180000;pts.push([r.lat,r.lng]);
-    L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',html:`<div class="pin" style="background:${viejo?'#8d8d8d':'#FF7A1A'}">${esc((r.nombre||'?')[0].toUpperCase())}</div>`,iconSize:[34,34],iconAnchor:[17,17]})})
-     .bindPopup(`<b>${esc(nombre(r))}</b><br>${esc(r.moto||'')} ${esc(r.matricula||'')}<br>Posición: ${hace(r.ubicacion_en)}`).addTo(capa)});
+    const mk=L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',html:`<div class="pin" style="background:${viejo?'#8d8d8d':'#FF7A1A'}">${esc((r.nombre||'?')[0].toUpperCase())}</div>`,iconSize:[34,34],iconAnchor:[17,17]})})
+     .bindPopup(`<b>${esc(nombre(r))}</b><br>${esc(r.moto||'')} ${esc(r.matricula||'')}<br>Posición: ${hace(r.ubicacion_en)}`).addTo(capa);
+    mk.on('click',()=>{selRep=r.id;pintarRep()});repMk[r.id]=mk});
   if(!centrado&&pts.length){mapa.fitBounds(pts,{padding:[50,50],maxZoom:15});centrado=true}
   pintarRep();
 }
 function pintarRep(){
+  if(!$('#lista'))return;
   const q=filtroRep.toLowerCase();
-  const l=reps.filter(r=>(!soloLinea||r.en_linea)&&(!q||[nombre(r),r.telefono,r.email,r.matricula,r.moto].join(' ').toLowerCase().includes(q)));
-  const en=reps.filter(r=>r.en_linea).length;
-  $('#lista').innerHTML=`<h2 style="margin-top:6px">${en} en línea de ${reps.length}</h2>`+(l.length?`<div class="card" style="padding:0;overflow:auto"><table><tr><th>Repartidor</th><th>Estado</th><th class="ocmov">Moto</th><th>Hoy</th><th>Posición</th><th></th></tr>${l.map(r=>`<tr class="${r.activo?'':'off'}">
-    <td><b class="lnk" data-ficha="${r.id}">${esc(nombre(r))}</b><div class="sub">${esc(r.telefono||'')} · ${esc(r.email)}</div></td>
-    <td>${!r.activo?'<span class="chapa r">Deshabilitado</span>':r.en_linea?'<span class="chapa v">En línea</span>':'<span class="chapa">Desconectado</span>'}${r.pedido_en_curso?` <span class="chapa f">${esc(r.pedido_en_curso)}</span>`:''}</td>
-    <td class="ocmov">${esc([r.moto,r.matricula].filter(Boolean).join(' · '))}</td><td>${r.entregados_hoy}</td><td>${hace(r.ubicacion_en)}</td>
-    <td><div class="acciones">${r.lat!=null?`<button class="btn sec peq" data-ver="${r.id}">Ver mapa</button>`:''}<button class="btn sec peq" data-ficha="${r.id}">Ficha</button>${botonActivo(r)}</div></td></tr>`).join('')}</table></div>`:'<p class="sub">No hay repartidores con ese filtro.</p>');
+  const base=reps.filter(r=>!q||[nombre(r),r.telefono,r.email,r.matricula,r.moto].join(' ').toLowerCase().includes(q));
+  const en=reps.filter(r=>r.en_linea).length,desc=base.filter(r=>!r.en_linea).length;
+  const l=base.filter(r=>!soloLinea||r.en_linea);
+  const sc=$('#lista').scrollTop;
+  $('#repF').innerHTML=`<button class="chip ${soloLinea?'on':''}" data-f="on">En línea · ${en}</button><button class="chip ${soloLinea?'':'on'}" data-f="todos">Todos · ${reps.length}</button>`;
+  const est=r=>!r.activo?'<span class="chapa r">Deshabilitado</span>':r.en_linea?'<span class="chapa v">En línea</span>':'<span class="chapa">Desconectado</span>';
+  $('#lista').innerHTML=(l.length?l.map(r=>`<div class="rt-i ${r.id===selRep?'on':''} ${r.activo?'':'off'}" data-sel="${r.id}"><span class="av">${esc((nombre(r)||'?').trim().charAt(0).toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(nombre(r))}</b><div class="sub">${r.entregados_hoy} hoy · ${hace(r.ubicacion_en)}</div></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${est(r)}${r.pedido_en_curso?`<span class="chapa f">${esc(r.pedido_en_curso)}</span>`:''}</div></div>`).join(''):'<p class="sub">No hay repartidores con ese filtro.</p>')+(soloLinea&&desc>0?`<div class="rt-mas" data-f="todos">Ver los ${desc} desconectados</div>`:'');
+  $('#lista').scrollTop=sc;
+  const x=reps.find(r=>r.id===selRep);
+  $('#repDet').innerHTML=x?`<div class="rt-d"><div class="rep"><span class="av">${esc((nombre(x)||'?').trim().charAt(0).toUpperCase())}</span><div style="min-width:0"><b>${esc(nombre(x))}</b><div class="sub">${esc([x.moto,x.matricula].filter(Boolean).join(' · ')||'Sin moto registrada')}</div></div><span style="margin-left:auto">${est(x)}</span></div><div class="sub" style="margin:8px 0">${tel(x.telefono)} · ${esc(x.email||'')}${x.pedido_en_curso?`<br>Pedido en curso: ${esc(x.pedido_en_curso)}`:''}<br>${x.entregados_hoy} entregas hoy · posición ${hace(x.ubicacion_en)}</div><div class="acciones">${x.lat!=null?`<button class="btn peq" data-ver="${x.id}">Ver mapa</button>`:''}<button class="btn sec peq" data-ficha="${x.id}">Ficha</button>${botonActivo(x)}</div></div>`:'';
   enlazarAcciones('repartidor');
-  $('#lista').querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>{const r=reps.find(x=>x.id===b.dataset.ver);if(mapa)mapa.setView([r.lat,r.lng],17);window.scrollTo({top:0,behavior:'smooth'})});
-}
-const botonActivo=x=>(x.activo?`<button class="btn mal peq" data-act="${x.id}" data-v="0">Deshabilitar</button>`:`<button class="btn ok peq" data-act="${x.id}" data-v="1">Habilitar</button>`)+`<button class="btn sec peq" data-del="${x.id}">Eliminar</button>`;
-function enlazarAcciones(tipo){
-  const base=tipo==='repartidor'?reps:locs;
-  document.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{
-    const x=base.find(y=>y.id===b.dataset.act),h=b.dataset.v==='1';
-    const n=x.local||nombre(x);
-    if(!h&&!confirm(`¿Deshabilitar a ${n}? No podrá usar la app hasta que lo vuelvas a habilitar.`))return;
-    b.disabled=true;
-    try{await rpc('admin_set_activo',{p_id:x.id,p_activo:h});aviso(h?`${n} habilitado`:`${n} deshabilitado`);await ({repartidor:vRepartidores,restaurante:vRestaurantes})[tipo]()}catch(e){aviso(e.message,1);b.disabled=false}
+  document.querySelectorAll('.rt [data-f]').forEach(b=>b.onclick=()=>{soloLinea=b.dataset.f==='on';pintarRep()});
+  $('#lista').querySelectorAll('[data-sel]').forEach(d=>d.onclick=()=>{
+    selRep=d.dataset.sel;const r=reps.find(y=>y.id===selRep);
+    if(mapa&&r&&r.lat!=null)mapa.setView([r.lat,r.lng],16);
+    pintarRep();
   });
-  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>eliminarCuenta(tipo,base.find(y=>y.id===b.dataset.del)));
-  document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>(tipo==='repartidor'?editarRep:editarLoc)(base.find(y=>y.id===b.dataset.ed)));
-  document.querySelectorAll('[data-ficha]').forEach(b=>b.onclick=()=>ficha(tipo,base.find(y=>y.id===b.dataset.ficha)));
+  document.querySelectorAll('#repDet [data-ver]').forEach(b=>b.onclick=()=>{const r=reps.find(y=>y.id===b.dataset.ver);if(mapa&&r){mapa.setView([r.lat,r.lng],17);const m=repMk[r.id];if(m)m.openPopup()}if(window.innerWidth<900)window.scrollTo({top:0,behavior:'smooth'})});
 }
 
-/* ---------- Restaurantes ---------- */
-let selLoc=null,fLoc='todos',loMapa=null;
-const iniciales=n=>{const p=String(n||'?').split(/\s+/).filter(w=>w.length>2);return((p[0]||n||'?')[0]+(p[1]?p[1][0]:'')).toUpperCase()};
-const pendiente=v=>!v||/pendiente/i.test(v);
-async function vRestaurantes(){
-  locs=await rpc('admin_restaurantes');
-  $('#main').innerHTML=`<h1>Restaurantes</h1><p class="sub">Elige un local de la lista para ver y gestionar todo desde la misma pantalla.</p>
-  <div class="re"><div class="card re-l"><input id="buscar" placeholder="Buscar por nombre, dirección, teléfono o correo…" value="${esc(filtroLoc)}"><div class="chips" id="reF" style="margin:10px 0"></div><div id="lista" class="re-lista"></div><button class="btn peq" id="nuevo" style="margin-top:12px">+ Nueva cuenta</button></div><div class="card re-d" id="reDet"></div></div>`;
-  $('#nuevo').onclick=()=>nuevaCuenta('restaurante');
-  $('#buscar').oninput=e=>{filtroLoc=e.target.value;pintarLoc()};
-  $('#reF').onclick=e=>{const b=e.target.closest('[data-f]');if(b){fLoc=b.dataset.f;pintarLoc()}};
-  pintarLoc();
-}
-function pintarLoc(){
-  const q=filtroLoc.toLowerCase();
-  const base=locs.filter(x=>!q||[x.local,nombre(x),x.direccion,x.telefono,x.telefono_local,x.email].join(' ').toLowerCase().includes(q));
-  const sinU=base.filter(x=>x.lat==null).length,des=base.filter(x=>!x.activo).length;
-  $('#reF').innerHTML=[['todos','Todos',base.length],['sinubi','Sin ubicación',sinU],['off','Deshabilitados',des]].map(([k,t,n])=>`<button type="button" class="chip ${fLoc===k?'on':''}" data-f="${k}">${t} <span style="opacity:.7">${n}</span></button>`).join('');
-  const l=base.filter(x=>fLoc==='sinubi'?x.lat==null:fLoc==='off'?!x.activo:true);
-  if(!l.find(x=>x.id===selLoc))selLoc=l.length?l[0].id:null;
-  $('#lista').innerHTML=l.length?l.map(x=>`<div class="re-i ${x.id===selLoc?'on':''} ${x.activo?'':'off'}" data-sel="${x.id}"><span class="rav">${esc(iniciales(x.local||nombre(x)))}</span><div style="flex:1;min-width:0"><div class="re-n">${esc(x.local||nombre(x))}</div><div class="sub">${x.pedidos_mes} pedidos · ${x.tarifa_cent!=null?eur(x.tarifa_cent):'sin tarifa'}</div></div>${x.activo?'':'<span class="chapa r">Off</span>'}${x.lat==null?'<span class="re-p" title="Sin ubicación en el mapa"></span>':''}</div>`).join(''):'<p class="sub">No hay restaurantes con ese filtro.</p>';
-  $('#lista').querySelectorAll('[data-sel]').forEach(d=>d.onclick=()=>{selLoc=d.dataset.sel;pintarLoc();if(window.innerWidth<900)$('#reDet').scrollIntoView({behavior:'smooth',block:'start'})});
-  pintarDet();
-}
-async function pintarDet(){
-  const c=$('#reDet');
-  if(loMapa){try{loMapa.remove()}catch(e){}loMapa=null}
-  const x=locs.find(y=>y.id===selLoc);
-  if(!x){c.innerHTML='<p class="sub">No hay ningún restaurante que mostrar.</p>';return}
-  const n=x.local||nombre(x),dato=(t,v)=>`<div><div class="sub">${t}</div><div style="font-weight:700;margin-top:2px">${pendiente(v)?'<span class="sub">Pendiente de rellenar</span>':esc(v)}</div></div>`;
-  c.innerHTML=`<div class="re-h"><span class="rav g">${esc(iniciales(n))}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(n)}</h2><div class="sub">${esc(x.direccion||'Sin dirección')}</div></div>${x.activo?'<span class="chapa v">Habilitado</span>':'<span class="chapa r">Deshabilitado</span>'}</div>
-  <div class="re-k"><div><div class="sub">Este mes</div><div class="re-v">${x.pedidos_mes} pedidos</div><div class="sub">${eur(x.importe_mes)}</div></div><div><div class="sub">Tarifa por reparto (€)</div><input class="tarin" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}" style="margin-top:6px;font-size:20px;font-weight:800;color:var(--naranja);width:130px"><div class="sub" style="margin-top:4px">Escribe el importe y pulsa Enter</div></div><div><div class="sub">Contacto</div><div class="re-v" style="font-size:16px">${esc(nombre(x))}</div><div class="sub">${esc(x.telefono||x.telefono_local||'')}</div></div></div>
-  ${x.lat!=null?'<div id="dMapa" class="re-m"></div>':`<div class="re-m sin"><b>Sin ubicación fijada</b><span class="sub">Sin ella no se puede calcular la distancia al cliente. Pulsa Editar datos para colocarla.</span></div>`}
-  <div class="re-g">${dato('Correo',x.email)}${dato('Teléfono',x.telefono)}${dato('Teléfono del local',x.telefono_local)}${dato('CIF',x.cif)}</div>
-  <div class="acciones" style="margin-top:18px"><button class="btn peq" data-ficha="${x.id}">Ficha completa</button><button class="btn sec peq" data-ed="${x.id}">Editar datos</button>${x.activo?`<button class="btn mal peq" data-act="${x.id}" data-v="0">Deshabilitar</button>`:`<button class="btn ok peq" data-act="${x.id}" data-v="1">Habilitar</button>`}<button class="btn sec peq" data-del="${x.id}" style="margin-left:auto">Eliminar</button></div>`;
-  enlazarAcciones('restaurante');
-  const ti=c.querySelector('[data-tar]');
-  ti.addEventListener('keydown',e=>{if(e.key==='Enter')ti.blur()});
-  ti.addEventListener('change',async()=>{
-    const v=ti.value.trim()===''?null:Number(ti.value.replace(',','.'));
-    if(v!=null&&!(v>=0)){aviso('Escribe un importe válido.',1);return}
-    try{await rpc('admin_guardar_restaurante',{p_id:x.id,p_tarifa_cent:v==null?null:Math.round(v*100),p_direccion:x.direccion,p_lat:x.lat,p_lng:x.lng});x.tarifa_cent=v==null?null:Math.round(v*100);aviso(`Tarifa de ${n}: ${v==null?'sin fijar':eur(x.tarifa_cent)}`);pintarLoc()}catch(e){aviso(e.message,1)}
-  });
-  if(x.lat!=null){
-    await cargarMapa();
-    if(typeof L==='undefined'||!$('#dMapa')||selLoc!==x.id)return;
-    loMapa=L.map('dMapa',{zoomControl:true,scrollWheelZoom:false}).setView([x.lat,x.lng],16);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(loMapa);
-    L.circleMarker([x.lat,x.lng],{radius:9,color:'#111',weight:3,fillColor:'#FF7A1A',fillOpacity:1}).addTo(loMapa);
-    setTimeout(()=>{if(loMapa)loMapa.invalidateSize()},60);
-  }
-}
-
-/* ---------- Ficha detallada ---------- */
-async function ficha(tipo,x){
-  const d=$('#fi');d.innerHTML='<p class="sub">Cargando…</p>';d.showModal();
-  let det;try{det=await rpc('admin_detalle',{p_id:x.id})}catch(e){d.innerHTML=`<p class="err">${esc(e.message)}</p><button class="btn sec" onclick="document.getElementById('fi').close()">Cerrar</button>`;return}
-  const rep=tipo==='repartidor',P=det.periodos||{};
-  const per=(t,k)=>{const v=P[k]||{};return `<div class="card"><div class="t">${t}</div><div class="v">${v.entregados||0} <span style="font-size:13px;color:var(--gris);font-weight:600">entregados</span></div><div class="s">${eur(v.importe)} · ${v.pedidos||0} pedidos${v.cancelados?` · ${v.cancelados} cancelados`:''}</div></div>`};
-  const filas=(det.pedidos||[]).map(p=>{const[t,k]=EST[p.estado]||[p.estado,''];return `<tr><td>#${p.id}${p.de>1?` <span class="sub">(${p.numero}/${p.de})</span>`:''}</td><td>${hora(p.solicitado_en)}</td><td>${esc(p.otro||'—')}</td><td>${p.importe_cent!=null?eur(p.importe_cent):'—'}</td><td><span class="chapa ${k}">${t}</span></td></tr>`}).join('');
-  d.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><div><h2 style="margin:0">${esc(rep?nombre(x):(x.local||nombre(x)))}</h2><div class="sub">${rep?'Repartidor':'Restaurante'} · alta ${hora(det.creado_en)}</div></div>
-    <div>${x.activo?'<span class="chapa v">Habilitado</span>':'<span class="chapa r">Deshabilitado</span>'}${rep&&x.en_linea?' <span class="chapa v">En línea</span>':''}</div></div>
-   <div class="per">${per('Hoy','hoy')}${per('Semana','semana')}${per('Mes','mes')}</div>
-   <dl class="kv">
-    ${rep?`<dt>Nombre</dt><dd>${esc(nombre(x))}</dd><dt>Teléfono</dt><dd>${esc(x.telefono||'—')}</dd><dt>Correo</dt><dd>${esc(x.email)}</dd><dt>DNI / NIE</dt><dd>${esc(x.dni||'—')}</dd><dt>Moto</dt><dd>${esc([x.moto,x.matricula].filter(Boolean).join(' · ')||'—')}</dd><dt>Última posición</dt><dd>${hace(x.ubicacion_en)}</dd>`
-      :`<dt>Titular</dt><dd>${esc(nombre(x))}</dd><dt>Teléfono</dt><dd>${esc(x.telefono||'—')} / local: ${esc(x.telefono_local||'—')}</dd><dt>Correo</dt><dd>${esc(x.email)}</dd><dt>CIF / NIF</dt><dd>${esc(x.cif||'—')}</dd><dt>Dirección</dt><dd>${esc(x.direccion||'—')}</dd><dt>Ubicación</dt><dd>${x.lat!=null?`${x.lat}, ${x.lng}`:'Sin fijar'}</dd><dt>Tarifa de reparto</dt><dd><b>${x.tarifa_cent!=null?eur(x.tarifa_cent):'Sin fijar'}</b></dd>`}
-   </dl>
-   <h2>Últimos pedidos</h2>${filas?`<div style="overflow:auto"><table><tr><th>#</th><th>Hora</th><th>${rep?'Restaurante':'Repartidor'}</th><th>Importe</th><th>Estado</th></tr>${filas}</table></div>`:'<p class="sub">Sin pedidos todavía.</p>'}
-   <div class="acciones" style="justify-content:flex-end;margin-top:18px"><button class="btn sec" id="fiC">Cerrar</button><button class="btn sec" id="fiE">Editar datos</button><button class="btn sec" id="fiD">Eliminar</button>${x.activo?'<button class="btn mal" id="fiA">Deshabilitar</button>':'<button class="btn ok" id="fiA">Habilitar</button>'}</div>`;
-  $('#fiC').onclick=()=>d.close();
-  $('#fiD').onclick=()=>{d.close();eliminarCuenta(tipo,x)};
-  $('#fiE').onclick=()=>{d.close();(rep?editarRep:editarLoc)(x)};
-  $('#fiA').onclick=async()=>{const h=!x.activo;if(!h&&!confirm(`¿Deshabilitar a ${rep?nombre(x):(x.local||nombre(x))}? No podrá usar la app hasta que lo vuelvas a habilitar.`))return;
-    try{await rpc('admin_set_activo',{p_id:x.id,p_activo:h});d.close();aviso(h?'Habilitado':'Deshabilitado');ir(actual)}catch(e){aviso(e.message,1)}};
-}
-
-/* ---------- Paneles nuevos ---------- */
-const diaTxt=iso=>iso?new Date(iso).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'2-digit'}):'';
-const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const tarj=(t,v,s)=>`<div class="card"><div class="t" style="color:var(--gris);font-size:12px;text-transform:uppercase;letter-spacing:.5px">${t}</div><div style="font-size:24px;font-weight:800;margin:4px 0">${v}</div><div class="sub">${s||''}</div></div>`;
-const rejilla=h=>`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0">${h}</div>`;
-function barras(vals,etq){const m=Math.max(1,...vals);return `<div style="display:flex;align-items:flex-end;gap:4px;height:130px;margin:10px 0 4px">${vals.map((v,i)=>`<div title="${etq[i]}: ${v}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%"><span style="font-size:10px;color:var(--gris)">${v||''}</span><div style="width:100%;background:var(--naranja);border-radius:4px 4px 0 0;height:${Math.round(v/m*100)}%;min-height:${v?2:0}px"></div></div>`).join('')}</div><div style="display:flex;gap:4px">${etq.map(e=>`<span style="flex:1;text-align:center;font-size:10px;color:var(--gris)">${e}</span>`).join('')}</div>`}
-const tabla=(cab,filas,vacio)=>filas.length?`<div style="overflow:auto"><table><tr>${cab.map(c=>`<th>${c}</th>`).join('')}</tr>${filas.map(f=>`<tr>${f.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`:`<p class="sub">${vacio}</p>`;
-function csv(nombre,cab,filas){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';const t='﻿'+[cab,...filas].map(f=>f.map(q).join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-
-let finDesde=null,finHasta=null;
-const finDias=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5)+1;
-const finClave=d=>String(d).slice(0,10);
-function finBarraDias(f,desde,hasta,claro){
-  const n=finDias(desde,hasta),mapa={};(f.dias||[]).forEach(x=>{mapa[finClave(x.dia)]=x.entregas});
-  let ds=[];
-  if(n<=62){for(let i=0;i<n;i++){const d=new Date(new Date(desde+'T12:00:00').getTime()+i*864e5);ds.push([ymd(d),mapa[ymd(d)]||0])}}
-  else ds=(f.dias||[]).map(x=>[finClave(x.dia),x.entregas]);
-  if(!ds.length)return '<p class="sub">Sin entregas en este periodo.</p>';
-  const W=620,H=200,mx=Math.max(1,...ds.map(d=>d[1])),bw=W/ds.length,fz=ds.length>31?0:1;
-  let o='';
-  ds.forEach(([k,v],i)=>{const bh=Math.max(3,(H-46)*v/mx),x=i*bw+Math.min(5,bw*.2),w=Math.max(2,bw-2*Math.min(5,bw*.2));
-    o+=`<rect x="${x.toFixed(1)}" y="${(H-26-bh).toFixed(1)}" width="${w.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${v?'#FF7A1A':(claro?'#E5E5E5':'#26272C')}"><title>${k.slice(8)}/${k.slice(5,7)}: ${v} entregas</title></rect>`;
-    if(v&&fz)o+=`<text x="${(x+w/2).toFixed(1)}" y="${(H-31-bh).toFixed(1)}" text-anchor="middle" fill="${claro?'#111':'#fff'}" font-size="12" font-weight="800">${v}</text>`;
-    if(ds.length<=31||i%Math.ceil(ds.length/31)===0)o+=`<text x="${(x+w/2).toFixed(1)}" y="${H-8}" text-anchor="middle" fill="${claro?'#666':'#8B8C94'}" font-size="11" font-weight="700">${k.slice(8)}</text>`;
-  });
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Entregas por día">${o}</svg>`;
-}
-const finBar=(p,col)=>`<div class="fbar"><div style="width:${Math.max(2,Math.min(100,p))}%;background:${col||'var(--naranja)'}"></div></div>`;
-const finDelta=(a,b,unidad,eurosFmt)=>{if(b==null)return '';const d=a-b;if(!d)return 'igual que el periodo anterior';const v=eurosFmt?eur(Math.abs(d)):Math.abs(d);return `<span style="color:${d>0?'var(--ok)':'#FBBF24'}">${d>0?'▲':'▼'} ${v} ${d>0?'más':'menos'}</span> que el periodo anterior`};
-async function vFinanzas(){
-  const hoy=new Date();if(!finDesde){finDesde=ymd(new Date(hoy.getFullYear(),hoy.getMonth(),1));finHasta=ymd(hoy)}
-  const n=finDias(finDesde,finHasta),pH=new Date(new Date(finDesde+'T12:00:00').getTime()-864e5),pD=new Date(pH.getTime()-(n-1)*864e5);
-  const [f,fp]=await Promise.all([rpc('admin_finanzas',{p_desde:finDesde,p_hasta:finHasta}),rpc('admin_finanzas',{p_desde:ymd(pD),p_hasta:ymd(pH)}).catch(()=>null)]);
-  const t=f.totales,ent=f.repartidores.reduce((a,x)=>a+x.entregas,0),minM=ent?Math.round(f.repartidores.reduce((a,x)=>a+(x.minutos_medios||0)*x.entregas,0)/ent):null;
-  const totalPed=t.entregas+f.cancelados,pc=totalPed?Math.round(f.cancelados*100/totalPed):0;
-  const maxR=Math.max(1,...f.restaurantes.map(x=>x.a_cobrar_cent)),maxP=Math.max(1,...f.repartidores.map(x=>x.entregas));
-  window.__fin={f,desde:finDesde,hasta:finHasta,minM,pc,fp};
-  $('#main').innerHTML=`<h1>Finanzas</h1><div class="sub" style="margin-bottom:12px">Entregas completadas en el periodo. «A cobrar» = entregas × tarifa de reparto actual de cada restaurante.</div>
-  <div class="barra"><label>Desde <input type="date" id="fD" value="${finDesde}" style="max-width:160px"></label><label>Hasta <input type="date" id="fH" value="${finHasta}" style="max-width:160px"></label>
-   <button class="chip" id="fMes">Este mes</button><button class="chip" id="fAnt">Mes anterior</button><button class="chip" id="fSem">Últimos 7 días</button>
-   <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="btn peq" id="fPdf">Descargar informe (PDF)</button><button class="btn sec peq" id="fXls">Descargar Excel</button></span></div>
-  <div class="fin-k">${tarj('Entregas',t.entregas,finDelta(t.entregas,fp&&fp.totales.entregas))+tarj('A cobrar a restaurantes',`<span style="color:var(--naranja)">${eur(t.a_cobrar_cent)}</span>`,finDelta(t.a_cobrar_cent,fp&&fp.totales.a_cobrar_cent,'',1))+tarj('Cancelados',`<span style="color:${pc>25?'#FBBF24':'inherit'}">${f.cancelados}</span>`,`${pc} % de los pedidos`)+tarj('Tiempo medio',minM!=null?minM+' min':'—','de aceptar a entregar')}</div>
-  <div class="sub" style="margin:-4px 0 12px">Los pedidos entregados suman ${eur(t.tickets_cent)} en tickets.</div>
-  <div class="fin-g"><div style="display:flex;flex-direction:column;gap:14px;min-width:0">
-   <div class="card"><h3 class="fh">Entregas por día</h3>${finBarraDias(f,finDesde,finHasta,false)}</div>
-   <div class="card"><div class="fhh"><h3 class="fh">Por repartidor</h3><button class="btn sec peq" id="fCsvP">Exportar CSV</button></div>${f.repartidores.length?f.repartidores.map(x=>`<div class="fr"><b>${esc(x.nombre)}</b>${finBar(x.entregas*100/maxP,'#6EA8FE')}<span><b>${x.entregas}</b></span><span class="sub">${x.minutos_medios!=null?x.minutos_medios+' min':'—'}</span></div>`).join(''):'<p class="sub">Sin entregas en este periodo.</p>'}</div></div>
-   <div class="card" style="align-self:start"><div class="fhh"><h3 class="fh">Por restaurante</h3><button class="btn sec peq" id="fCsvR">Exportar CSV</button></div>${f.restaurantes.length?f.restaurantes.map(x=>`<div style="padding:9px 0;border-top:1px solid var(--borde)"><div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:6px"><b>${esc(x.local)}</b><span><b>${eur(x.a_cobrar_cent)}</b> <span class="sub">· ${x.entregas} entregas${x.tarifa_cent!=null?' × '+eur(x.tarifa_cent):' · <span class="chapa r">sin tarifa</span>'}</span></span></div>${finBar(x.a_cobrar_cent*100/maxR)}</div>`).join('')+`<div style="display:flex;justify-content:space-between;padding-top:12px;border-top:2px solid var(--borde);font-weight:800;margin-top:4px"><span>Total</span><span style="color:var(--naranja)">${eur(t.a_cobrar_cent)}</span></div>`:'<p class="sub">Sin entregas en este periodo.</p>'}</div></div>
-  <details style="margin-top:14px"><summary class="lnk" style="display:inline-block;margin-bottom:8px">Ver tabla por día</summary>${tabla(['Día','Entregas','A cobrar'],f.dias.map(x=>[diaTxt(x.dia),x.entregas,eur(x.a_cobrar_cent)]),'Sin datos.')}</details>`;
-  const rec=()=>{finDesde=$('#fD').value;finHasta=$('#fH').value;vFinanzas()};
-  $('#fD').onchange=rec;$('#fH').onchange=rec;
-  $('#fMes').onclick=()=>{finDesde=ymd(new Date(hoy.getFullYear(),hoy.getMonth(),1));finHasta=ymd(hoy);vFinanzas()};
-  $('#fAnt').onclick=()=>{finDesde=ymd(new Date(hoy.getFullYear(),hoy.getMonth()-1,1));finHasta=ymd(new Date(hoy.getFullYear(),hoy.getMonth(),0));vFinanzas()};
-  $('#fSem').onclick=()=>{finDesde=ymd(new Date(hoy.getTime()-6*864e5));finHasta=ymd(hoy);vFinanzas()};
-  $('#fCsvR').onclick=()=>csv(`finanzas-restaurantes-${finDesde}-a-${finHasta}.csv`,['Restaurante','Entregas','Tarifa (€)','A cobrar (€)','Tickets (€)'],f.restaurantes.map(x=>[x.local,x.entregas,(x.tarifa_cent||0)/100,x.a_cobrar_cent/100,x.tickets_cent/100]));
-  $('#fCsvP').onclick=()=>csv(`finanzas-repartidores-${finDesde}-a-${finHasta}.csv`,['Repartidor','Entregas','Minutos medios','Tickets (€)'],f.repartidores.map(x=>[x.nombre,x.entregas,x.minutos_medios,x.tickets_cent/100]));
-  $('#fPdf').onclick=()=>informePdf();
-  $('#fXls').onclick=()=>informeExcel($('#fXls'));
-}
-function informePdf(){
-  const {f,desde,hasta,minM,pc}=window.__fin,t=f.totales,fe=d=>d.split('-').reverse().join('/'),h=s=>esc(String(s));
-  const w=window.open('','_blank');if(!w){aviso('El navegador ha bloqueado la ventana. Permite las ventanas emergentes de este sitio y vuelve a pulsar.',1);return}
-  const tb=(cab,filas,tot)=>`<table><tr>${cab.map((c,i)=>`<th class="${i?'r':''}">${c}</th>`).join('')}</tr>${filas.map(r=>`<tr>${r.map((c,i)=>`<td class="${i?'r':''}">${c}</td>`).join('')}</tr>`).join('')}${tot?`<tr class="tot">${tot.map((c,i)=>`<td class="${i?'r':''}">${c}</td>`).join('')}</tr>`:''}</table>`;
-  w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informe de finanzas RapidOU ${fe(desde)} - ${fe(hasta)}</title><style>
-  *{box-sizing:border-box}body{font:14px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#111;margin:0;padding:32px;max-width:900px;margin:auto}
-  h1{font-size:26px;margin:0}h2{font-size:16px;margin:26px 0 8px}.sub{color:#666;font-size:13px}.top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #FF7A1A;padding-bottom:12px;margin-bottom:18px}
-  .k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.k div{border:1px solid #ddd;border-radius:10px;padding:10px 12px}.k b{display:block;font-size:22px}.k span{font-size:12px;color:#666}
-  table{width:100%;border-collapse:collapse}th,td{padding:7px 8px;border-bottom:1px solid #e5e5e5;text-align:left}th{font-size:12px;color:#666}.r{text-align:right}.tot td{font-weight:800;border-top:2px solid #111}
-  .ft{margin-top:28px;font-size:12px;color:#888}.btn{position:fixed;right:20px;top:16px;background:#FF7A1A;border:0;border-radius:20px;padding:10px 18px;font-weight:800;cursor:pointer}@media print{.btn{display:none}body{padding:0}table,svg{break-inside:avoid}}</style></head><body>
-  <button class="btn" onclick="print()">Guardar como PDF / Imprimir</button>
-  <div class="top"><div><h1>Informe de finanzas</h1><div class="sub">RapidOU · Periodo del ${fe(desde)} al ${fe(hasta)}</div></div><div class="sub">Generado el ${new Date().toLocaleDateString('es-ES')}</div></div>
-  <div class="k"><div><b>${t.entregas}</b><span>Entregas completadas</span></div><div><b>${eur(t.a_cobrar_cent)}</b><span>A cobrar a restaurantes</span></div><div><b>${f.cancelados} (${pc} %)</b><span>Cancelados</span></div><div><b>${minM!=null?minM+' min':'—'}</b><span>Tiempo medio</span></div></div>
-  <div class="sub">«A cobrar» = entregas × tarifa de reparto actual de cada restaurante. Los pedidos entregados suman ${eur(t.tickets_cent)} en tickets.</div>
-  <h2>Entregas por día</h2>${finBarraDias(f,desde,hasta,true)}
-  <h2>Por restaurante</h2>${f.restaurantes.length?tb(['Restaurante','Entregas','Tarifa','A cobrar','Tickets'],f.restaurantes.map(x=>[h(x.local),x.entregas,x.tarifa_cent!=null?eur(x.tarifa_cent):'sin fijar',eur(x.a_cobrar_cent),eur(x.tickets_cent)]),['Total',t.entregas,'',eur(t.a_cobrar_cent),eur(t.tickets_cent)]):'<p class="sub">Sin entregas en este periodo.</p>'}
-  <h2>Por repartidor</h2>${f.repartidores.length?tb(['Repartidor','Entregas','Tiempo medio','Tickets'],f.repartidores.map(x=>[h(x.nombre),x.entregas,x.minutos_medios!=null?x.minutos_medios+' min':'—',eur(x.tickets_cent)])):'<p class="sub">Sin entregas en este periodo.</p>'}
-  <h2>Por día</h2>${f.dias.length?tb(['Día','Entregas','A cobrar'],f.dias.map(x=>[diaTxt(x.dia),x.entregas,eur(x.a_cobrar_cent)])):'<p class="sub">Sin datos.</p>'}
-  <div class="ft">Documento generado desde el panel de administración de RapidOU.</div></body></html>`);
-  w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},500);
-}
-async function informeExcel(b){
-  const {f,desde,hasta,minM,pc}=window.__fin,t=f.totales;
-  b.disabled=true;
-  try{
-    if(!window.XLSX){await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>ko(new Error('No se pudo cargar el generador de Excel'));document.head.appendChild(s)})}
-    const wb=XLSX.utils.book_new(),E=c=>Math.round(c)/100;
-    const hoja=(nom,filas,anchos)=>{const ws=XLSX.utils.aoa_to_sheet(filas);ws['!cols']=anchos.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,nom)};
-    hoja('Resumen',[['Informe de finanzas RapidOU'],['Periodo',`${desde} a ${hasta}`],[],['Entregas completadas',t.entregas],['A cobrar a restaurantes (€)',E(t.a_cobrar_cent)],['Importe de tickets (€)',E(t.tickets_cent)],['Cancelados',f.cancelados],['% cancelados',pc/100],['Tiempo medio (min)',minM]],[32,22]);
-    hoja('Restaurantes',[['Restaurante','Entregas','Tarifa (€)','A cobrar (€)','Tickets (€)'],...f.restaurantes.map(x=>[x.local,x.entregas,x.tarifa_cent!=null?E(x.tarifa_cent):null,E(x.a_cobrar_cent),E(x.tickets_cent)]),['Total',t.entregas,null,E(t.a_cobrar_cent),E(t.tickets_cent)]],[28,10,12,14,14]);
-    hoja('Repartidores',[['Repartidor','Entregas','Minutos medios','Tickets (€)'],...f.repartidores.map(x=>[x.nombre,x.entregas,x.minutos_medios,E(x.tickets_cent)])],[28,10,16,14]);
-    hoja('Por día',[['Día','Entregas','A cobrar (€)'],...f.dias.map(x=>[finClave(x.dia),x.entregas,E(x.a_cobrar_cent)])],[14,10,14]);
-    XLSX.writeFile(wb,`finanzas-rapidou-${desde}-a-${hasta}.xlsx`);
-  }catch(e){aviso(e.message+'. Prueba con «Exportar CSV» en cada tabla.',1)}
-  b.disabled=false;
-}
-
-let incDias=30;
-async function vIncidencias(){
-  const re=await rpc('admin_reasignaciones',{p_dias:incDias}).catch(()=>[]),r=await rpc('admin_incidencias',{p_dias:incDias}),s=r.resumen,pc=s.pedidos?Math.round(s.cancelados*100/s.pedidos):0;
-  $('#main').innerHTML=`<h1>Incidencias</h1><div class="barra">${[7,30,90].map(d=>`<button class="chip ${d===incDias?'on':''}" data-d="${d}">Últimos ${d} días</button>`).join('')}</div>
-  ${rejilla(tarj('Pedidos',s.pedidos,'en el periodo')+tarj('Cancelados',s.cancelados,pc+'% de los pedidos')+tarj('Sin repartidor',s.sin_repartidor,'cancelados por falta de repartidor')+tarj('Pedidos soltados',s.liberados,'repartidor no respondió o no recogió'))}
-  <h2>Repartidores que sueltan pedidos</h2>${tabla(['Repartidor','Soltados','Sin respuesta','Sin recoger','Entregados'],r.repartidores.map(x=>[esc(x.nombre),`<b>${x.liberados}</b>`,x.sin_respuesta,x.sin_recoger,x.entregados]),'Ninguno. Todo en orden.')}
-  <h2>Restaurantes con cancelaciones</h2>${tabla(['Restaurante','Cancelados','Pedidos'],r.restaurantes.map(x=>[esc(x.local),`<b>${x.cancelados}</b>`,x.pedidos]),'Ninguno.')}
-  <h2>Reasignaciones recientes</h2><div class="sub" style="margin-bottom:8px">Cada vez que un pedido se quita a un repartidor: por qué y cuándo.</div>${tabla(['#','Hora','Repartidor','Restaurante','Motivo','Ahora'],re.map(x=>[x.id,hora(x.en),esc(x.repartidor),esc(x.local),esc(x.motivo||'—'),esc(x.estado)]),'Ninguna.')}
-  <h2>Últimos cancelados</h2>${tabla(['#','Hora','Restaurante','Dirección','Motivo'],r.recientes.map(x=>[x.id,hora(x.solicitado_en),esc(x.local),esc(x.direccion_entrega||'—'),x.sin_repartidor?'Sin repartidor':'Cancelado']),'Ninguno.')}`;
-  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{incDias=+b.dataset.d;vIncidencias()});
-}
-
-let zonDias=30;
-async function vZonas(){
-  const z=await rpc('admin_zonas',{p_dias:zonDias}),H=[...Array(24).keys()].map(h=>String(h)),D=['L','M','X','J','V','S','D'];
-  const tot=z.por_hora.reduce((a,b)=>a+b,0),pico=z.por_hora.indexOf(Math.max(...z.por_hora));
-  $('#main').innerHTML=`<h1>Zonas y horarios</h1><div class="barra">${[7,30,90].map(d=>`<button class="chip ${d===zonDias?'on':''}" data-d="${d}">Últimos ${d} días</button>`).join('')}</div>
-  ${rejilla(tarj('Pedidos',tot,'en el periodo')+tarj('Hora punta',tot?pico+':00':'—','la que más pedidos tiene')+tarj('Tiempo medio',z.minutos_medios!=null?z.minutos_medios+' min':'—','del pedido a la entrega')+tarj('Repartidores en línea',z.repartidores_en_linea,'ahora mismo'))}
-  <h2>Pedidos por hora del día</h2><div class="card">${barras(z.por_hora,H)}</div>
-  <h2>Pedidos por día de la semana</h2><div class="card">${barras(z.por_dia,D)}</div>
-  <h2>Mapa de restaurantes</h2><div id="mapa" style="height:340px"></div>
-  <h2>Pedidos por restaurante</h2>${tabla(['Restaurante','Pedidos'],z.locales.map(x=>[esc(x.local),x.pedidos]),'Sin datos.')}`;
-  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{zonDias=+b.dataset.d;vZonas()});
-  if(typeof L==='undefined'){$('#mapa').innerHTML='<p class="sub" style="padding:20px">No se pudo cargar el mapa.</p>';return}
-  try{mapa=L.map('mapa').setView([42.3358,-7.8639],13);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(mapa);
-    const m=Math.max(1,...z.locales.map(x=>x.pedidos));
-    z.locales.filter(x=>x.lat!=null).forEach(x=>L.circleMarker([x.lat,x.lng],{radius:8+22*x.pedidos/m,color:'#ff7a1a',fillColor:'#ff7a1a',fillOpacity:.45,weight:2}).addTo(mapa).bindPopup(`<b>${esc(x.local)}</b><br>${x.pedidos} pedidos`))}catch(e){}
-}
-
-async function vDocumentos(){
-  const l=await rpc('admin_documentos'),DT={registro_empresa:'CIF/NIF',dni:'DNI',nie:'NIE',pasaporte:'Pasaporte'};
-  const pend=l.filter(x=>!x.verificado).length;badge('documentos',pend);
-  $('#main').innerHTML=`<h1>Documentos</h1><div class="sub" style="margin-bottom:12px">Datos de identidad que dieron al registrarse. Marca «Verificado» cuando hayas comprobado que son correctos.</div>`+
-   tabla(['Cuenta','Tipo','Documento','Número','Contacto','Estado',''],l.map(x=>[`<b>${esc(x.tipo==='restaurante'?(x.local||nombre(x)):nombre(x))}</b>`,x.tipo==='restaurante'?'Restaurante':'Repartidor',x.doc_tipo?esc(DT[x.doc_tipo]||x.doc_tipo):'<span class="chapa r">sin datos</span>',esc(x.doc_numero||'—'),`${esc(x.email||'')}<br><span class="sub">${esc(x.telefono||'')}</span>`,x.verificado?`<span class="chapa v">Verificado ${diaTxt(x.doc_verificado_en)}</span>`:'<span class="chapa">Pendiente</span>',x.doc_numero?`<button class="btn ${x.verificado?'sec':'ok'} peq" data-v="${x.id}|${x.verificado?0:1}">${x.verificado?'Quitar':'Verificar'}</button>`:'']),'No hay cuentas.');
-  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const[i,o]=b.dataset.v.split('|');b.disabled=true;try{await rpc('admin_verificar_documento',{p_id:i,p_ok:o==='1'});await vDocumentos()}catch(e){aviso(e.message,1);b.disabled=false}});
-}
-
-async function vAvisos(){
-  const l=await rpc('admin_avisos');
-  const canalTxt={app:'App',correo:'Correo',ambos:'App y correo'};
-  $('#main').innerHTML=`<h1>Avisos</h1><div class="sub" style="margin-bottom:12px">Elige cómo llega el aviso: por la <b>App</b> (queda guardado en la bandeja “Avisos de RapidOU” de cada usuario) y/o por <b>correo</b> (a las cuentas aprobadas, desde info@rapidou.es). Requiere la versión 1.21 de la app para ver la bandeja.</div>
-  <div class="card" style="max-width:620px;display:grid;gap:10px;margin-bottom:18px">
-   <label>Para<select id="avD"><option value="todos">Todos</option><option value="repartidores">Solo repartidores</option><option value="restaurantes">Solo restaurantes</option></select></label>
-   <div><b>Enviar por</b><div style="display:flex;gap:18px;margin-top:6px;flex-wrap:wrap">
-     <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="avApp" checked style="width:auto"> App</label>
-     <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="avMail" style="width:auto"> Correo</label></div></div>
-   <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="avImp" style="width:auto"> Importante: además sale como ventana emergente al abrir la app</label>
-   <label>Título<input id="avT" maxlength="80" placeholder="Mantenimiento esta noche"></label>
-   <label>Mensaje<textarea id="avM" maxlength="1000" rows="4" placeholder="Entre las 3:00 y las 4:00 la app puede ir lenta." style="width:100%"></textarea></label>
-   <label>Se muestra en la app durante (días)<input id="avDi" type="number" min="1" max="60" value="7" style="max-width:120px"></label>
-   <button class="btn" id="avE">Enviar aviso</button></div>
-  <h2>Enviados</h2>${tabla(['Fecha','Para','Canal','Aviso','Leído en la app','Estado',''],l.map(x=>[hora(x.creado_en),esc(x.destino),esc(canalTxt[x.canal]||'App')+(x.importante?' · importante':''),`<b>${esc(x.titulo)}</b><br><span class="sub">${esc(x.mensaje)}</span>`,x.canal==='correo'?'—':`${x.leidos} de ${x.destinatarios}`,x.vigente?'<span class="chapa v">Activo</span>':'<span class="chapa">Caducado</span>',`<button class="btn sec peq" data-b="${x.id}">Borrar</button>`]),'Todavía no has enviado ningún aviso.')}`;
-  $('#avE').onclick=async()=>{
-    const app=$('#avApp').checked,mail=$('#avMail').checked;
-    if(!app&&!mail){aviso('Elige al menos un canal: App o Correo',1);return}
-    const t=$('#avT').value.trim(),m=$('#avM').value.trim();
-    if(t.length<3||m.length<3){aviso('Escribe el título y el mensaje',1);return}
-    const destino=$('#avD').value,dTxt={todos:'todos los usuarios',repartidores:'todos los repartidores',restaurantes:'todos los restaurantes'}[destino];
-    if(!confirm(`¿Enviar este aviso a ${dTxt} por ${app&&mail?'la app y por correo':app?'la app':'correo'}?\n\n${t}`))return;
-    const canal=app&&mail?'ambos':app?'app':'correo';
-    $('#avE').disabled=true;
-    try{
-      await rpc('admin_crear_aviso',{p_destino:destino,p_titulo:t,p_mensaje:m,p_dias:+$('#avDi').value||7,p_importante:$('#avImp').checked&&app,p_canal:canal});
-      let extra='';
-      if(mail){
-        const{data,error}=await sb.functions.invoke('correo-aviso',{body:{titulo:t,mensaje:m,destino}});
-        if(error||!data||!data.enviado){aviso('El aviso se guardó, pero el correo falló: '+((data&&data.error)||(error&&error.message)||'error'),1);vAvisos();return}
-        extra=` · correo a ${data.destinatarios} personas`;
-      }
-      aviso('Aviso enviado'+extra);vAvisos()
-    }catch(e){aviso(e.message,1);$('#avE').disabled=false}
-  };
-  document.querySelectorAll('[data-b]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Borrar este aviso? Dejará de mostrarse en la app (los correos ya enviados no se pueden retirar).'))return;try{await rpc('admin_borrar_aviso',{p_id:+b.dataset.b});vAvisos()}catch(e){aviso(e.message,1)}});
-}
-
-async function vActividad(){
-  const l=await rpc('admin_actividad_lista',{p_limite:200});
-  $('#main').innerHTML=`<h1>Registro de actividad</h1><div class="sub" style="margin-bottom:12px">Lo que han hecho los administradores: habilitar, eliminar, aprobar, editar tarifas, publicar versiones y enviar avisos.</div>`+
-   tabla(['Cuándo','Administrador','Acción','Detalle'],l.map(x=>[hora(x.en),esc(x.admin||'—'),`<b>${esc(x.accion)}</b>`,esc(x.detalle||'')]),'Todavía no hay actividad registrada.');
-}
-
-async function vSalud(){
-  const s=await rpc('admin_salud');
-  const ok=(b,t,m)=>`<tr><td>${b?'<span class="chapa v">OK</span>':'<span class="chapa r">Revisar</span>'}</td><td><b>${t}</b></td><td class="sub">${m}</td></tr>`;
-  const cr=s.cron;
-  $('#main').innerHTML=`<h1>Salud del sistema</h1><div class="sub" style="margin-bottom:12px">Se actualiza cada vez que entras en esta pestaña.</div>
-  ${rejilla(tarj('Repartidores',s.cuentas.repartidores,'cuentas')+tarj('Restaurantes',s.cuentas.restaurantes,'cuentas')+tarj('Pendientes de aprobar',s.cuentas.pendientes,'')+tarj('Base de datos',s.bd_mb+' MB','')+tarj('Versión publicada',esc(s.version_publicada||'—'),''))}
-  <div style="overflow:auto"><table>
-   ${ok(s.correos_pendientes===0,'Correos de registro',s.correos_pendientes?`${s.correos_pendientes} cuenta(s) llevan más de 1 hora sin recibir el correo`:`Sin pendientes. Último enviado: ${s.ultimo_correo?hora(s.ultimo_correo):'ninguno'}`)}
-   ${ok(s.pedidos_atascados===0,'Pedidos atascados',s.pedidos_atascados?`${s.pedidos_atascados} pedido(s) llevan más de 10 min sin repartidor`:'Ninguno. Último pedido: '+(s.ultimo_pedido?hora(s.ultimo_pedido):'ninguno'))}
-   ${ok(s.repartidores_sin_senal===0,'Repartidores sin señal',s.repartidores_sin_senal?`${s.repartidores_sin_senal} en línea pero sin posición reciente`:'Todos los repartidores en línea envían su posición')}
-   ${ok(s.reportes_abiertos===0,'Reportes sin resolver',s.reportes_abiertos+' abierto(s)')}
-   ${ok(s.fotos_sin_borrar===0,'Fotos de tickets antiguas',s.fotos_sin_borrar?`${s.fotos_sin_borrar} foto(s) con más de 48 h: la limpieza automática no está funcionando`:'Se borran bien a las 24 h')}
-   ${cr===null?ok(false,'Tareas programadas','pg_cron no está disponible: la reasignación y las limpiezas automáticas no se ejecutan'):cr.length?cr.map(j=>ok(j.activo&&j.ultimo_estado!=='failed',`Tarea: ${esc(j.nombre||'')}`,`${esc(j.horario)} · última ejecución ${j.ultima?hora(j.ultima):'nunca'} (${esc(j.ultimo_estado||'—')})`)).join(''):ok(false,'Tareas programadas','No hay ninguna tarea programada')}
-  </table></div>
-  <h2>Copias de seguridad</h2><p class="sub">Las copias las gestiona Supabase y no se pueden consultar desde aquí. Compruébalas en Supabase → Database → Backups.</p>`;
-}
-
-/* ---------- Eliminar y recuperar (30 días) ---------- */
-async function eliminarCuenta(tipo,x){
-  const n=tipo==='repartidor'?nombre(x):(x.local||nombre(x));
-  if(!confirm(`¿Eliminar la cuenta de ${n}?\n\nDejará de poder entrar y desaparecerá de las listas. Podrás recuperarla durante 30 días desde la pestaña "Eliminadas"; pasado ese plazo se borra definitivamente.`))return;
-  try{await rpc('admin_eliminar_cuenta',{p_id:x.id});aviso(`${n} eliminado. Se puede recuperar durante 30 días`);ir(actual)}catch(e){aviso(e.message,1)}
-}
-async function vEliminadas(){
-  const l=await rpc('admin_eliminadas');badge('eliminadas',l.length);
-  $('#main').innerHTML=`<h1>Cuentas eliminadas</h1><div class="sub" style="margin-bottom:14px">Se borran definitivamente a los 30 días. Hasta entonces puedes recuperarlas con sus datos.</div>`+(l.length?`<div style="overflow:auto"><table><tr><th>Cuenta</th><th>Tipo</th><th>Contacto</th><th>Eliminada</th><th>Días para recuperarla</th><th></th></tr>${l.map(x=>`<tr><td><b>${esc(x.tipo==='restaurante'?(x.local||nombre(x)):nombre(x))}</b></td><td>${x.tipo==='restaurante'?'Restaurante':'Repartidor'}</td><td>${esc(x.email||'')}<br><span class="sub">${esc(x.telefono||'')}</span></td><td>${hora(x.eliminado_en)}</td><td><span class="chapa ${x.dias_restantes<=5?'r':'v'}">${x.dias_restantes} días</span></td><td><button class="btn ok peq" data-rec="${x.id}">Recuperar</button></td></tr>`).join('')}</table></div>`:'<p class="sub">No hay cuentas eliminadas.</p>');
-  document.querySelectorAll('[data-rec]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await rpc('admin_recuperar_cuenta',{p_id:b.dataset.rec});aviso('Cuenta recuperada y habilitada');await vEliminadas()}catch(e){aviso(e.message,1);b.disabled=false}});
-}
-
-/* ---------- Edición ---------- */
-const campo=(id,t,v,tipo='text',ancho)=>`<label class="${ancho?'ancho':''}">${t}<input id="${id}" type="${tipo}" ${tipo==='number'?'step="any"':''} value="${esc(v??'')}"></label>`;
-const val=id=>$('#'+id).value.trim();
-const num=id=>{const v=val(id).replace(',','.');return v===''?null:Number(v)};
-function abrir(titulo,html,guardar){
-  $('#dlg').innerHTML=`<h2 style="margin-top:0">${esc(titulo)}</h2><div class="form">${html}</div><p class="err" id="dErr"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="dCan">Cancelar</button><button class="btn" id="dOk">Guardar</button></div>`;
-  $('#dlg').showModal();$('#dCan').onclick=()=>$('#dlg').close();
-  $('#dOk').onclick=async()=>{$('#dOk').disabled=true;$('#dErr').textContent='';try{await guardar();$('#dlg').close();aviso('Guardado');ir(actual)}catch(e){$('#dErr').textContent=e.message;$('#dOk').disabled=false}};
-}
-const accesoCampos=x=>`<div class="ancho sub" style="border-top:1px solid var(--borde);padding-top:10px">Acceso a la app</div>`+campo('eE','Correo (inicio de sesión)',x.email,'email')+campo('eW','Nueva contraseña','', 'text')+`<div class="ancho sub">Deja la contraseña vacía para no cambiarla (mínimo 6 caracteres). Al cambiarla, la persona tendrá que iniciar sesión de nuevo.</div>`;
-async function guardarAcceso(x){
-  const e=val('eE').toLowerCase(),w=$('#eW').value;
-  if((e&&e!==String(x.email).toLowerCase())||w)await rpc('admin_cambiar_acceso',{p_id:x.id,p_email:e,p_password:w});
-}
-function editarRep(r){
-  abrir('Editar repartidor',
-   campo('eN','Nombre',r.nombre)+campo('eA','Apellido',r.apellido)+campo('eT','Teléfono',r.telefono,'tel')+campo('eD','DNI / NIE',r.dni)+campo('eM','Moto (modelo)',r.moto)+campo('eP','Matrícula',r.matricula)+accesoCampos(r),
-   async()=>{await rpc('admin_editar_repartidor',{p_id:r.id,p_nombre:val('eN'),p_apellido:val('eA'),p_telefono:val('eT'),p_dni:val('eD'),p_moto:val('eM'),p_matricula:val('eP')});await guardarAcceso(r)});
-}
-function editarLoc(l){
-  abrir('Editar restaurante',
-   campo('eL','Nombre del restaurante',l.local,'text',1)+campo('eN','Nombre del titular',l.nombre)+campo('eA','Apellido',l.apellido)+campo('eT','Teléfono del titular',l.telefono,'tel')+campo('eTL','Teléfono del local',l.telefono_local,'tel')+campo('eC','CIF / NIF',l.cif)+
-   campo('eTa','Tarifa por reparto (€)',l.tarifa_cent!=null?(l.tarifa_cent/100).toFixed(2).replace('.',','):'','text')+
-   campo('eDi','Dirección de recogida',l.direccion,'text',1)+campo('eLa','Latitud',l.lat,'number')+campo('eLn','Longitud',l.lng,'number')+
-   accesoCampos(l)+`<div class="ancho"><button class="btn sec peq" id="geo" type="button">Calcular ubicación desde la dirección</button> <span class="sub" id="geoT">Si dejas latitud y longitud vacías, se calculan solas al guardar.</span></div>`,
-   async()=>{
-     let la=num('eLa'),ln=num('eLn');
-     if((la==null)!==(ln==null))throw new Error('Escribe latitud y longitud, o deja las dos vacías.');
-     if(la==null&&val('eDi')){const p=await geocodificar(val('eDi'));if(p){la=p.lat;ln=p.lng}}
-     const t=num('eTa');
-     await rpc('admin_editar_restaurante',{p_id:l.id,p_nombre:val('eN'),p_apellido:val('eA'),p_telefono:val('eT'),p_local:val('eL'),p_cif:val('eC'),p_telefono_local:val('eTL'),p_direccion:val('eDi'),p_tarifa_cent:t==null?null:Math.round(t*100),p_lat:la,p_lng:ln});
-     await guardarAcceso(l);
-   });
-  $('#geo').onclick=async()=>{const p=await geocodificar(val('eDi'));if(p){$('#eLa').value=p.lat;$('#eLn').value=p.lng;$('#geoT').textContent='Ubicación encontrada.'}else $('#geoT').textContent='No se encontró esa dirección.'};
-}
-async function geocodificar(d){
-  try{const q=/ourense/i.test(d)?d:d+', Ourense';
-   const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=es&accept-language=es&q='+encodeURIComponent(q));
-   const j=await r.json();return j.length?{lat:+j[0].lat,lng:+j[0].lon}:null}catch(e){return null}
-}
-
-
-/* ---------- Crear cuentas desde el panel ---------- */
-const clavePropia=()=>{const a='abcdefghjkmnpqrstuvwxyz',n='23456789';let o='';const r=new Uint32Array(8);crypto.getRandomValues(r);
-  for(let i=0;i<6;i++)o+=a[r[i]%a.length];return o+n[r[6]%n.length]+n[r[7]%n.length]};
-function nuevaCuenta(tipo){
-  const rep=tipo==='repartidor',d=$('#dlg');
-  d.innerHTML=`<h2 style="margin-top:0">Nueva cuenta de ${rep?'repartidor':'restaurante'}</h2>
-   <p class="sub" style="margin-top:-6px">La cuenta queda aprobada al momento: la persona entra con el correo y la contraseña que pongas aquí.</p>
-   <div class="form">${rep
-     ?campo('nN','Nombre')+campo('nA','Apellido')+campo('nT','Teléfono','','tel')+campo('nD','DNI / NIE')+campo('nM','Moto (modelo)')+campo('nP','Matrícula')
-     :campo('nL','Nombre del restaurante','','text',1)+campo('nN','Nombre del titular')+campo('nA','Apellido')+campo('nT','Teléfono del titular','','tel')+campo('nTL','Teléfono del local','','tel')+campo('nC','CIF / NIF')+campo('nTa','Tarifa por reparto (€)')+campo('nDi','Dirección de recogida','','text',1)
-      +`<div class="ancho"><span class="sub" id="geoT">La ubicación en el mapa se calcula sola a partir de la dirección.</span></div>`}
-    <div class="ancho sub" style="border-top:1px solid var(--borde);padding-top:10px">Acceso a la app</div>
-    ${campo('nE','Correo (inicio de sesión)','','email')}
-    <label>Contraseña<input id="nW" type="text" value="${clavePropia()}"></label></div>
-   <p class="err" id="dErr"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="dCan">Cancelar</button><button class="btn" id="dOk">Crear cuenta</button></div>`;
-  d.showModal();$('#dCan').onclick=()=>d.close();
-  $('#dOk').onclick=async()=>{
-    const b=$('#dOk');b.disabled=true;$('#dErr').textContent='';
-    try{
-      const body={tipo,nombre:val('nN'),apellido:val('nA'),telefono:val('nT'),email:val('nE'),password:$('#nW').value};
-      if(rep)Object.assign(body,{dni:val('nD'),moto:val('nM'),matricula:val('nP')});
-      else{
-        const ta=num('nTa');Object.assign(body,{local:val('nL'),cif:val('nC'),telefono_local:val('nTL'),direccion:val('nDi'),tarifa_cent:ta==null?null:Math.round(ta*100)});
-        if(body.direccion){const p=await geocodificar(body.direccion);if(p){body.lat=p.lat;body.lng=p.lng}}
-      }
-      const{data,error}=await sb.functions.invoke('crear-cuenta',{body});
-      if(error){let m=error.message;try{const j=await error.context.json();if(j.error)m=j.error}catch(_){}throw new Error(m)}
-      if(data?.error)throw new Error(data.error);
-      cuentaCreada(tipo,body);
-    }catch(e){$('#dErr').textContent=e.message||'No se pudo crear la cuenta';b.disabled=false}
-  };
-}
-function cuentaCreada(tipo,x){
-  const rep=tipo==='repartidor',d=$('#dlg');
-  const texto=`¡Hola ${x.nombre}! Tu cuenta de ${rep?'repartidor':'restaurante'} en RapidOU ya está lista.\n\nAbre la app RapidOU e inicia sesión con:\nCorreo: ${x.email}\nContraseña: ${x.password}\n\nCuando entres, puedes cambiar la contraseña desde la app.`;
-  const tel=String(x.telefono||'').replace(/\D/g,'');const wa=tel?`https://wa.me/${tel.length===9?'34'+tel:tel}?text=${encodeURIComponent(texto)}`:'';
-  d.innerHTML=`<h2 style="margin-top:0">Cuenta creada</h2><p class="sub">${esc(rep?nombre(x):(x.local||nombre(x)))} ya puede iniciar sesión. Pásale estos datos (la contraseña no se vuelve a mostrar):</p>
-   <pre id="cTxt" style="white-space:pre-wrap;background:#000;border:1px solid var(--borde);border-radius:12px;padding:14px;font:14px/1.5 monospace;user-select:all">Correo: ${esc(x.email)}\nContraseña: ${esc(x.password)}</pre>
-   <div class="acciones" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn sec" id="cCop">Copiar mensaje</button>${wa?`<a class="btn ok" href="${wa}" target="_blank" rel="noopener" style="text-decoration:none">Enviar por WhatsApp</a>`:''}<button class="btn" id="cOk">Listo</button></div>`;
-  $('#cCop').onclick=async()=>{try{await navigator.clipboard.writeText(texto);aviso('Mensaje copiado')}catch(e){aviso('No se pudo copiar',1)}};
-  $('#cOk').onclick=()=>{d.close();ir(actual)};
-}
-
-/* ---------- Reportes ---------- */
-const TIPOS={sugerencia:'💡 Sugerencia o mejora',fallo:'Fallo de la app',pedido:'Pedido',pago:'Un cobro o pago',otro:'Otra cosa'};
-let filtroAyuda='todos';
-const ESTADO_SUG={abierto:'Recibida','en revision':'En estudio',resuelto:'Aplicada'};
-async function vReportes(){
-  const todos=await rpc('admin_reportes');badge('reportes',todos.filter(x=>x.estado!=='resuelto').length);
-  const nSug=todos.filter(x=>x.tipo==='sugerencia').length;
-  const r=todos.filter(x=>filtroAyuda==='todos'||(filtroAyuda==='sugerencia'?x.tipo==='sugerencia':x.tipo!=='sugerencia'));
-  const fb=(k,t)=>`<button class="btn ${filtroAyuda===k?'':'sec'} peq" data-f="${k}">${t}</button>`;
-  $('#main').innerHTML=`<h1>Ayuda: reportes y sugerencias</h1><p class="sub">Los fallos y las ideas de mejora que envían repartidores y restaurantes desde la app. Márcalas como "En estudio" o "Aplicada" y el autor lo verá.</p>
-  <div class="acciones" style="margin:10px 0 16px">${fb('todos','Todo ('+todos.length+')')}${fb('sugerencia','💡 Sugerencias ('+nSug+')')}${fb('fallos','Fallos y otros ('+(todos.length-nSug)+')')}</div>`+(r.length?r.map(x=>{const sug=x.tipo==='sugerencia';return`<div class="card" style="margin-bottom:10px;max-width:760px">
-   <div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(TIPOS[x.tipo]||x.tipo)}</b><span class="chapa ${x.estado==='resuelto'?'v':'f'}">${esc(sug?ESTADO_SUG[x.estado]:x.estado)}</span></div>
-   <p style="white-space:pre-wrap;margin:8px 0">${esc(x.mensaje)}</p>
-   <div class="sub">${esc(x.autor||'')} (${esc(x.cuenta||'')}) · ${esc(x.email||'')} ${x.telefono?'· '+esc(x.telefono):''}<br>${hace(x.creado_en)} · app ${esc(x.app_version||'?')}</div>
-   <div class="acciones" style="margin-top:10px">${x.estado==='abierto'?`<button class="btn sec peq" data-r="${x.id}|en revision">${sug?'En estudio':'En revisión'}</button>`:''}${x.estado!=='resuelto'?`<button class="btn peq" data-r="${x.id}|resuelto">${sug?'Aplicada':'Resuelto'}</button>`:`<button class="btn sec peq" data-r="${x.id}|abierto">Reabrir</button>`}</div></div>`}).join(''):'<p class="sub">No hay nada en esta lista.</p>');
-  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filtroAyuda=b.dataset.f;vReportes()});
-  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const[i,e]=b.dataset.r.split('|');b.disabled=true;try{await rpc('admin_estado_reporte',{p_id:+i,p_estado:e});vReportes()}catch(er){aviso(er.message,1);b.disabled=false}});
-}
-
-async function pendientesBadge(){try{const r=await rpc('admin_resumen');badge('repartidores',r.repartidores_en_linea)}catch(e){}try{const l=await rpc('admin_pendientes');badge('solicitudes',l.length);return l}catch(e){return []}}
-async function enviarCorreoCuenta(id){
-  try{const{data,error}=await sb.functions.invoke('correo-cuenta',{body:{id}});if(error)throw error;return data||{}}
-  catch(e){return{enviado:false,error:'el servicio de correo no responde'}}
-}
-const DOCT={registro_empresa:'Registro de empresa',dni:'DNI',nie:'NIE',pasaporte:'Pasaporte'};
-function docTxt(x){return x.doc_numero?((DOCT[x.doc_tipo]||'Documento')+': '+x.doc_numero):''}
-async function vSolicitudes(){
-  const l=await pendientesBadge();
-  const dato=(t,v)=>v?`<dt>${t}</dt><dd>${esc(v)}</dd>`:'';
-  $('#main').innerHTML=`<h1>Solicitudes de registro</h1><p class="sub">Las cuentas nuevas no pueden usar la app hasta que las apruebes. Al decidir, se envía un correo a la persona con sus datos para que los verifique.</p>`+
-  (l.length?l.map(x=>`<div class="card" style="margin-bottom:12px;max-width:640px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><b>${esc(x.tipo==='restaurante'?(x.local||'Restaurante'):((x.nombre||'')+' '+(x.apellido||'')))}</b><div class="sub">${x.tipo==='restaurante'?'Restaurante':'Repartidor'} · registrado ${hora(x.creado_en)}</div></div></div>
-   <dl style="margin:12px 0;display:grid;grid-template-columns:150px 1fr;gap:4px 10px">${dato('Nombre',(x.nombre||'')+' '+(x.apellido||''))}${dato('Correo',x.email)}${dato('Teléfono',x.telefono)}${dato('Local',x.local)}${dato('Dirección',x.direccion)}${dato('CIF',x.cif)}${dato('DNI / NIE',x.dni)}${dato('Moto',x.moto)}${dato('Matrícula',x.matricula)}${dato('Documento',docTxt(x))}</dl>
-   <div class="acciones"><button class="btn" data-ap="${x.id}">Aprobar y avisar por correo</button> <button class="btn sec" data-re="${x.id}">Rechazar</button></div></div>`).join(''):'<p class="sub">No hay solicitudes pendientes.</p>');
-  document.querySelectorAll('[data-ap]').forEach(b=>b.onclick=async()=>{
-    b.disabled=true;
-    try{await rpc('admin_resolver_cuenta',{p_id:b.dataset.ap,p_aprobar:true});
-      const r=await enviarCorreoCuenta(b.dataset.ap);
-      aviso(r.enviado?'Cuenta aprobada y correo enviado':'Cuenta aprobada. El correo no se pudo enviar'+(r.error?': '+r.error:''),!r.enviado);
-      await vSolicitudes()}catch(e){aviso(e.message,1);b.disabled=false}});
-  document.querySelectorAll('[data-re]').forEach(b=>b.onclick=async()=>{
-    const m=prompt('Motivo del rechazo (opcional, se envía a la persona):');if(m===null)return;
-    b.disabled=true;
-    try{await rpc('admin_resolver_cuenta',{p_id:b.dataset.re,p_aprobar:false,p_motivo:m});
-      const r=await enviarCorreoCuenta(b.dataset.re);
-      aviso(r.enviado?'Cuenta rechazada y correo enviado':'Cuenta rechazada. El correo no se pudo enviar'+(r.error?': '+r.error:''),!r.enviado);
-      await vSolicitudes()}catch(e){aviso(e.message,1);b.disabled=false}});
-}
-async function vVersion(){
-  const r=(await rpc('version_app'))[0]||{version:'',url:'',obligatoria:false,notas:''};
-  $('#main').innerHTML=`<h1>Versión de la app</h1><p class="sub">Cuando publiques una versión mayor que la instalada, los móviles muestran un aviso para actualizar sin descargar la APK a mano. Pon aquí el número de la versión que acabas de compilar.</p>
-  <div class="card" style="max-width:560px;display:grid;gap:12px">
-   <label>Última versión disponible<input id="avV" value="${esc(r.version)}" placeholder="1.8.0"></label>
-   <label>Enlace de descarga de la APK<input id="avU" value="${esc(r.url)}"></label>
-   <label>Qué hay de nuevo (opcional)<input id="avN" value="${esc(r.notas)}"></label>
-   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="avO" ${r.obligatoria?'checked':''} style="width:auto"> Actualización obligatoria (no deja usar la app hasta actualizar)</label>
-   <button class="btn" id="avG">Publicar versión</button></div><div id="avH"></div>`;
-  try{const i=await rpc('admin_app_info');
-   $('#avH').innerHTML=`<h2>Qué versión tiene cada cuenta</h2><div class="sub" style="margin-bottom:8px">Se cuenta cada cuenta que abrió la app en los últimos 60 días (a partir de la versión 1.18). ${i.sin_dato?`${i.sin_dato} cuenta(s) aún sin dato.`:''}</div>`+tabla(['Versión','Plataforma','Cuentas'],i.instalaciones.map(x=>[esc(x.version),esc(x.plataforma),x.cuentas]),'Todavía nadie ha abierto la versión 1.18.')+`<h2>Historial de versiones</h2>`+tabla(['Fecha','Versión','Novedades',''],i.historial.map(x=>[hora(x.publicada_en),`<b>${esc(x.version)}</b>`,esc(x.notas||'—'),x.obligatoria?'<span class="chapa r">Obligatoria</span>':'']),'Sin historial.')}catch(e){}
-  $('#avG').onclick=async()=>{try{await rpc('admin_publicar_version',{p_version:$('#avV').value,p_url:$('#avU').value,p_obligatoria:$('#avO').checked,p_notas:$('#avN').value});aviso('Versión publicada')}catch(e){aviso(e.message,1)}};
-}
-
-sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')mostrarLogin()});
-iniciar();
-
-/* ---------- Mapa: se carga solo cuando hace falta ---------- */
-let mapaLib=null;
 function cargarMapa(){
   if(typeof L!=='undefined')return Promise.resolve();
   if(mapaLib)return mapaLib;
