@@ -435,13 +435,14 @@ function pintarCurso(){
     const retrasoListo=x.estado!=='recogido'&&faltan!=null&&faltan<-5;
     const sinRep=!d&&!['aceptado','recogido'].includes(x.estado)&&x.asignar_desde&&!prog&&minDesde(x.asignar_desde)>=5;
     const gpsFresco=!!(d&&d.ubicacion_en&&(hoy-new Date(d.ubicacion_en))<10*60000);
-    return {x,r,d,prog,faltan,retrasoListo,sinRep,alerta:retrasoListo||sinRep,gpsFresco,sinGps:!!d&&!gpsFresco,reas:(x.n_intentos||0)>0};
+    const sinEntrega=x.estado==='recogido'&&!!d&&minDesde(x.recogido_en)>=20;
+    return {x,r,d,prog,faltan,retrasoListo,sinRep,sinEntrega,alerta:retrasoListo||sinRep||sinEntrega,gpsFresco,sinGps:!!d&&!gpsFresco,reas:(x.n_intentos||0)>0};
   });
   const cnt={todos:info.length,retraso:info.filter(i=>i.alerta).length,gps:info.filter(i=>i.sinGps).length,reas:info.filter(i=>i.reas).length};
   const FIL=[['todos','Todos'],['retraso','Con retraso'],['gps','Sin GPS'],['reas','Reasignados']];
   if(!cnt[fCurso]&&fCurso!=='todos')fCurso='todos';
   const vis=info.filter(i=>fCurso==='todos'||(fCurso==='retraso'&&i.alerta)||(fCurso==='gps'&&i.sinGps)||(fCurso==='reas'&&i.reas));
-  const tarj=({x,r,d,prog,faltan,sinRep,alerta,gpsFresco})=>{
+  const tarj=({x,r,d,prog,faltan,sinRep,sinEntrega,alerta,gpsFresco})=>{
     const[t,k]=EST[x.estado]||[x.estado,''],total=minDesde(x.solicitado_en);
     const puedeReasignar=['solicitado','asignado','aceptado'].includes(x.estado);
     const asumido=!d&&['aceptado','recogido'].includes(x.estado);
@@ -457,20 +458,20 @@ function pintarCurso(){
     const abierto=selCurso===x.id;
     const tiempos=[['Pedido',x.solicitado_en],['Ofrecido',x.asignado_en],['Aceptado',x.aceptado_en],['Recogido',x.recogido_en]].filter(a=>a[1]).map(a=>`${a[0]} ${hh(a[1])}`).join(' · ');
     const fila=`<div class="ocr${alerta?' al':''}${abierto?' on':''}" data-oc="${x.id}">
-     <div><div class="tt">#${x.id}</div><span class="chapa ${k}">${t}</span>${asumido?' <span class="chapa" style="background:#2A2147;color:#A78BFA">A tu cargo</span>':''}${alerta?` <span class="chapa r">${sinRep?'sin repartidor':'con retraso'}</span>`:''}</div>
+     <div><div class="tt">#${x.id}</div><span class="chapa ${k}">${t}</span>${asumido?' <span class="chapa" style="background:#2A2147;color:#A78BFA">A tu cargo</span>':''}${alerta?` <span class="chapa r">${sinRep?'sin repartidor':sinEntrega?`recogido hace ${minDesde(x.recogido_en)} min`:'con retraso'}</span>`:''}${sinEntrega?'<div class="sub" style="color:#fca5a5;font-weight:800;margin-top:4px">Posible entrega sin marcar</div>':''}</div>
      <div><b>${esc(r.local||'—')}</b><div style="margin-top:4px">${listo}</div></div>
      <div class="ru"><div title="${esc(r.direccion||'')}"><i></i>${esc(r.direccion||'—')}</div><div title="${esc(x.direccion_entrega||'')}"><i></i>${esc(x.direccion_entrega||(x.con_ticket?'Está en la foto del ticket':'Sin dirección'))}</div></div>
      <div>${d?`<div class="rep"><span class="av">${esc((d.nombre||'?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(d.nombre)}</b><div class="sub">${gpsTxt}${lleg&&!gpsTxt.includes('del local')?' · '+lleg:''}</div></div></div>`:asumido?'<span class="sub"><b style="color:#A78BFA">Tú (admin)</b> · lo entregas tú</span>':'<span class="sub">Todavía sin repartidor</span>'}</div>
      <div class="mpl">${mp}</div>
-     <div class="ac">${puedeCompletar?`<button class="btn ok peq" data-completar="${x.id}" data-nom="${esc(d?d.nombre:'admin')}">Completar</button>`:''}<span class="mn"><button class="mn-b" data-menu="${x.id}" aria-label="Más opciones">⋯</button>${menuAbierto===x.id?`<div class="mn-l">${puedeAsumir?`<button class="mn-p" data-asumir="${x.id}" data-nom="${esc(d.nombre)}">Lo recojo yo</button>`:''}${puedeReasignar?`<button data-reasignar="${x.id}" data-rep="${d?1:0}">Reasignar a otro repartidor</button>`:''}${x.foto_ruta?`<button data-foto="${esc(x.foto_ruta)}">Ver foto del ticket</button>`:''}<button class="mn-r" data-cancelar="${x.id}">Cancelar pedido</button></div>`:''}</span><span class="ocv">${abierto?'▴':'▾'}</span></div></div>`;
+     <div class="ac">${puedeCompletar?`<button class="btn ok peq" data-completar="${x.id}" data-nom="${esc(d?d.nombre:'admin')}">${sinEntrega?'Dar por entregado':'Completar'}</button>`:''}<span class="mn"><button class="mn-b" data-menu="${x.id}" aria-label="Más opciones">⋯</button>${menuAbierto===x.id?`<div class="mn-l">${puedeAsumir?`<button class="mn-p" data-asumir="${x.id}" data-nom="${esc(d.nombre)}">Lo recojo yo</button>`:''}${puedeReasignar?`<button data-reasignar="${x.id}" data-rep="${d?1:0}" data-est="${x.estado}" data-nom="${esc(d?d.nombre:'')}">Reasignar a otro repartidor</button>`:''}${x.foto_ruta?`<button data-foto="${esc(x.foto_ruta)}">Ver foto del ticket</button>`:''}<button class="mn-r" data-cancelar="${x.id}">Cancelar pedido</button></div>`:''}</span><span class="ocv">${abierto?'▴':'▾'}</span></div></div>`;
     if(!abierto)return fila;
     return fila+`<div class="ocd"><div class="nota" style="margin:0">
       ${x.n_intentos?`<b>Reasignado ${x.n_intentos} ${x.n_intentos===1?'vez':'veces'}</b>${intentos?' · '+intentos:''}<br>`:''}
       ${prog?`Programado: listo a las ${hh(x.listo_en)} · se asigna repartidor a las ${hh(x.asignar_desde)}`:`Pedido hace ${total} min`} · ${tiempos}<br>
       <span style="color:var(--naranja);font-weight:800">${x.importe_cent!=null?eur(x.importe_cent):'—'}</span> tarifa de reparto${r.tarifa_cent!=null?'':' sin fijar'}${x.cantidad>1?` · ${x.cantidad} pedidos`:''}${x.incidencia?' · <span class="chapa r">incidencia</span>':''}${x.creado_por_admin?' · creado por admin':''}<br>
       Restaurante: ${tel(r.telefono)||'—'}${d?` · Repartidor: ${esc(d.moto||'')} ${d.moto?'· ':''}${tel(d.telefono)}${d.lat!=null?` · <a href="https://www.openstreetmap.org/?mlat=${d.lat}&mlon=${d.lng}#map=17/${d.lat}/${d.lng}" target="_blank" rel="noopener" style="color:var(--naranja,#FF7A1A)">Ver en el mapa</a>`:''}`:''}${lleg?`<br>${lleg}`:''}</div>
-      <div class="acciones" style="justify-content:flex-end;align-content:flex-start">${puedeReasignar?`<button class="btn sec peq" data-reasignar="${x.id}" data-rep="${d?1:0}">Reasignar</button>`:''}${x.foto_ruta?`<button class="btn sec peq" data-foto="${esc(x.foto_ruta)}">Ver foto</button>`:''}<button class="btn mal peq" data-cancelar="${x.id}">Cancelar</button></div></div>`};
-  $('#main').innerHTML=`<h1><span class="vivo"></span>Pedidos en curso</h1><p class="sub">En tiempo real. Los pedidos con retraso se marcan en rojo. Pulsa un pedido para ver el detalle.</p>`+
+      <div class="acciones" style="justify-content:flex-end;align-content:flex-start">${puedeReasignar?`<button class="btn sec peq" data-reasignar="${x.id}" data-rep="${d?1:0}" data-est="${x.estado}" data-nom="${esc(d?d.nombre:'')}">Reasignar</button>`:''}${x.foto_ruta?`<button class="btn sec peq" data-foto="${esc(x.foto_ruta)}">Ver foto</button>`:''}<button class="btn mal peq" data-cancelar="${x.id}">Cancelar</button></div></div>`};
+  $('#main').innerHTML=`<h1><span class="vivo"></span>Pedidos en curso</h1><p class="sub">En tiempo real. Los pedidos con retraso se marcan en rojo. Pulsa un pedido para ver el detalle.</p>`+(info.some(i=>i.sinEntrega)?`<div style="background:#2a1313;border:1px solid #fca5a5;border-radius:14px;padding:12px 16px;margin:14px 0;font-weight:800;color:#fca5a5">⚠ ${info.filter(i=>i.sinEntrega).length} ${info.filter(i=>i.sinEntrega).length===1?'pedido lleva':'pedidos llevan'} más de 20 min recogido sin entregar. Llama al repartidor y, si ya lo entregó, pulsa «Dar por entregado».</div>`:'')+
   (info.length?`<div class="acciones" style="margin:14px 0">${FIL.map(([k,t])=>`<button class="chip ${k===fCurso?'on':''}" data-fcurso="${k}">${t} · ${cnt[k]}</button>`).join('')}</div>`+(vis.length?`<div class="ocl"><div class="ocr-h"><span>Pedido</span><span>Restaurante</span><span>Ruta</span><span>Repartidor</span><span>Progreso</span><span></span></div>${vis.map(tarj).join('')}</div>`:'<p class="sub">Ningún pedido cumple este filtro.</p>'):'<p class="sub">No hay pedidos en curso ahora mismo.</p>');
   document.querySelectorAll('[data-oc]').forEach(f=>f.onclick=e=>{if(e.target.closest('button,a'))return;const id=+f.dataset.oc;selCurso=selCurso===id?null:id;pintarCurso()});
   document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=e=>{e.stopPropagation();const id=+b.dataset.menu;menuAbierto=menuAbierto===id?null:id;pintarCurso()});
@@ -490,7 +491,7 @@ function pintarCurso(){
   });
   document.querySelectorAll('[data-completar]').forEach(b=>b.onclick=()=>completarPedido(+b.dataset.completar,b.dataset.nom));
   document.querySelectorAll('[data-reasignar]').forEach(b=>b.onclick=async()=>{
-    const msg=b.dataset.rep==='1'?`¿Reasignar el pedido #${b.dataset.reasignar}? Se le quitará a su repartidor (le aparecerá un aviso) y se ofrecerá a otro. Puedes repetirlo las veces que haga falta.`:`¿Reasignar el pedido #${b.dataset.reasignar}? Volverá a buscar repartidor ahora mismo.`;
+    const msg=b.dataset.rep==='1'?`¿Reasignar el pedido #${b.dataset.reasignar}? Se le quitará a su repartidor (le aparecerá un aviso) y se ofrecerá a otro. Puedes repetirlo las veces que haga falta.`+(b.dataset.est==='aceptado'?`\n\n⚠ Antes de reasignar: ${b.dataset.nom} podría haber recogido ya el pedido en el local sin pulsar "Recogido". Si es así, el nuevo repartidor llegará y no habrá nada. Llámale primero para confirmarlo.`:''):`¿Reasignar el pedido #${b.dataset.reasignar}? Volverá a buscar repartidor ahora mismo.`;
     if(!confirm(msg))return;
     b.disabled=true;
     try{const e=await rpc('admin_reasignar_pedido',{p_id:+b.dataset.reasignar});aviso(e==='solicitado'?'Pedido liberado: no hay otro repartidor libre, seguirá buscando':'Pedido reasignado a otro repartidor');await vCurso()}catch(er){aviso(er.message,1);b.disabled=false}
