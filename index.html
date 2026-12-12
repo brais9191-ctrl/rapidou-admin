@@ -87,6 +87,13 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .per{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.per .card{padding:12px}.per .v{font-size:22px;font-weight:800}.per .t{color:var(--gris);font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}.per .s{color:var(--claro);font-size:13px}
 #fi{width:min(720px,96vw);max-height:92vh;overflow:auto}
 .tarin{width:92px;padding:6px 8px}
+.re{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start;max-width:1200px}.re-l{padding:14px}.re-l input{max-width:none;width:100%;box-sizing:border-box}
+.re-lista{display:flex;flex-direction:column;gap:4px;max-height:62vh;overflow:auto}.re-i{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid transparent;cursor:pointer}.re-i:hover{background:#1b1c21}.re-i.on{background:#1E1F24;border-color:var(--naranja)}.re-i.off .re-n{opacity:.55}.re-n{font-weight:800;font-size:14px}.re-p{width:9px;height:9px;border-radius:5px;background:#FBBF24;flex:none}
+.rav{width:38px;height:38px;border-radius:19px;background:#2A1A0D;color:var(--naranja);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:none}.rav.g{width:56px;height:56px;border-radius:28px;font-size:18px}
+.re-h{display:flex;gap:16px;align-items:center}.re-k{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.re-k>div{background:#141417;border:1px solid var(--borde);border-radius:14px;padding:12px 14px}.re-v{font-size:22px;font-weight:800;margin-top:2px}
+.re-m{height:220px;border-radius:14px;overflow:hidden}#dMapa.leaflet-container{height:220px!important}.re-m.sin{background:#141417;border:1px dashed #5A4A1A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#FBBF24;text-align:center;padding:14px}
+.re-g{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+@media(max-width:900px){.re{grid-template-columns:1fr}.re-lista{max-height:260px}.re-k{grid-template-columns:1fr}.re-g{grid-template-columns:1fr}}
 @media(max-width:768px){
 #vApp{display:block;padding-bottom:64px}
 #side{position:fixed;left:-270px;top:0;bottom:0;width:250px;z-index:1600;transition:left .2s;height:auto}
@@ -534,30 +541,56 @@ function enlazarAcciones(tipo){
 }
 
 /* ---------- Restaurantes ---------- */
+let selLoc=null,fLoc='todos',loMapa=null;
+const iniciales=n=>{const p=String(n||'?').split(/\s+/).filter(w=>w.length>2);return((p[0]||n||'?')[0]+(p[1]?p[1][0]:'')).toUpperCase()};
+const pendiente=v=>!v||/pendiente/i.test(v);
 async function vRestaurantes(){
   locs=await rpc('admin_restaurantes');
-  $('#main').innerHTML=`<h1>Restaurantes</h1><div class="barra"><input id="buscar" placeholder="Buscar por nombre, dirección, teléfono o correo…" value="${esc(filtroLoc)}"><span class="sub">Tarifa por reparto: escribe el importe y pulsa Enter para guardar.</span><button class="btn peq" id="nuevo" style="margin-left:auto">+ Nueva cuenta</button></div><div id="lista"></div>`;
+  $('#main').innerHTML=`<h1>Restaurantes</h1><p class="sub">Elige un local de la lista para ver y gestionar todo desde la misma pantalla.</p>
+  <div class="re"><div class="card re-l"><input id="buscar" placeholder="Buscar por nombre, dirección, teléfono o correo…" value="${esc(filtroLoc)}"><div class="chips" id="reF" style="margin:10px 0"></div><div id="lista" class="re-lista"></div><button class="btn peq" id="nuevo" style="margin-top:12px">+ Nueva cuenta</button></div><div class="card re-d" id="reDet"></div></div>`;
   $('#nuevo').onclick=()=>nuevaCuenta('restaurante');
   $('#buscar').oninput=e=>{filtroLoc=e.target.value;pintarLoc()};
+  $('#reF').onclick=e=>{const b=e.target.closest('[data-f]');if(b){fLoc=b.dataset.f;pintarLoc()}};
   pintarLoc();
 }
 function pintarLoc(){
   const q=filtroLoc.toLowerCase();
-  const l=locs.filter(x=>!q||[x.local,nombre(x),x.direccion,x.telefono,x.telefono_local,x.email].join(' ').toLowerCase().includes(q));
-  $('#lista').innerHTML=l.length?`<div class="card" style="padding:0;overflow:auto"><table><tr><th>Local</th><th>Dirección</th><th>Tarifa €</th><th class="ocmov">Este mes</th><th>Estado</th><th></th></tr>${l.map(x=>`<tr class="${x.activo?'':'off'}">
-   <td><b class="lnk" data-ficha="${x.id}">${esc(x.local||nombre(x))}</b><div class="sub">${esc(nombre(x))} · ${esc(x.telefono||x.telefono_local||'')}<br>${esc(x.email)}</div></td>
-   <td>${esc(x.direccion||'Sin dirección')}<div class="sub">${x.lat!=null?'Ubicación fijada':'Sin ubicación en el mapa'}</div></td>
-   <td><input class="tarin" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}"></td>
-   <td class="ocmov">${x.pedidos_mes} pedidos<div class="sub">${eur(x.importe_mes)}</div></td>
-   <td>${x.activo?'':'<span class="chapa r">Deshabilitado</span> '}${x.activo?'<span class="chapa v">Habilitado</span>':''}</td>
-   <td><div class="acciones"><button class="btn sec peq" data-ficha="${x.id}">Ficha</button><button class="btn sec peq" data-ed="${x.id}">Editar</button>${botonActivo(x)}</div></td></tr>`).join('')}</table></div>`:'<p class="sub">No hay restaurantes con ese filtro.</p>';
+  const base=locs.filter(x=>!q||[x.local,nombre(x),x.direccion,x.telefono,x.telefono_local,x.email].join(' ').toLowerCase().includes(q));
+  const sinU=base.filter(x=>x.lat==null).length,des=base.filter(x=>!x.activo).length;
+  $('#reF').innerHTML=[['todos','Todos',base.length],['sinubi','Sin ubicación',sinU],['off','Deshabilitados',des]].map(([k,t,n])=>`<button type="button" class="chip ${fLoc===k?'on':''}" data-f="${k}">${t} <span style="opacity:.7">${n}</span></button>`).join('');
+  const l=base.filter(x=>fLoc==='sinubi'?x.lat==null:fLoc==='off'?!x.activo:true);
+  if(!l.find(x=>x.id===selLoc))selLoc=l.length?l[0].id:null;
+  $('#lista').innerHTML=l.length?l.map(x=>`<div class="re-i ${x.id===selLoc?'on':''} ${x.activo?'':'off'}" data-sel="${x.id}"><span class="rav">${esc(iniciales(x.local||nombre(x)))}</span><div style="flex:1;min-width:0"><div class="re-n">${esc(x.local||nombre(x))}</div><div class="sub">${x.pedidos_mes} pedidos · ${x.tarifa_cent!=null?eur(x.tarifa_cent):'sin tarifa'}</div></div>${x.activo?'':'<span class="chapa r">Off</span>'}${x.lat==null?'<span class="re-p" title="Sin ubicación en el mapa"></span>':''}</div>`).join(''):'<p class="sub">No hay restaurantes con ese filtro.</p>';
+  $('#lista').querySelectorAll('[data-sel]').forEach(d=>d.onclick=()=>{selLoc=d.dataset.sel;pintarLoc();if(window.innerWidth<900)$('#reDet').scrollIntoView({behavior:'smooth',block:'start'})});
+  pintarDet();
+}
+async function pintarDet(){
+  const c=$('#reDet');
+  if(loMapa){try{loMapa.remove()}catch(e){}loMapa=null}
+  const x=locs.find(y=>y.id===selLoc);
+  if(!x){c.innerHTML='<p class="sub">No hay ningún restaurante que mostrar.</p>';return}
+  const n=x.local||nombre(x),dato=(t,v)=>`<div><div class="sub">${t}</div><div style="font-weight:700;margin-top:2px">${pendiente(v)?'<span class="sub">Pendiente de rellenar</span>':esc(v)}</div></div>`;
+  c.innerHTML=`<div class="re-h"><span class="rav g">${esc(iniciales(n))}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(n)}</h2><div class="sub">${esc(x.direccion||'Sin dirección')}</div></div>${x.activo?'<span class="chapa v">Habilitado</span>':'<span class="chapa r">Deshabilitado</span>'}</div>
+  <div class="re-k"><div><div class="sub">Este mes</div><div class="re-v">${x.pedidos_mes} pedidos</div><div class="sub">${eur(x.importe_mes)}</div></div><div><div class="sub">Tarifa por reparto (€)</div><input class="tarin" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}" style="margin-top:6px;font-size:20px;font-weight:800;color:var(--naranja);width:130px"><div class="sub" style="margin-top:4px">Escribe el importe y pulsa Enter</div></div><div><div class="sub">Contacto</div><div class="re-v" style="font-size:16px">${esc(nombre(x))}</div><div class="sub">${esc(x.telefono||x.telefono_local||'')}</div></div></div>
+  ${x.lat!=null?'<div id="dMapa" class="re-m"></div>':`<div class="re-m sin"><b>Sin ubicación fijada</b><span class="sub">Sin ella no se puede calcular la distancia al cliente. Pulsa Editar datos para colocarla.</span></div>`}
+  <div class="re-g">${dato('Correo',x.email)}${dato('Teléfono',x.telefono)}${dato('Teléfono del local',x.telefono_local)}${dato('CIF',x.cif)}</div>
+  <div class="acciones" style="margin-top:18px"><button class="btn peq" data-ficha="${x.id}">Ficha completa</button><button class="btn sec peq" data-ed="${x.id}">Editar datos</button>${x.activo?`<button class="btn mal peq" data-act="${x.id}" data-v="0">Deshabilitar</button>`:`<button class="btn ok peq" data-act="${x.id}" data-v="1">Habilitar</button>`}<button class="btn sec peq" data-del="${x.id}" style="margin-left:auto">Eliminar</button></div>`;
   enlazarAcciones('restaurante');
-  $('#lista').querySelectorAll('[data-tar]').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')i.blur()}));
-  $('#lista').querySelectorAll('[data-tar]').forEach(i=>i.addEventListener('change',async()=>{
-    const x=locs.find(y=>y.id===i.dataset.tar),v=i.value.trim()===''?null:Number(i.value.replace(',','.'));
+  const ti=c.querySelector('[data-tar]');
+  ti.addEventListener('keydown',e=>{if(e.key==='Enter')ti.blur()});
+  ti.addEventListener('change',async()=>{
+    const v=ti.value.trim()===''?null:Number(ti.value.replace(',','.'));
     if(v!=null&&!(v>=0)){aviso('Escribe un importe válido.',1);return}
-    try{await rpc('admin_guardar_restaurante',{p_id:x.id,p_tarifa_cent:v==null?null:Math.round(v*100),p_direccion:x.direccion,p_lat:x.lat,p_lng:x.lng});x.tarifa_cent=v==null?null:Math.round(v*100);aviso(`Tarifa de ${x.local||nombre(x)}: ${v==null?'sin fijar':eur(x.tarifa_cent)}`)}catch(e){aviso(e.message,1)}
-  }));
+    try{await rpc('admin_guardar_restaurante',{p_id:x.id,p_tarifa_cent:v==null?null:Math.round(v*100),p_direccion:x.direccion,p_lat:x.lat,p_lng:x.lng});x.tarifa_cent=v==null?null:Math.round(v*100);aviso(`Tarifa de ${n}: ${v==null?'sin fijar':eur(x.tarifa_cent)}`);pintarLoc()}catch(e){aviso(e.message,1)}
+  });
+  if(x.lat!=null){
+    await cargarMapa();
+    if(typeof L==='undefined'||!$('#dMapa')||selLoc!==x.id)return;
+    loMapa=L.map('dMapa',{zoomControl:true,scrollWheelZoom:false}).setView([x.lat,x.lng],16);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(loMapa);
+    L.circleMarker([x.lat,x.lng],{radius:9,color:'#111',weight:3,fillColor:'#FF7A1A',fillOpacity:1}).addTo(loMapa);
+    setTimeout(()=>{if(loMapa)loMapa.invalidateSize()},60);
+  }
 }
 
 /* ---------- Ficha detallada ---------- */
