@@ -57,6 +57,19 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .vivo{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:6px;animation:p 1.6s infinite}@keyframes p{50%{opacity:.3}}
 
 .lnk{cursor:pointer;border-bottom:1px dashed #666}.lnk:hover{color:var(--naranja);border-color:var(--naranja)}
+.oc{background:var(--tarjeta);border:1px solid var(--borde);border-radius:18px;padding:18px;margin-bottom:14px;max-width:1100px;display:flex;flex-direction:column;gap:16px}.oc.al{border-color:var(--rojo)}
+.oc-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.oc-t{font-size:22px;font-weight:800}
+.tl{display:flex;align-items:flex-start}.tl .p{display:flex;flex-direction:column;align-items:center;gap:3px;width:72px;flex:none;font-size:12px;font-weight:700;color:#6e6f77}
+.tl .p i{width:20px;height:20px;border-radius:50%;background:#3a3b42;display:flex;align-items:center;justify-content:center;font-style:normal}
+.tl .p.d{color:#fff}.tl .p.d i{background:var(--ok);color:#04210f}.tl .p.c{color:#fff}.tl .p.c i{background:var(--naranja);box-shadow:0 0 0 4px rgba(255,122,26,.25)}
+.tl .p small{color:var(--gris);font-weight:600;font-size:12px}.tl .l{flex:1;height:3px;margin-top:8px;border-radius:2px;background:#2a2b31}.tl .l.d{background:var(--ok)}
+.oc-g{display:grid;grid-template-columns:1fr 1.5fr 1.2fr;gap:20px;border-top:1px solid var(--borde);padding-top:14px}.oc-g .e{font-size:12px;color:var(--gris);font-weight:700;margin-bottom:4px}
+.ruta{display:flex;gap:10px;align-items:flex-start}.ruta .rd{display:flex;flex-direction:column;align-items:center;padding-top:5px}.ruta .rd b{width:10px;height:10px;border-radius:50%;background:var(--naranja)}.ruta .rd b+span{width:2px;height:28px;background:#3a3b42}.ruta .rd span+b{background:#fff}
+.ruta .rt{display:flex;flex-direction:column;gap:12px;font-weight:700}.ruta .rt small{color:var(--gris);font-size:12px;font-weight:700}
+.rep{display:flex;gap:10px;align-items:center}.av{width:36px;height:36px;border-radius:50%;background:#2a1a0d;color:var(--naranja);font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.gps{font-size:13px;font-weight:600;margin-top:10px;display:flex;flex-direction:column;gap:4px}.gps i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.nota{font-size:13px;color:var(--gris);font-weight:600;background:#1b1c21;border-radius:10px;padding:8px 12px}
+@media(max-width:900px){.oc-g{grid-template-columns:1fr}.tl .p{width:58px}}
 .chip{background:none;border:1px solid #3a3a3a;color:var(--claro);border-radius:999px;padding:5px 13px;cursor:pointer;font-size:13px;font-weight:600}.chip.on{background:var(--naranja);border-color:var(--naranja);color:#000}
 .kv{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:14px}.kv dt{color:var(--gris)}.kv dd{margin:0;word-break:break-word}
 .per{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.per .card{padding:12px}.per .v{font-size:22px;font-weight:800}.per .t{color:var(--gris);font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}.per .s{color:var(--claro);font-size:13px}
@@ -226,41 +239,51 @@ function escucharPedidos(){
   canal=sb.channel('curso-admin').on('postgres_changes',{event:'*',schema:'public',table:'pedidos'},()=>{
     clearTimeout(rtT);rtT=setTimeout(()=>{if(actual==='curso'&&!$('#dlg').open&&!$('#fi').open)vCurso().catch(()=>{})},500)}).subscribe();
 }
+let lCurso=[],fCurso='todos';
 async function vCurso(){
-  const l=await rpc('admin_pedidos_en_curso');badge('curso',l.length);escucharPedidos();
-  const fila=(t,v)=>v?`<dt>${t}</dt><dd>${v}</dd>`:'';
+  lCurso=await rpc('admin_pedidos_en_curso');badge('curso',lCurso.length);escucharPedidos();pintarCurso();
+}
+function pintarCurso(){
   const hoy=new Date();
-  $('#main').innerHTML=`<h1><span class="vivo"></span>Pedidos en curso</h1><p class="sub">Todos los pedidos que aún no se han entregado. Se actualiza en tiempo real. Los que van con retraso salen con el borde rojo. Aquí puedes reasignar, cancelar o completar a mano un pedido.</p>`+
-  (l.length?l.map(x=>{
-    const[t,k]=EST[x.estado]||[x.estado,''],r=x.restaurante||{},d=x.repartidor,total=minDesde(x.solicitado_en);
-    const puedeReasignar=['solicitado','asignado','aceptado'].includes(x.estado);
-    const puedeCompletar=!!d&&['asignado','aceptado','recogido'].includes(x.estado);
+  const PASOS=['Pedido','Ofrecido','Aceptado','Recogido','Entregado'],POS={solicitado:0,asignado:1,aceptado:2,recogido:3};
+  const info=lCurso.map(x=>{
+    const r=x.restaurante||{},d=x.repartidor;
     const prog=x.asignar_desde&&new Date(x.asignar_desde)>hoy;
     const faltan=x.listo_en?Math.round((new Date(x.listo_en)-hoy)/60000):null;
     const retrasoListo=x.estado!=='recogido'&&faltan!=null&&faltan<-5;
     const sinRep=!d&&x.asignar_desde&&!prog&&minDesde(x.asignar_desde)>=5;
-    const alerta=retrasoListo||sinRep;
-    const gpsFresco=d&&d.ubicacion_en&&(hoy-new Date(d.ubicacion_en))<10*60000;
+    const gpsFresco=!!(d&&d.ubicacion_en&&(hoy-new Date(d.ubicacion_en))<10*60000);
+    return {x,r,d,prog,faltan,retrasoListo,sinRep,alerta:retrasoListo||sinRep,gpsFresco,sinGps:!!d&&!gpsFresco,reas:(x.n_intentos||0)>0};
+  });
+  const cnt={todos:info.length,retraso:info.filter(i=>i.alerta).length,gps:info.filter(i=>i.sinGps).length,reas:info.filter(i=>i.reas).length};
+  const FIL=[['todos','Todos'],['retraso','Con retraso'],['gps','Sin GPS'],['reas','Reasignados']];
+  if(!cnt[fCurso]&&fCurso!=='todos')fCurso='todos';
+  const vis=info.filter(i=>fCurso==='todos'||(fCurso==='retraso'&&i.alerta)||(fCurso==='gps'&&i.sinGps)||(fCurso==='reas'&&i.reas));
+  const tarj=({x,r,d,prog,faltan,sinRep,alerta,gpsFresco})=>{
+    const[t,k]=EST[x.estado]||[x.estado,''],total=minDesde(x.solicitado_en);
+    const puedeReasignar=['solicitado','asignado','aceptado'].includes(x.estado);
+    const puedeCompletar=!!d&&['asignado','aceptado','recogido'].includes(x.estado);
     const mDist=gpsFresco?metros(d.lat,d.lng,r.lat,r.lng):null;
-    const pos=d&&d.lat!=null?`<a href="https://www.openstreetmap.org/?mlat=${d.lat}&mlon=${d.lng}#map=17/${d.lat}/${d.lng}" target="_blank" rel="noopener" style="color:var(--naranja,#FF7A1A)">ver en el mapa</a> (${hace(d.ubicacion_en)})`:'sin posición';
-    const intentos=(x.intentos||[]).map(i=>`${esc(i.repartidor)}: ${esc(i.motivo)} (${hora(i.en)})`).join('<br>');
-    const listoTxt=x.listo_en?`<b>${hh(x.listo_en)}</b> · ${faltan>=0?`faltan ${faltan} min`:`<span style="color:var(--rojo)">${-faltan} min de retraso</span>`}`:'';
-    return `<div class="card" style="margin-bottom:12px;max-width:780px${alerta?';border-color:var(--rojo)':''}">
-     <div style="display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap"><div><b>Pedido #${x.id}</b> <span class="chapa ${k}">${t}</span>${x.cantidad>1?` <span class="chapa">${x.cantidad} pedidos</span>`:''}${x.incidencia?' <span class="chapa r">incidencia</span>':''}${x.creado_por_admin?' <span class="chapa">creado por admin</span>':''}${alerta?` <span class="chapa r">${sinRep?'sin repartidor':'con retraso'}</span>`:''}
+    const cur=POS[x.estado]??0,hs=[x.solicitado_en,x.asignado_en,x.aceptado_en,x.recogido_en,null];
+    const tl=PASOS.map((p,i)=>`<div class="p ${i<cur?'d':i===cur?'c':''}"><i>${i<cur?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>':''}</i>${p}<small>${hs[i]?hh(hs[i]):'—'}</small></div>${i<4?`<div class="l ${i<cur?'d':''}"></div>`:''}`).join('');
+    const intentos=(x.intentos||[]).map(i=>`${esc(i.repartidor)}: ${esc(i.motivo)} (${hora(i.en)})`).join(' · ');
+    const listo=x.listo_en?`<span class="chapa ${faltan>=0?'f':'r'}" style="${faltan>=0?'background:#2a1a0d;color:#ffb070':''}">Listo a las ${hh(x.listo_en)} · ${faltan>=0?`faltan ${faltan} min`:`${-faltan} min de retraso`}</span>`:'';
+    const gps=d?(d.lat!=null?`<span><i style="background:${gpsFresco?'var(--ok)':'#f59e0b'}"></i>GPS ${hace(d.ubicacion_en)}${gpsFresco?'':' · sin GPS reciente'}</span>`:'<span><i style="background:#6e6f77"></i>Sin posición</span>'):'';
+    const lleg=[d&&x.estado!=='recogido'&&mDist!=null?`A ${dist(mDist)} del local`:'',x.llegada_en?`Llegó ${hh(x.llegada_en)} · espera ${minDesde(x.llegada_en)} min`:(d&&x.estado==='aceptado'?'Aún no ha llegado al local':'')].filter(Boolean).join(' · ');
+    return `<div class="oc${alerta?' al':''}">
+     <div class="oc-top"><div><span class="oc-t">Pedido #${x.id}</span> <span class="chapa ${k}">${t}</span>${x.cantidad>1?` <span class="chapa">${x.cantidad} pedidos</span>`:''}${x.incidencia?' <span class="chapa r">incidencia</span>':''}${x.creado_por_admin?' <span class="chapa">creado por admin</span>':''}${alerta?` <span class="chapa r">${sinRep?'sin repartidor':'con retraso'}</span>`:''}
        <div class="sub">${prog?`Programado: listo a las ${hh(x.listo_en)} · se asigna repartidor a las ${hh(x.asignar_desde)}`:`Pedido hace ${total} min`}</div></div>
-       <div class="acciones">${x.foto_ruta?`<button class="btn sec peq" data-foto="${esc(x.foto_ruta)}">Ver foto</button>`:''}${puedeReasignar?`<button class="btn sec peq" data-reasignar="${x.id}" data-rep="${d?1:0}">Reasignar</button>`:''}${puedeCompletar?`<button class="btn ok peq" data-completar="${x.id}" data-nom="${esc(d.nombre)}">Completar pedido</button>`:''}<button class="btn mal peq" data-cancelar="${x.id}">Cancelar</button></div></div>
-     <dl class="kv" style="margin-top:10px">
-      ${fila('Restaurante',`<b>${esc(r.local||'—')}</b> · ${tel(r.telefono)}`)}
-      ${fila('Recoger en',esc(r.direccion||'—'))}
-      ${fila('Entregar en',esc(x.direccion_entrega||(x.con_ticket?'Está en la foto del ticket':'Sin dirección')))}
-      ${fila('Listo a las',listoTxt)}
-      ${fila('Importe / tarifa',`${x.importe_cent!=null?eur(x.importe_cent):'—'} (tarifa de reparto${r.tarifa_cent!=null?'':' sin fijar'})`)}
-      ${fila('Repartidor',d?`<b>${esc(d.nombre)}</b> · ${tel(d.telefono)}<div class="sub">${esc(d.moto||'')} · ${pos}</div>`:'<span class="sub">Todavía sin repartidor</span>')}
-      ${d&&x.estado!=='recogido'?fila('Distancia al local',dist(mDist)+(mDist==null?' <span class="sub">(sin GPS reciente)</span>':'')):''}
-      ${fila('Llegó al local',x.llegada_en?`${hh(x.llegada_en)} · espera ${minDesde(x.llegada_en)} min`:'')}
-      ${fila('Tiempos',`Pedido ${hh(x.solicitado_en)}${x.asignado_en?` · ofrecido ${hh(x.asignado_en)}`:''}${x.aceptado_en?` · aceptado ${hh(x.aceptado_en)} (hace ${minDesde(x.aceptado_en)} min)`:''}${x.recogido_en?` · recogido ${hh(x.recogido_en)}`:''}`)}
-      ${x.n_intentos?fila('Reasignaciones',`${x.n_intentos}<div class="sub">${intentos}</div>`):''}
-     </dl></div>`}).join(''):'<p class="sub">No hay pedidos en curso ahora mismo.</p>');
+       <div class="acciones">${puedeCompletar?`<button class="btn ok peq" data-completar="${x.id}" data-nom="${esc(d.nombre)}">Completar pedido</button>`:''}${puedeReasignar?`<button class="btn sec peq" data-reasignar="${x.id}" data-rep="${d?1:0}">Reasignar</button>`:''}${x.foto_ruta?`<button class="btn sec peq" data-foto="${esc(x.foto_ruta)}">Ver foto</button>`:''}<button class="btn mal peq" data-cancelar="${x.id}">Cancelar</button></div></div>
+     <div class="tl">${tl}</div>
+     <div class="oc-g">
+      <div><div class="e">Restaurante</div><b style="font-size:18px">${esc(r.local||'—')}</b><div class="sub">${tel(r.telefono)}</div><div style="margin-top:8px">${listo}</div><div style="margin-top:8px;font-weight:800;color:var(--naranja)">${x.importe_cent!=null?eur(x.importe_cent):'—'} <span class="sub">tarifa de reparto${r.tarifa_cent!=null?'':' sin fijar'}</span></div></div>
+      <div><div class="e">Ruta</div><div class="ruta"><div class="rd"><b></b><span></span><b></b></div><div class="rt"><div><small>Recoger · </small>${esc(r.direccion||'—')}</div><div><small>Entregar · </small>${esc(x.direccion_entrega||(x.con_ticket?'Está en la foto del ticket':'Sin dirección'))}</div></div></div></div>
+      <div><div class="e">Repartidor</div>${d?`<div class="rep"><span class="av">${esc((d.nombre||'?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(d.nombre)}</b><div class="sub">${esc(d.moto||'')} ${d.moto?'· ':''}${tel(d.telefono)}${d.lat!=null?` · <a href="https://www.openstreetmap.org/?mlat=${d.lat}&mlon=${d.lng}#map=17/${d.lat}/${d.lng}" target="_blank" rel="noopener" style="color:var(--naranja,#FF7A1A)">ver en el mapa</a>`:''}</div></div></div><div class="gps">${gps}${lleg?`<span>${lleg}</span>`:''}</div>`:'<span class="sub">Todavía sin repartidor</span>'}</div>
+     </div>
+     ${x.n_intentos?`<div class="nota">Reasignado ${x.n_intentos} ${x.n_intentos===1?'vez':'veces'}${intentos?' · '+intentos:''}</div>`:''}</div>`};
+  $('#main').innerHTML=`<h1><span class="vivo"></span>Pedidos en curso</h1><p class="sub">Todos los pedidos que aún no se han entregado, en tiempo real. Los que van con retraso salen con el borde rojo.</p>`+
+  (info.length?`<div class="acciones" style="margin:14px 0">${FIL.map(([k,t])=>`<button class="chip ${k===fCurso?'on':''}" data-fcurso="${k}">${t} · ${cnt[k]}</button>`).join('')}</div>`+(vis.length?vis.map(tarj).join(''):'<p class="sub">Ningún pedido cumple este filtro.</p>'):'<p class="sub">No hay pedidos en curso ahora mismo.</p>');
+  document.querySelectorAll('[data-fcurso]').forEach(b=>b.onclick=()=>{fCurso=b.dataset.fcurso;pintarCurso()});
   document.querySelectorAll('[data-foto]').forEach(b=>b.onclick=async()=>{
     const{data,error}=await sb.storage.from('tickets').createSignedUrl(b.dataset.foto,300);
     if(error||!data){aviso('No se pudo abrir la foto (puede haber caducado: se borran a las 24 h)',1);return}
