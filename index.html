@@ -139,8 +139,7 @@ const hora=iso=>iso?new Date(iso).toLocaleString('es-ES',{day:'2-digit',month:'2
 function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e?' e':'');d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3500)}
 async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new Error(error.message);return data}
 
-const SUSC=false; // suscripciones desactivadas de momento (cambiar a true para volver a mostrarlas)
-const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas'],...(SUSC?[['precios','Precios']]:[])]],['Comunicación',[['avisos','Avisos'],['reportes','Reportes']]],['Sistema',[['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas']]],['Comunicación',[['avisos','Avisos'],['reportes','Reportes']]],['Sistema',[['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 const ALTAS=[['solicitudes','Solicitudes'],['documentos','Documentos'],['eliminadas','Eliminadas']];
 let sub='solicitudes';const cnt={};
@@ -178,7 +177,7 @@ function ir(id){
   if(!PESTANAS.some(p=>p[0]===id))id='resumen';
   actual=id;location.hash=id==='altas'?sub:id;pintarNav();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
-  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,pedidos:vPedidos,reportes:vReportes,app:vVersion,precios:vPrecios}[id];
+  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,pedidos:vPedidos,reportes:vReportes,app:vVersion,}[id];
   const run=async()=>{try{if(id==='repartidores'||id==='zonas')await cargarMapa();await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
   const cada={altas:sub==='solicitudes'?15000:0,resumen:15000,curso:10000,repartidores:5000,pedidos:15000,reportes:30000}[id];
@@ -410,7 +409,7 @@ function pintarLoc(){
    <td>${esc(x.direccion||'Sin dirección')}<div class="sub">${x.lat!=null?'Ubicación fijada':'Sin ubicación en el mapa'}</div></td>
    <td><input class="tarin" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}"></td>
    <td class="ocmov">${x.pedidos_mes} pedidos<div class="sub">${eur(x.importe_mes)}</div></td>
-   <td>${x.activo?'':'<span class="chapa r">Deshabilitado</span> '}${SUSC?`<span class="chapa ${x.suscripcion==='activa'?'v':''}">${esc(x.suscripcion||'sin plan')}</span>`:(x.activo?'<span class="chapa v">Habilitado</span>':'')}</td>
+   <td>${x.activo?'':'<span class="chapa r">Deshabilitado</span> '}${x.activo?'<span class="chapa v">Habilitado</span>':''}</td>
    <td><div class="acciones"><button class="btn sec peq" data-ficha="${x.id}">Ficha</button><button class="btn sec peq" data-ed="${x.id}">Editar</button>${botonActivo(x)}</div></td></tr>`).join('')}</table></div>`:'<p class="sub">No hay restaurantes con ese filtro.</p>';
   enlazarAcciones('restaurante');
   $('#lista').querySelectorAll('[data-tar]').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')i.blur()}));
@@ -425,17 +424,15 @@ function pintarLoc(){
 async function ficha(tipo,x){
   const d=$('#fi');d.innerHTML='<p class="sub">Cargando…</p>';d.showModal();
   let det;try{det=await rpc('admin_detalle',{p_id:x.id})}catch(e){d.innerHTML=`<p class="err">${esc(e.message)}</p><button class="btn sec" onclick="document.getElementById('fi').close()">Cerrar</button>`;return}
-  const rep=tipo==='repartidor',P=det.periodos||{},s=det.suscripcion;
+  const rep=tipo==='repartidor',P=det.periodos||{};
   const per=(t,k)=>{const v=P[k]||{};return `<div class="card"><div class="t">${t}</div><div class="v">${v.entregados||0} <span style="font-size:13px;color:var(--gris);font-weight:600">entregados</span></div><div class="s">${eur(v.importe)} · ${v.pedidos||0} pedidos${v.cancelados?` · ${v.cancelados} cancelados`:''}</div></div>`};
   const filas=(det.pedidos||[]).map(p=>{const[t,k]=EST[p.estado]||[p.estado,''];return `<tr><td>#${p.id}${p.de>1?` <span class="sub">(${p.numero}/${p.de})</span>`:''}</td><td>${hora(p.solicitado_en)}</td><td>${esc(p.otro||'—')}</td><td>${p.importe_cent!=null?eur(p.importe_cent):'—'}</td><td><span class="chapa ${k}">${t}</span></td></tr>`}).join('');
-  const fin=s?(s.estado==='prueba'?`Prueba hasta ${hora(s.prueba_fin)}`:s.periodo_fin?`Pagada hasta ${hora(s.periodo_fin)}`:''):'';
   d.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><div><h2 style="margin:0">${esc(rep?nombre(x):(x.local||nombre(x)))}</h2><div class="sub">${rep?'Repartidor':'Restaurante'} · alta ${hora(det.creado_en)}</div></div>
     <div>${x.activo?'<span class="chapa v">Habilitado</span>':'<span class="chapa r">Deshabilitado</span>'}${rep&&x.en_linea?' <span class="chapa v">En línea</span>':''}</div></div>
    <div class="per">${per('Hoy','hoy')}${per('Semana','semana')}${per('Mes','mes')}</div>
    <dl class="kv">
     ${rep?`<dt>Nombre</dt><dd>${esc(nombre(x))}</dd><dt>Teléfono</dt><dd>${esc(x.telefono||'—')}</dd><dt>Correo</dt><dd>${esc(x.email)}</dd><dt>DNI / NIE</dt><dd>${esc(x.dni||'—')}</dd><dt>Moto</dt><dd>${esc([x.moto,x.matricula].filter(Boolean).join(' · ')||'—')}</dd><dt>Última posición</dt><dd>${hace(x.ubicacion_en)}</dd>`
       :`<dt>Titular</dt><dd>${esc(nombre(x))}</dd><dt>Teléfono</dt><dd>${esc(x.telefono||'—')} / local: ${esc(x.telefono_local||'—')}</dd><dt>Correo</dt><dd>${esc(x.email)}</dd><dt>CIF / NIF</dt><dd>${esc(x.cif||'—')}</dd><dt>Dirección</dt><dd>${esc(x.direccion||'—')}</dd><dt>Ubicación</dt><dd>${x.lat!=null?`${x.lat}, ${x.lng}`:'Sin fijar'}</dd><dt>Tarifa de reparto</dt><dd><b>${x.tarifa_cent!=null?eur(x.tarifa_cent):'Sin fijar'}</b></dd>`}
-    ${SUSC?`<dt>Suscripción</dt><dd>${s?`${esc(s.plan||'')} · <span class="chapa ${s.estado==='activa'?'v':''}">${esc(s.estado)}</span> ${esc(fin)}`:'Sin suscripción'}</dd>`:''}
    </dl>
    <h2>Últimos pedidos</h2>${filas?`<div style="overflow:auto"><table><tr><th>#</th><th>Hora</th><th>${rep?'Restaurante':'Repartidor'}</th><th>Importe</th><th>Estado</th></tr>${filas}</table></div>`:'<p class="sub">Sin pedidos todavía.</p>'}
    <div class="acciones" style="justify-content:flex-end;margin-top:18px"><button class="btn sec" id="fiC">Cerrar</button><button class="btn sec" id="fiE">Editar datos</button><button class="btn sec" id="fiD">Eliminar</button>${x.activo?'<button class="btn mal" id="fiA">Deshabilitar</button>':'<button class="btn ok" id="fiA">Habilitar</button>'}</div>`;
@@ -691,7 +688,6 @@ async function vReportes(){
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const[i,e]=b.dataset.r.split('|');b.disabled=true;try{await rpc('admin_estado_reporte',{p_id:+i,p_estado:e});vReportes()}catch(er){aviso(er.message,1);b.disabled=false}});
 }
 
-/* ---------- Precios ---------- */
 async function pendientesBadge(){try{const l=await rpc('admin_pendientes');badge('solicitudes',l.length);return l}catch(e){return []}}
 async function enviarCorreoCuenta(id){
   try{const{data,error}=await sb.functions.invoke('correo-cuenta',{body:{id}});if(error)throw error;return data||{}}
@@ -732,16 +728,6 @@ async function vVersion(){
   try{const i=await rpc('admin_app_info');
    $('#avH').innerHTML=`<h2>Qué versión tiene cada cuenta</h2><div class="sub" style="margin-bottom:8px">Se cuenta cada cuenta que abrió la app en los últimos 60 días (a partir de la versión 1.18). ${i.sin_dato?`${i.sin_dato} cuenta(s) aún sin dato.`:''}</div>`+tabla(['Versión','Plataforma','Cuentas'],i.instalaciones.map(x=>[esc(x.version),esc(x.plataforma),x.cuentas]),'Todavía nadie ha abierto la versión 1.18.')+`<h2>Historial de versiones</h2>`+tabla(['Fecha','Versión','Novedades',''],i.historial.map(x=>[hora(x.publicada_en),`<b>${esc(x.version)}</b>`,esc(x.notas||'—'),x.obligatoria?'<span class="chapa r">Obligatoria</span>':'']),'Sin historial.')}catch(e){}
   $('#avG').onclick=async()=>{try{await rpc('admin_publicar_version',{p_version:$('#avV').value,p_url:$('#avU').value,p_obligatoria:$('#avO').checked,p_notas:$('#avN').value});aviso('Versión publicada')}catch(e){aviso(e.message,1)}};
-}
-async function vPrecios(){
-  const p=await rpc('admin_planes');
-  $('#main').innerHTML=`<h1>Precios</h1><p class="sub">Suscripción mensual de cada tipo de cuenta. La tarifa por reparto de cada local se cambia en Restaurantes → Editar.</p>`+p.map(x=>`<div class="card" style="margin-bottom:12px;max-width:520px"><b>${esc(x.nombre)}</b><div class="sub">${x.dias_prueba} día(s) de prueba gratis</div>
-   <div style="display:flex;gap:10px;margin-top:12px;align-items:end"><label style="flex:1">Precio al mes (€)<input data-p="${esc(x.id)}" value="${(x.precio_cent/100).toFixed(2).replace('.',',')}"></label><button class="btn" data-g="${esc(x.id)}">Guardar</button></div></div>`).join('');
-  document.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{
-    const v=Number(document.querySelector(`[data-p="${b.dataset.g}"]`).value.replace(',','.'));
-    if(!(v>=0)){aviso('Escribe un precio válido.',1);return}
-    try{await rpc('admin_precio_plan',{p_id:b.dataset.g,p_precio_cent:Math.round(v*100)});aviso('Precio guardado')}catch(e){aviso(e.message,1)}
-  });
 }
 
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')mostrarLogin()});
