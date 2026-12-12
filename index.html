@@ -37,6 +37,7 @@ h1{font-size:26px;margin:0 0 16px}h2{font-size:17px;margin:26px 0 10px}
 .cifra .v{font-size:30px;font-weight:800}.cifra .t{color:var(--gris);font-size:13px}.cifra.dest{border-color:var(--naranja)}.cifra.dest .v{color:var(--naranja)}
 .btn{background:var(--naranja);color:#000;border:0;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer}
 .btn.sec{background:none;color:#fff;border:1px solid #444}.btn.mal{background:none;color:var(--rojo);border:1px solid var(--rojo)}.btn.ok{background:none;color:var(--ok);border:1px solid var(--ok)}
+.ing{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;margin-top:6px}.inc{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--borde);background:#141417;margin-bottom:8px}.inb{display:flex;height:8px;border-radius:5px;overflow:hidden;background:#222;margin-top:6px}.inb i{display:block;height:8px}.inl{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--gris);margin:4px 0 12px}@media(max-width:900px){.ing{grid-template-columns:minmax(0,1fr)}}
 .btn.peq{padding:5px 11px;font-size:13px}.btn:disabled{opacity:.5;cursor:wait}
 .chapa{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:#2a2a2a;color:var(--claro);white-space:nowrap}
 .chapa.f{background:var(--naranja);color:#000}.chapa.v{background:rgba(76,217,100,.18);color:var(--ok)}.chapa.r{background:rgba(255,90,77,.18);color:var(--rojo)}
@@ -923,15 +924,27 @@ async function informeExcel(b){
 }
 
 let incDias=30;
+let incTodosR=false,incTodosT=false;
+const tasaInc=x=>{const t=x.liberados+x.entregados;return t?Math.round(100*x.liberados/t):0},colInc=p=>p>=70?'#fca5a5':p>=45?'#fbbf24':'#86efac';
+function donutInc(p,c){const L=2*Math.PI*26;return `<svg width="56" height="56" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#2a2b31" stroke-width="8"/><circle cx="32" cy="32" r="26" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(L*Math.min(p,100)/100).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">${Math.round(p)}%</text></svg>`}
+function barraInc(x){const t=Math.max(1,x.liberados+x.entregados),w=v=>(100*v/t).toFixed(1)+'%',otros=Math.max(0,x.liberados-x.sin_respuesta-x.sin_recoger);
+  return `<div class="inb"><i style="width:${w(x.sin_respuesta)};background:#fca5a5"></i><i style="width:${w(x.sin_recoger)};background:#fbbf24"></i><i style="width:${w(otros)};background:#f59e0b88"></i><i style="width:${w(x.entregados)};background:#86efac"></i></div>`}
 async function vIncidencias(){
   const re=await rpc('admin_reasignaciones',{p_dias:incDias}).catch(()=>[]),r=await rpc('admin_incidencias',{p_dias:incDias}),s=r.resumen,pc=s.pedidos?Math.round(s.cancelados*100/s.pedidos):0;
+  const reps=[...r.repartidores].sort((a,b)=>b.liberados-a.liberados),rests=[...r.restaurantes].sort((a,b)=>b.cancelados-a.cancelados);
+  const vR=incTodosR?reps:reps.slice(0,6),vT=incTodosT?rests:rests.slice(0,5);
+  const cardR=x=>{const t=tasaInc(x);return `<div class="inc"><span class="av" style="width:38px;height:38px;font-size:16px">${esc((x.nombre||'?').trim().charAt(0).toUpperCase())}</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.nombre)}</b><b style="color:${colInc(t)}">${t} %</b></div>${barraInc(x)}<div class="sub" style="margin-top:5px">${x.liberados} soltados · ${x.entregados} entregados${x.sin_respuesta?` · ${x.sin_respuesta} sin respuesta`:''}${x.sin_recoger?` · ${x.sin_recoger} sin recoger`:''}</div></div></div>`};
+  const cardT=x=>{const p=x.pedidos?100*x.cancelados/x.pedidos:0;return `<div class="inc">${donutInc(p,colInc(p))}<div style="flex:1;min-width:0"><b>${esc(x.local)}</b><div class="sub">${x.cancelados} cancelados de ${x.pedidos} pedidos</div></div></div>`};
   $('#main').innerHTML=`<h1>Incidencias</h1><div class="barra">${[7,30,90].map(d=>`<button class="chip ${d===incDias?'on':''}" data-d="${d}">Últimos ${d} días</button>`).join('')}</div>
   ${rejilla(tarj('Pedidos',s.pedidos,'en el periodo')+tarj('Cancelados',s.cancelados,pc+'% de los pedidos')+tarj('Sin repartidor',s.sin_repartidor,'cancelados por falta de repartidor')+tarj('Pedidos soltados',s.liberados,'repartidor no respondió o no recogió'))}
-  <h2>Repartidores que sueltan pedidos</h2>${tabla(['Repartidor','Soltados','Sin respuesta','Sin recoger','Entregados'],r.repartidores.map(x=>[esc(x.nombre),`<b>${x.liberados}</b>`,x.sin_respuesta,x.sin_recoger,x.entregados]),'Ninguno. Todo en orden.')}
-  <h2>Restaurantes con cancelaciones</h2>${tabla(['Restaurante','Cancelados','Pedidos'],r.restaurantes.map(x=>[esc(x.local),`<b>${x.cancelados}</b>`,x.pedidos]),'Ninguno.')}
+  <div class="ing"><div class="card"><h2 style="margin-top:0">Repartidores que sueltan pedidos</h2><div class="sub" style="margin-bottom:6px">Tasa = soltados sobre soltados + entregados</div>
+   <div class="inl"><span><b style="color:#fca5a5">■</b> sin respuesta</span><span><b style="color:#fbbf24">■</b> sin recoger</span><span><b style="color:#f59e0b99">■</b> otros motivos</span><span><b style="color:#86efac">■</b> entregados</span></div>
+   ${vR.length?vR.map(cardR).join(''):'<p class="sub">Ninguno. Todo en orden.</p>'}${reps.length>6?`<button class="btn sec peq" id="incMasR" style="width:100%;margin-top:6px">${incTodosR?'Ver menos':`Ver los ${reps.length} repartidores`}</button>`:''}</div>
+  <div class="card"><h2 style="margin-top:0">Restaurantes con cancelaciones</h2>${vT.length?vT.map(cardT).join(''):'<p class="sub">Ninguno.</p>'}${rests.length>5?`<button class="btn sec peq" id="incMasT" style="width:100%;margin-top:6px">${incTodosT?'Ver menos':`Ver los ${rests.length} restaurantes`}</button>`:''}</div></div>
   <h2>Reasignaciones recientes</h2><div class="sub" style="margin-bottom:8px">Cada vez que un pedido se quita a un repartidor: por qué y cuándo.</div>${tabla(['#','Hora','Repartidor','Restaurante','Motivo','Ahora'],re.map(x=>[x.id,hora(x.en),esc(x.repartidor),esc(x.local),esc(x.motivo||'—'),esc(x.estado)]),'Ninguna.')}
   <h2>Últimos cancelados</h2>${tabla(['#','Hora','Restaurante','Dirección','Motivo'],r.recientes.map(x=>[x.id,hora(x.solicitado_en),esc(x.local),esc(x.direccion_entrega||'—'),x.sin_repartidor?'Sin repartidor':'Cancelado']),'Ninguno.')}`;
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{incDias=+b.dataset.d;vIncidencias()});
+  const mr=$('#incMasR');if(mr)mr.onclick=()=>{incTodosR=!incTodosR;vIncidencias()};const mt=$('#incMasT');if(mt)mt.onclick=()=>{incTodosT=!incTodosT;vIncidencias()};
 }
 
 let zonDias=30;
