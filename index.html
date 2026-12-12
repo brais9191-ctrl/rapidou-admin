@@ -98,13 +98,17 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .pd-r{font-size:13px;line-height:1.6}.pd-r i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px}.pd-r small{color:var(--gris)}
 .pd-ban{margin-top:12px;background:#3A1515;border:1px solid #7D2F2F;border-radius:14px;padding:12px 14px;font-weight:700;color:#FCA5A5}
 @media(max-width:900px){.pd-k,.pd-k4{grid-template-columns:1fr 1fr}.pd{grid-template-columns:1fr}.pd-g2{grid-template-columns:1fr}.pd-ls{max-height:340px}}
-.ocl{background:var(--tarjeta);border:1px solid var(--borde);border-radius:20px;overflow:hidden;max-width:1280px}
+.ocl{background:var(--tarjeta);border:1px solid var(--borde);border-radius:20px;max-width:1280px}
 .ocr-h,.ocr{display:grid;grid-template-columns:120px minmax(130px,1.1fr) minmax(190px,1.5fr) minmax(180px,1.3fr) 150px 120px;gap:24px;align-items:center;padding:22px 22px}.ocr-h{font-size:12px;color:var(--gris);font-weight:700}
 .ocr{border-top:1px solid var(--borde);cursor:pointer}.ocr:hover,.ocr.on{background:#1b1c21}.ocr.al{box-shadow:inset 3px 0 0 var(--rojo)}.ocr .tt{font-size:16px;font-weight:800;margin-bottom:8px}
 .ocr .ru{font-size:13px;font-weight:700;line-height:2;min-width:0}.ocr .ru div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ocr .ru i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px;background:var(--naranja)}.ocr .ru div+div i{background:#fff}
 .ocr .sub i{display:inline-block;width:7px;height:7px;border-radius:4px;margin-right:5px}
 .mp{display:flex;align-items:center}.mp i{width:12px;height:12px;border-radius:6px;background:#3a3b42;flex:none}.mp i.d{background:var(--ok)}.mp i.c{background:var(--naranja);box-shadow:0 0 0 4px rgba(255,122,26,.25)}.mp s{flex:1;height:3px;border-radius:2px;background:#2a2b31}.mp s.d{background:var(--ok)}
 .ocr .ac{display:flex;gap:8px;justify-content:flex-end;align-items:center}.ocv{color:var(--gris);font-size:14px;padding:0 4px}
+.mn{position:relative}.mn-b{width:34px;height:34px;border-radius:17px;border:1px solid var(--borde);background:transparent;color:#fff;font-size:18px;font-weight:800;cursor:pointer}.mn-b:hover{background:#26272d}
+.mn-l{position:absolute;right:0;top:40px;z-index:20;width:250px;background:#1E1F24;border:1px solid #3A3B42;border-radius:14px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+.mn-l button{display:block;width:100%;text-align:left;background:transparent;border:0;color:#fff;font:inherit;font-size:14px;font-weight:700;padding:10px 12px;border-radius:10px;cursor:pointer}.mn-l button:hover{background:#2a2b31}
+.mn-l .mn-p{background:#2A2147;color:#A78BFA}.mn-l .mn-r{color:#FCA5A5}
 .ocd{background:#1b1c21;padding:6px 22px 22px;display:grid;grid-template-columns:1.5fr 1fr;gap:28px}
 @media(max-width:900px){.ocr-h{display:none}.ocr{grid-template-columns:1fr 1fr;gap:10px}.ocd{grid-template-columns:1fr}}
 .rt{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}.rt #mapa{margin:0;height:calc(100vh - 150px);min-height:460px;max-height:780px}
@@ -372,7 +376,7 @@ function escucharPedidos(){
   canal=sb.channel('curso-admin').on('postgres_changes',{event:'*',schema:'public',table:'pedidos'},()=>{
     clearTimeout(rtT);rtT=setTimeout(()=>{if(actual==='curso'&&!$('#dlg').open&&!$('#fi').open)vCurso().catch(()=>{})},500)}).subscribe();
 }
-let lCurso=[],fCurso='todos',selCurso=null;
+let lCurso=[],fCurso='todos',selCurso=null,menuAbierto=null;
 async function vCurso(){
   lCurso=await rpc('admin_pedidos_en_curso');badge('curso',lCurso.length);escucharPedidos();pintarCurso();
 }
@@ -384,7 +388,7 @@ function pintarCurso(){
     const prog=x.asignar_desde&&new Date(x.asignar_desde)>hoy;
     const faltan=x.listo_en?Math.round((new Date(x.listo_en)-hoy)/60000):null;
     const retrasoListo=x.estado!=='recogido'&&faltan!=null&&faltan<-5;
-    const sinRep=!d&&x.asignar_desde&&!prog&&minDesde(x.asignar_desde)>=5;
+    const sinRep=!d&&x.estado!=='recogido'&&x.asignar_desde&&!prog&&minDesde(x.asignar_desde)>=5;
     const gpsFresco=!!(d&&d.ubicacion_en&&(hoy-new Date(d.ubicacion_en))<10*60000);
     return {x,r,d,prog,faltan,retrasoListo,sinRep,alerta:retrasoListo||sinRep,gpsFresco,sinGps:!!d&&!gpsFresco,reas:(x.n_intentos||0)>0};
   });
@@ -395,7 +399,9 @@ function pintarCurso(){
   const tarj=({x,r,d,prog,faltan,sinRep,alerta,gpsFresco})=>{
     const[t,k]=EST[x.estado]||[x.estado,''],total=minDesde(x.solicitado_en);
     const puedeReasignar=['solicitado','asignado','aceptado'].includes(x.estado);
-    const puedeCompletar=!!d&&['asignado','aceptado','recogido'].includes(x.estado);
+    const asumido=!d&&x.estado==='recogido';
+    const puedeAsumir=!!d&&x.estado==='recogido';
+    const puedeCompletar=(!!d||asumido)&&['asignado','aceptado','recogido'].includes(x.estado);
     const mDist=gpsFresco?metros(d.lat,d.lng,r.lat,r.lng):null;
     const cur=POS[x.estado]??0,hs=[x.solicitado_en,x.asignado_en,x.aceptado_en,x.recogido_en,null];
     const mp=PASOS.map((p,i)=>`<i class="${i<cur?'d':i===cur?'c':''}"></i>${i<4?`<s class="${i<cur?'d':''}"></s>`:''}`).join('');
@@ -406,12 +412,12 @@ function pintarCurso(){
     const abierto=selCurso===x.id;
     const tiempos=[['Pedido',x.solicitado_en],['Ofrecido',x.asignado_en],['Aceptado',x.aceptado_en],['Recogido',x.recogido_en]].filter(a=>a[1]).map(a=>`${a[0]} ${hh(a[1])}`).join(' · ');
     const fila=`<div class="ocr${alerta?' al':''}${abierto?' on':''}" data-oc="${x.id}">
-     <div><div class="tt">#${x.id}</div><span class="chapa ${k}">${t}</span>${alerta?` <span class="chapa r">${sinRep?'sin repartidor':'con retraso'}</span>`:''}</div>
+     <div><div class="tt">#${x.id}</div><span class="chapa ${k}">${t}</span>${asumido?' <span class="chapa" style="background:#2A2147;color:#A78BFA">A tu cargo</span>':''}${alerta?` <span class="chapa r">${sinRep?'sin repartidor':'con retraso'}</span>`:''}</div>
      <div><b>${esc(r.local||'—')}</b><div style="margin-top:4px">${listo}</div></div>
      <div class="ru"><div title="${esc(r.direccion||'')}"><i></i>${esc(r.direccion||'—')}</div><div title="${esc(x.direccion_entrega||'')}"><i></i>${esc(x.direccion_entrega||(x.con_ticket?'Está en la foto del ticket':'Sin dirección'))}</div></div>
-     <div>${d?`<div class="rep"><span class="av">${esc((d.nombre||'?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(d.nombre)}</b><div class="sub">${gpsTxt}${lleg&&!gpsTxt.includes('del local')?' · '+lleg:''}</div></div></div>`:'<span class="sub">Todavía sin repartidor</span>'}</div>
+     <div>${d?`<div class="rep"><span class="av">${esc((d.nombre||'?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(d.nombre)}</b><div class="sub">${gpsTxt}${lleg&&!gpsTxt.includes('del local')?' · '+lleg:''}</div></div></div>`:asumido?'<span class="sub"><b style="color:#A78BFA">Tú (admin)</b> · lo entregas tú</span>':'<span class="sub">Todavía sin repartidor</span>'}</div>
      <div><div class="mp">${mp}</div><div class="sub" style="font-size:11px;margin-top:4px">${t}${hs[cur]?' · '+hh(hs[cur]):''}</div></div>
-     <div class="ac">${puedeCompletar?`<button class="btn ok peq" data-completar="${x.id}" data-nom="${esc(d.nombre)}">Completar</button>`:''}<span class="ocv">${abierto?'▴':'▾'}</span></div></div>`;
+     <div class="ac">${puedeCompletar?`<button class="btn ok peq" data-completar="${x.id}" data-nom="${esc(d?d.nombre:'admin')}">Completar</button>`:''}<span class="mn"><button class="mn-b" data-menu="${x.id}" aria-label="Más opciones">⋯</button>${menuAbierto===x.id?`<div class="mn-l">${puedeAsumir?`<button class="mn-p" data-asumir="${x.id}" data-nom="${esc(d.nombre)}">Lo recojo yo</button>`:''}${puedeReasignar?`<button data-reasignar="${x.id}" data-rep="${d?1:0}">Reasignar a otro repartidor</button>`:''}${x.foto_ruta?`<button data-foto="${esc(x.foto_ruta)}">Ver foto del ticket</button>`:''}<button class="mn-r" data-cancelar="${x.id}">Cancelar pedido</button></div>`:''}</span><span class="ocv">${abierto?'▴':'▾'}</span></div></div>`;
     if(!abierto)return fila;
     return fila+`<div class="ocd"><div class="nota" style="margin:0">
       ${x.n_intentos?`<b>Reasignado ${x.n_intentos} ${x.n_intentos===1?'vez':'veces'}</b>${intentos?' · '+intentos:''}<br>`:''}
@@ -422,6 +428,14 @@ function pintarCurso(){
   $('#main').innerHTML=`<h1><span class="vivo"></span>Pedidos en curso</h1><p class="sub">En tiempo real. Los pedidos con retraso se marcan en rojo. Pulsa un pedido para ver el detalle.</p>`+
   (info.length?`<div class="acciones" style="margin:14px 0">${FIL.map(([k,t])=>`<button class="chip ${k===fCurso?'on':''}" data-fcurso="${k}">${t} · ${cnt[k]}</button>`).join('')}</div>`+(vis.length?`<div class="ocl"><div class="ocr-h"><span>Pedido</span><span>Restaurante</span><span>Ruta</span><span>Repartidor</span><span>Progreso</span><span></span></div>${vis.map(tarj).join('')}</div>`:'<p class="sub">Ningún pedido cumple este filtro.</p>'):'<p class="sub">No hay pedidos en curso ahora mismo.</p>');
   document.querySelectorAll('[data-oc]').forEach(f=>f.onclick=e=>{if(e.target.closest('button,a'))return;const id=+f.dataset.oc;selCurso=selCurso===id?null:id;pintarCurso()});
+  document.querySelectorAll('[data-menu]').forEach(b=>b.onclick=e=>{e.stopPropagation();const id=+b.dataset.menu;menuAbierto=menuAbierto===id?null:id;pintarCurso()});
+  if(menuAbierto!=null&&!window.__cierraMenu){window.__cierraMenu=1;document.addEventListener('click',e=>{if(menuAbierto!=null&&!e.target.closest('.mn')){menuAbierto=null;if(actual==='curso')pintarCurso()}})}
+  document.querySelectorAll('[data-asumir]').forEach(b=>b.onclick=async()=>{
+    const id=+b.dataset.asumir;
+    if(!confirm(`¿Te quedas con el pedido #${id}?\n\n${b.dataset.nom} ya lo recogió. Se le quitará y no se ofrecerá a nadie más: lo entregas tú. Seguirá como "Recogido" y aparecerá "A tu cargo". Al entregarlo, pulsa Completar.`))return;
+    b.disabled=true;
+    try{await rpc('admin_asumir_pedido',{p_id:id});menuAbierto=null;aviso(`Pedido #${id} a tu cargo`);await vCurso()}catch(er){aviso(er.message,1);b.disabled=false}
+  });
   document.querySelectorAll('[data-fcurso]').forEach(b=>b.onclick=()=>{fCurso=b.dataset.fcurso;pintarCurso()});
   document.querySelectorAll('[data-foto]').forEach(b=>b.onclick=async()=>{
     const{data,error}=await sb.storage.from('tickets').createSignedUrl(b.dataset.foto,300);
