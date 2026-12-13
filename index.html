@@ -171,6 +171,23 @@ dialog{padding:16px}
 .ocmov{display:none}
 .aviso{width:calc(100% - 24px);text-align:center;bottom:12px}
 }
+
+.ch{display:grid;grid-template-columns:320px 1fr;gap:14px;height:calc(100vh - 190px);min-height:420px}
+@media(max-width:900px){.ch{grid-template-columns:1fr;height:auto}}
+.chL{overflow:auto;display:flex;flex-direction:column;gap:8px}
+.chH{background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;padding:10px 12px;cursor:pointer}
+.chH.on{border-color:var(--naranja)}.chH.urg{border-color:var(--rojo);background:#2a1513}
+.chH b{display:flex;justify-content:space-between;gap:8px}.chH small{color:var(--gris);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chH .pt{background:var(--rojo);color:#fff;border-radius:10px;padding:0 7px;font-size:12px}
+.chP{background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;display:flex;flex-direction:column;min-height:420px;overflow:hidden}
+.chT{padding:12px 14px;border-bottom:1px solid var(--borde);display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.chM{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.chB{max-width:75%;padding:8px 12px;border-radius:14px;background:#222;white-space:pre-wrap;word-break:break-word}
+.chB.s{align-self:flex-end;background:var(--naranja);color:#000}.chB i{display:block;font-size:11px;opacity:.65;font-style:normal;margin-top:2px}
+.chB img{max-width:220px;border-radius:8px;display:block;margin-bottom:4px;cursor:pointer}
+.chF{padding:10px;border-top:1px solid var(--borde);display:flex;gap:8px;flex-wrap:wrap}.chF textarea{flex:1;min-width:180px;background:#111;color:#fff;border:1px solid #333;border-radius:10px;padding:8px;font:inherit;resize:none}
+.tag{display:inline-block;background:#2a2a2a;border-radius:8px;padding:1px 8px;font-size:12px;margin:0 6px}.vacio{color:var(--gris);text-align:center}
+.chQ{display:flex;gap:6px;flex-wrap:wrap;padding:0 10px 8px}
 </style>
 </head>
 <body>
@@ -221,7 +238,7 @@ const hora=iso=>iso?new Date(iso).toLocaleString('es-ES',{day:'2-digit',month:'2
 function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e?' e':'');d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3500)}
 async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new Error(error.message);return data}
 
-const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas']]],['Comunicación',[['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas']]],['Comunicación',[['chat','Chat'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 const ALTAS=[['solicitudes','Solicitudes'],['documentos','Documentos'],['eliminadas','Eliminadas']];
 let sub='solicitudes';const cnt={};
@@ -259,10 +276,10 @@ function ir(id){
   if(!PESTANAS.some(p=>p[0]===id))id='resumen';
   actual=id;location.hash=id==='altas'?sub:id;pintarNav();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
-  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
+  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,chat:vChat,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
   const run=async()=>{try{if(id==='repartidores'||id==='zonas')await cargarMapa();await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
-  const cada={altas:sub==='solicitudes'?15000:0,resumen:15000,curso:10000,repartidores:5000,pedidos:15000,reportes:30000}[id];
+  const cada={altas:sub==='solicitudes'?15000:0,resumen:15000,curso:10000,repartidores:5000,pedidos:15000,reportes:30000,chat:5000}[id];
   if(cada)timer=setInterval(()=>{if(!document.hidden&&!$('#dlg').open)run()},cada);
 }
 
@@ -1282,7 +1299,7 @@ async function vReportes(){
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const[i,e]=b.dataset.r.split('|');b.disabled=true;try{await rpc('admin_estado_reporte',{p_id:+i,p_estado:e});vReportes()}catch(er){aviso(er.message,1);b.disabled=false}});
 }
 
-async function pendientesBadge(){try{const r=await rpc('admin_resumen');badge('repartidores',r.repartidores_en_linea)}catch(e){}try{const l=await rpc('admin_pendientes');badge('solicitudes',l.length);return l}catch(e){return []}}
+async function pendientesBadge(){try{const r=await rpc('admin_resumen');badge('repartidores',r.repartidores_en_linea)}catch(e){}try{const h=await rpc('admin_chat_hilos');badge('chat',h.reduce((a,x)=>a+(x.no_leidos||0),0))}catch(e){}try{const l=await rpc('admin_pendientes');badge('solicitudes',l.length);return l}catch(e){return []}}
 async function enviarCorreoCuenta(id){
   try{const{data,error}=await sb.functions.invoke('correo-cuenta',{body:{id}});if(error)throw error;return data||{}}
   catch(e){return{enviado:false,error:'el servicio de correo no responde'}}
@@ -1337,6 +1354,48 @@ function cargarMapa(){
     const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=ok;s.onerror=()=>{mapaLib=null;ok()};document.head.append(s);
   });
   return mapaLib;
+}
+
+
+/* ---------- Chat con repartidores ---------- */
+let chSel=null,chHilos=[],chUlt='';
+const CH_MOT={local:'No encuentra el local',cliente:'Cliente no responde',pedido:'Problema con el pedido',moto:'Moto averiada / pinchazo',otra:'Otra cosa',accidente:'ACCIDENTE O EMERGENCIA'};
+const CH_RAP=['Recibido, lo miro ahora mismo.','¿Puedes enviarme una foto?','Llama al cliente desde la app; si no contesta, espera 5 minutos y dime.','Estamos buscando una solución, no te muevas.'];
+async function vChat(){
+  chHilos=await rpc('admin_chat_hilos');
+  badge('chat',chHilos.reduce((a,x)=>a+(x.no_leidos||0),0));
+  if(!$('#chL')){
+    $('#main').innerHTML=`<h1>Chat con repartidores</h1><p class="sub">Avisos en tiempo real. Los urgentes (accidente) salen primero.</p><div class="ch"><div class="chL" id="chL"></div><div class="chP" id="chP"><div class="vacio" style="margin:auto;padding:20px">Elige una conversación</div></div></div>`;
+  }
+  pintarChatLista();
+  if(chSel&&chHilos.some(h=>h.id===chSel))await pintarChatConv(false);
+}
+function pintarChatLista(){
+  const l=$('#chL');if(!l)return;
+  l.innerHTML=chHilos.length?chHilos.map(h=>`<div class="chH ${h.id===chSel?'on':''} ${h.prioridad==='urgente'&&!h.resuelto?'urg':''}" data-ch="${h.id}"><b><span>${esc(h.nombre||'Repartidor')}</span>${h.no_leidos?`<span class="pt">${h.no_leidos}</span>`:''}</b><small>${h.resuelto?'✔ Resuelto · ':''}${h.prioridad==='urgente'&&!h.resuelto?'🚨 ':''}${esc(h.ultimo_texto||'')}</small><small>${h.ultimo_en?horaCh(h.ultimo_en):''}${h.pedido?' · Pedido #'+h.pedido.id:''}</small></div>`).join(''):'<div class="vacio">Sin conversaciones todavía.</div>';
+  l.querySelectorAll('[data-ch]').forEach(d=>d.onclick=async()=>{chSel=+d.dataset.ch;chUlt='';pintarChatLista();await pintarChatConv(true)});
+}
+function horaCh(i){return new Date(i).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
+async function pintarChatConv(forzar){
+  const h=chHilos.find(x=>x.id===chSel);if(!h)return;
+  const{data:ms,error}=await sb.from('chat_mensajes').select('*').eq('hilo_id',h.id).order('creado_en');
+  if(error)throw new Error(error.message);
+  const firma=h.id+':'+ms.length+':'+(ms.length?ms[ms.length-1].id:0)+':'+h.resuelto;
+  if(!forzar&&firma===chUlt&&$('#chIn'))return;
+  const borrador=$('#chIn')?$('#chIn').value:'';
+  const ped=h.pedido?`<div style="color:var(--claro);font-size:13px">Pedido #${h.pedido.id} · ${esc(h.pedido.local||'')} · ${esc(h.pedido.estado)} · ${esc(h.pedido.entrega||'')}</div>`:'';
+  const ubi=h.lat!=null?`<a href="https://www.google.com/maps/search/?api=1&query=${h.lat},${h.lng}" target="_blank" rel="noopener" style="color:var(--naranja);font-size:13px">Ver última ubicación${h.ubicacion_en?' ('+horaCh(h.ubicacion_en)+')':''}</a>`:'';
+  const mot=h.motivo?`<span class="tag" style="${h.prioridad==='urgente'?'color:var(--rojo)':''}">${esc(CH_MOT[h.motivo]||h.motivo)}</span>`:'';
+  $('#chP').innerHTML=`<div class="chT"><div><b>${esc(h.nombre||'Repartidor')}</b> ${mot}${ped}${ubi}</div><button class="btn sec peq" id="chRes">${h.resuelto?'Reabrir':'Marcar resuelto'}</button></div><div class="chM" id="chM">${ms.map(m=>`<div class="chB ${m.de==='soporte'?'s':''}">${m.foto_ruta?`<img data-f="${esc(m.foto_ruta)}" alt="foto">`:''}${esc(m.texto||'')}<i>${horaCh(m.creado_en)}</i></div>`).join('')}</div><div class="chQ">${CH_RAP.map((t,i)=>`<button class="btn sec peq" data-q="${i}">${esc(t.length>34?t.slice(0,32)+'…':t)}</button>`).join('')}</div><div class="chF"><textarea id="chIn" rows="2" placeholder="Escribe la respuesta…"></textarea><button class="btn" id="chEnv">Enviar</button></div>`;
+  $('#chIn').value=borrador;chUlt=firma;
+  const m=$('#chM');m.scrollTop=m.scrollHeight;
+  $('#chP').querySelectorAll('img[data-f]').forEach(async im=>{const{data}=await sb.storage.from('fotos').createSignedUrl(im.dataset.f,3600);if(data){im.src=data.signedUrl;im.onclick=()=>window.open(data.signedUrl,'_blank')}});
+  const enviar=async t=>{t=(t||'').trim();if(!t)return;try{await rpc('admin_chat_responder',{p_hilo:h.id,p_texto:t});$('#chIn').value='';chUlt='';await vChat()}catch(e){aviso(e.message,1)}};
+  $('#chEnv').onclick=()=>enviar($('#chIn').value);
+  $('#chIn').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();enviar($('#chIn').value)}};
+  $('#chP').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('#chIn').value=CH_RAP[+b.dataset.q];$('#chIn').focus()});
+  $('#chRes').onclick=async()=>{try{await rpc('admin_chat_resolver',{p_hilo:h.id,p_resuelto:!h.resuelto});chUlt='';await vChat()}catch(e){aviso(e.message,1)}};
+  if(h.no_leidos){try{await rpc('admin_chat_leido',{p_hilo:h.id});h.no_leidos=0;badge('chat',chHilos.reduce((a,x)=>a+(x.no_leidos||0),0));pintarChatLista()}catch(e){}}
 }
 
 /* ---------- Altas y documentos (Solicitudes, Documentos y Eliminadas juntas) ---------- */
