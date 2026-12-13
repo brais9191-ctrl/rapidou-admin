@@ -74,6 +74,10 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .pinC:after{content:"";position:absolute;left:14px;top:40px;width:24px;height:24px;background:#FF7A1A;transform:rotate(45deg);border-radius:0 0 4px 0;z-index:-1}
 .pinC.viejo .pinC-f{background-color:#8d8d8d;border-color:#8d8d8d}.pinC.viejo:after{background:#8d8d8d}
 .pinC-n{position:absolute;right:-4px;top:-4px;min-width:22px;height:22px;border-radius:11px;background:#fff;color:#000;border:2px solid #0A0A0A;font-size:12px;font-weight:800;display:grid;place-items:center;padding:0 4px;box-sizing:border-box}
+.tk{border:1px solid #3a2a1a;background:#1b140d;border-radius:12px;padding:12px 14px;margin-top:2px}
+.tk-g{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0;font-size:14px}.tk-g span{color:var(--gris,#9a9a9a)}.tk-g b{font-weight:600;word-break:break-word}
+.tk .acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.tkn summary{cursor:pointer;font-size:13px;color:#ffb070;margin-top:4px}.tkn textarea{width:100%;min-height:64px;margin-top:8px}
 .av[data-ft][style*="background-image"],.pinC-f[style*="background-image"],.conFoto{font-size:0!important;color:transparent!important}
 .av[data-ft]{background-size:cover;background-position:center;background-repeat:no-repeat}
 .rep{display:flex;gap:10px;align-items:center}.av{width:36px;height:36px;border-radius:50%;background:#2a1a0d;color:var(--naranja);font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
@@ -600,6 +604,9 @@ async function vCrear(){
    <div class="ancho tres"><label>Portal / bloque<input id="cPo" type="text" placeholder="—"></label><label>Piso<input id="cPi" type="text" placeholder="3º"></label><label>Puerta<input id="cPu" type="text" placeholder="B"></label></div>
    <div class="ancho"><div class="lbl">Listo para recoger</div><div class="chips" id="cLc">${LISTOS.map(([v,t])=>`<button type="button" class="chip ${v===listo?'on':''}" data-l="${v}">${t}</button>`).join('')}</div><label id="cHw" class="oculto" style="margin-top:10px">Hora de listo<input id="cHo" type="datetime-local"></label></div>
    <div class="ancho"><div class="lbl">Foto del ticket (opcional si pones la dirección)</div><div id="cDz" class="dz" tabindex="0" role="button"><span id="cDzT">Arrastra la foto aquí o toca para elegirla</span><input id="cF" type="file" accept="image/*" hidden></div><div id="cPvw" class="oculto" style="margin-top:10px;display:flex;gap:12px;align-items:center"><img id="cP" alt="" style="max-width:120px;max-height:120px;border-radius:10px"><button type="button" class="btn sec peq" id="cQ">Quitar foto</button></div></div>
+   <div class="ancho" id="cTkW"></div>
+   <div class="ancho tres"><label>Cliente<input id="cCn" type="text" maxlength="60" placeholder="Nombre del ticket"></label><label>Teléfono del cliente<input id="cCt" type="text" inputmode="tel" maxlength="30" placeholder="Solo si es directo"></label><label>Código<input id="cCc" type="text" maxlength="30" placeholder="Verificación"></label></div>
+   <details class="ancho tkn" id="cNotaW"><summary>Nota para leer los tickets de este local</summary><div class="sub" style="margin-top:6px">Dile a la IA dónde está cada dato en los tickets de este restaurante. Ej.: «El nombre está en la barra negra. Ignora el número de la derecha.»</div><textarea id="cNota" maxlength="500" placeholder="Elige primero un restaurante"></textarea><div class="acciones" style="margin-top:6px"><button type="button" class="btn sec peq" id="cNotaG">Guardar nota</button><span class="sub" id="cNotaE"></span></div></details>
   </div></div>
   <div class="cr-lado"><div class="card" style="padding:12px"><div id="cMapa" style="height:250px;border-radius:12px;overflow:hidden"></div><div id="cEst2" class="est" style="margin-top:10px"></div></div>
    <div class="card"><div id="cRes"></div><p class="err" id="cE"></p><button class="btn" id="cOk" style="width:100%;margin-top:14px;padding:13px">Enviar a reparto</button><div class="sub" style="margin-top:8px;text-align:center">Se registra a nombre del restaurante elegido.</div></div></div></div>`;
@@ -689,10 +696,10 @@ async function vCrear(){
     c.classList.remove('oculto');
   }
   function elegirR(x){
-    $('#cR').value=x.id;$('#cRq').value=x.local||nombre(x);$('#cRl').classList.add('oculto');rAct=-1;pintarRes();pintarMapa();
+    $('#cR').value=x.id;$('#cRq').value=x.local||nombre(x);$('#cRl').classList.add('oculto');rAct=-1;pintarRes();pintarMapa();cargarNota();
   }
   $('#cRq').onfocus=()=>{$('#cRq').select();pintarRL()};
-  $('#cRq').oninput=()=>{$('#cR').value='';rAct=-1;pintarRL();pintarRes();pintarMapa()};
+  $('#cRq').oninput=()=>{$('#cR').value='';rAct=-1;pintarRL();pintarRes();pintarMapa();cargarNota()};
   $('#cRq').onkeydown=ev=>{
     if(ev.key==='ArrowDown'&&rLista.length){ev.preventDefault();rAct=(rAct+1)%rLista.length;pintarRL()}
     else if(ev.key==='ArrowUp'&&rLista.length){ev.preventDefault();rAct=(rAct-1+rLista.length)%rLista.length;pintarRL()}
@@ -709,11 +716,49 @@ async function vCrear(){
     if(listo==='hora'&&!$('#cHo').value)$('#cHo').value=aLocal(new Date(Date.now()+30*60000));
     pintarRes();
   };
+  /* ---- Lectura del ticket con IA: se muestra como sugerencia y se aplica con un clic ---- */
+  let tk=null,tkEst='',tkAplicado=false,tkTok=0;
+  const blobB64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>ko(new Error('lectura'));r.readAsDataURL(b)});
+  function pintarTk(){
+    const w=$('#cTkW');if(!w)return;
+    if(tkEst==='leyendo'){w.innerHTML='<div class="tk"><span class="sub">Leyendo ticket…</span></div>';return}
+    if(tkEst==='error'){w.innerHTML='<div class="tk"><span class="sub">No se pudo leer el ticket. Escribe los datos a mano.</span></div>';return}
+    if(tkEst==='vacio'){w.innerHTML='<div class="tk"><span class="sub">No se encontró una dirección de entrega legible en la foto. Escribe los datos a mano.</span></div>';return}
+    if(!tk){w.innerHTML='';return}
+    const f=(a,b)=>b?`<span>${a}</span><b>${esc(b)}</b>`:'';
+    w.innerHTML=`<div class="tk"><b>Lectura del ticket</b> <span class="sub">· revísala antes de usarla</span><div class="tk-g">${f('Cliente',tk.nombre)}${f('Dirección',tk.direccion)}${f('Teléfono',tk.telefono)}${f('Código',tk.codigo)}${f('Indicaciones',tk.indicaciones)}</div><div class="acciones"><button type="button" class="btn peq" id="cTkU">${tkAplicado?'Aplicado':'Usar estos datos'}</button><button type="button" class="btn sec peq" id="cTkX">Descartar</button></div></div>`;
+    $('#cTkU').onclick=()=>{
+      $('#cD').value=tk.direccion;$('#cCn').value=tk.nombre||'';$('#cCt').value=tk.telefono||'';$('#cCc').value=tk.codigo||'';
+      tkAplicado=true;$('#cTkU').textContent='Aplicado';$('#cD').oninput();
+    };
+    $('#cTkX').onclick=()=>{tk=null;tkAplicado=false;pintarTk()};
+  }
+  async function leerTk(f){
+    const mi=++tkTok;tk=null;tkAplicado=false;tkEst='leyendo';pintarTk();
+    try{
+      const blob=await comprimirFoto(f),imagen=await blobB64(blob);
+      const{data,error}=await sb.functions.invoke('leer-ticket',{body:{imagen,restaurante:$('#cR').value||null}});
+      if(mi!==tkTok)return;
+      if(error||!data||data.ok!==true){tkEst='error';pintarTk();return}
+      if(!data.direccion){tkEst='vacio';pintarTk();return}
+      tk={nombre:data.nombre||'',direccion:data.direccion||'',telefono:data.telefono||'',codigo:data.codigo||'',indicaciones:data.indicaciones||''};tkEst='';pintarTk();
+    }catch(er){if(mi!==tkTok)return;tkEst='error';pintarTk()}
+  }
+  async function cargarNota(){
+    const id=$('#cR').value,t=$('#cNota');if(!t)return;
+    if(!id){t.value='';t.placeholder='Elige primero un restaurante';return}
+    t.placeholder='Sin nota todavía';
+    try{t.value=await rpc('admin_nota_ticket',{p_restaurante:id})||''}catch(e){}
+  }
+  $('#cNotaG').onclick=async()=>{
+    const id=$('#cR').value,e=$('#cNotaE');if(!id){e.textContent='Elige un restaurante';return}
+    try{await rpc('admin_set_nota_ticket',{p_restaurante:id,p_nota:$('#cNota').value});e.textContent='Guardada';setTimeout(()=>{e.textContent=''},2500)}catch(er){e.textContent=er.message}
+  };
   function ponerFoto(f){
     if(fotoUrl){URL.revokeObjectURL(fotoUrl);fotoUrl=null}
     const p=$('#cP'),w=$('#cPvw');
-    if(!f){$('#cF').value='';w.classList.add('oculto');$('#cDzT').textContent='Arrastra la foto aquí o toca para elegirla';return}
-    fotoUrl=URL.createObjectURL(f);p.src=fotoUrl;w.classList.remove('oculto');$('#cDzT').textContent=f.name;
+    if(!f){$('#cF').value='';w.classList.add('oculto');$('#cDzT').textContent='Arrastra la foto aquí o toca para elegirla';tkTok++;tk=null;tkEst='';tkAplicado=false;pintarTk();return}
+    fotoUrl=URL.createObjectURL(f);p.src=fotoUrl;w.classList.remove('oculto');$('#cDzT').textContent=f.name;leerTk(f);
   }
   const dz=$('#cDz');
   dz.onclick=()=>$('#cF').click();
@@ -731,6 +776,7 @@ async function vCrear(){
     let lf=null;
     if(listo==='hora'){const v=$('#cHo').value;if(!v){e.textContent='Indica la hora de listo';return}lf=new Date(v).toISOString()}
     else lf=new Date(Date.now()+Number(listo)*60000).toISOString();
+    const cn=$('#cCn').value.trim(),ct=$('#cCt').value.trim(),cc=$('#cCc').value.trim();
     const r0=R(),nomR=r0?(r0.local||nombre(r0)):'';
     if(!confirm(`¿Enviar el pedido a reparto en nombre de ${nomR}?${dir?'\n\nEntrega: '+dir:''}`))return;
     b.disabled=true;
@@ -738,7 +784,11 @@ async function vCrear(){
       let ruta=null;
       if(f){const blob=await comprimirFoto(f);ruta=`${rid}/${Date.now()}.jpg`;
         const{error}=await sb.storage.from('tickets').upload(ruta,blob,{contentType:'image/jpeg'});if(error)throw new Error('No se pudo subir la foto: '+error.message)}
-      const id=await rpc('admin_crear_pedido',{p_restaurante:rid,p_foto:ruta,p_direccion:dir||null,p_listo:lf});
+      const id=await rpc('admin_crear_pedido',{p_restaurante:rid,p_foto:ruta,p_direccion:dir||null,p_listo:lf,p_antes:listo==='hora'?15:10,p_cliente_nombre:cn||null,p_cliente_telefono:ct||null,p_cliente_codigo:cc||null});
+      if(tk){ /* si corriges lo que leyó la IA, se guarda como ejemplo para ese local (solo texto) */
+        const fin={nombre:cn,direccion:sel?tk.direccion:$('#cD').value.trim(),telefono:ct,codigo:cc},lei={nombre:tk.nombre,direccion:tk.direccion,telefono:tk.telefono,codigo:tk.codigo};
+        if(JSON.stringify(fin)!==JSON.stringify(lei)){try{await rpc('admin_guardar_correccion_ticket',{p_restaurante:rid,p_leido:lei,p_final:fin})}catch(e){}}
+      }
       aviso(`Pedido #${id} enviado a reparto`);ir('curso');
     }catch(er){e.textContent=er.message;b.disabled=false}
   };
