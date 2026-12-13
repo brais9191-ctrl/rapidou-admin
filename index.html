@@ -69,6 +69,13 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .oc-g{display:grid;grid-template-columns:1fr 1.5fr 1.2fr;gap:20px;border-top:1px solid var(--borde);padding-top:14px}.oc-g .e{font-size:12px;color:var(--gris);font-weight:700;margin-bottom:4px}
 .ruta{display:flex;gap:10px;align-items:flex-start}.ruta .rd{display:flex;flex-direction:column;align-items:center;padding-top:5px}.ruta .rd b{width:10px;height:10px;border-radius:50%;background:var(--naranja)}.ruta .rd b+span{width:2px;height:28px;background:#3a3b42}.ruta .rd span+b{background:#fff}
 .ruta .rt{display:flex;flex-direction:column;gap:12px;font-weight:700}.ruta .rt small{color:var(--gris);font-size:12px;font-weight:700}
+.pinC{position:relative;width:52px;height:66px}
+.pinC-f{position:absolute;left:2px;top:2px;width:48px;height:48px;border-radius:50%;background:#FF7A1A center/cover no-repeat;border:3px solid #FF7A1A;box-shadow:0 2px 6px rgba(0,0,0,.45);display:grid;place-items:center;font-weight:800;font-size:19px;color:#000;box-sizing:border-box}
+.pinC:after{content:"";position:absolute;left:14px;top:40px;width:24px;height:24px;background:#FF7A1A;transform:rotate(45deg);border-radius:0 0 4px 0;z-index:-1}
+.pinC.viejo .pinC-f{background-color:#8d8d8d;border-color:#8d8d8d}.pinC.viejo:after{background:#8d8d8d}
+.pinC-n{position:absolute;right:-4px;top:-4px;min-width:22px;height:22px;border-radius:11px;background:#fff;color:#000;border:2px solid #0A0A0A;font-size:12px;font-weight:800;display:grid;place-items:center;padding:0 4px;box-sizing:border-box}
+.av[data-ft][style*="background-image"],.pinC-f[style*="background-image"],.conFoto{font-size:0!important;color:transparent!important}
+.av[data-ft]{background-size:cover;background-position:center;background-repeat:no-repeat}
 .rep{display:flex;gap:10px;align-items:center}.av{width:36px;height:36px;border-radius:50%;background:#2a1a0d;color:var(--naranja);font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
 .gps{font-size:13px;font-weight:600;margin-top:10px;display:flex;flex-direction:column;gap:4px}.gps i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 .nota{font-size:13px;color:var(--gris);font-weight:600;background:#1b1c21;border-radius:10px;padding:8px 12px}
@@ -233,6 +240,21 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=c=>(Number(c||0)/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
 const nombre=m=>`${m.nombre||''} ${m.apellido||''}`.trim();
+/* Fotos de perfil (bucket privado "fotos"): enlaces firmados en caché; si no hay foto o falla, se queda la inicial */
+const fotoCache={};
+async function urlFoto(ruta){
+  if(!ruta)return null;
+  const c=fotoCache[ruta];if(c&&c.hasta>Date.now())return c.url;
+  try{const{data}=await sb.storage.from('fotos').createSignedUrl(ruta,3600);
+    if(data&&data.signedUrl){fotoCache[ruta]={url:data.signedUrl,hasta:Date.now()+50*60*1000};return data.signedUrl}}catch(e){}
+  return null}
+const fotoEstilo=ruta=>{const c=ruta&&fotoCache[ruta];return c&&c.hasta>Date.now()?`background-image:url('${c.url}');`:''};
+const fotoAttr=ruta=>ruta?` data-ft="${esc(ruta)}" style="${fotoEstilo(ruta)}"`:'';
+function cargarFotos(raiz){
+  (raiz||document).querySelectorAll('[data-ft]').forEach(async el=>{
+    const u=await urlFoto(el.dataset.ft);if(!u)return;
+    const im=new Image();im.onload=()=>{el.style.backgroundImage=`url('${u}')`;el.classList.add('conFoto');el.dataset.ok='1'};im.src=u})}
+const inicial=t=>esc((t||'?').trim().charAt(0).toUpperCase());
 const hace=iso=>{if(!iso)return 'sin señal';const m=Math.floor((Date.now()-new Date(iso))/60000);return m<1?'ahora mismo':m<60?`hace ${m} min`:m<1440?`hace ${Math.floor(m/60)} h`:`hace ${Math.floor(m/1440)} d`};
 const hora=iso=>iso?new Date(iso).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e?' e':'');d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3500)}
@@ -743,9 +765,11 @@ async function vRepartidores(){
   capa.clearLayers();repMk={};const pts=[];
   reps.forEach(r=>{if(!r.en_linea||r.lat==null||r.lng==null)return;
     const viejo=!r.ubicacion_en||(Date.now()-new Date(r.ubicacion_en))>180000;pts.push([r.lat,r.lng]);
-    const mk=L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',html:`<div class="pin" style="background:${viejo?'#8d8d8d':'#FF7A1A'}">${esc((r.nombre||'?')[0].toUpperCase())}</div>`,iconSize:[34,34],iconAnchor:[17,17]})})
+    const np=r.pedidos_en_curso||0;
+    const mk=L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',html:`<div class="pinC ${viejo?'viejo':''}"><span class="pinC-f"${fotoAttr(r.foto_ruta)}>${inicial(r.nombre)}</span>${np?`<b class="pinC-n">${np}</b>`:''}</div>`,iconSize:[52,66],iconAnchor:[26,64],popupAnchor:[0,-60]})})
      .bindPopup(`<b>${esc(nombre(r))}</b><br>${esc(r.moto||'')} ${esc(r.matricula||'')}<br>Posición: ${hace(r.ubicacion_en)}`).addTo(capa);
     mk.on('click',()=>{selRep=r.id;pintarRep()});repMk[r.id]=mk});
+  cargarFotos($('#mapa'));
   if(!centrado&&pts.length){mapa.fitBounds(pts,{padding:[50,50],maxZoom:15});centrado=true}
   pintarRep();
 }
@@ -758,11 +782,12 @@ function pintarRep(){
   const sc=$('#lista').scrollTop;
   $('#repF').innerHTML=`<button class="chip ${soloLinea?'on':''}" data-f="on">En línea · ${en}</button><button class="chip ${soloLinea?'':'on'}" data-f="todos">Todos · ${reps.length}</button>`;
   const est=r=>!r.activo?'<span class="chapa r">Deshabilitado</span>':r.en_linea?'<span class="chapa v">En línea</span>':'<span class="chapa">Desconectado</span>';
-  $('#lista').innerHTML=(l.length?l.map(r=>`<div class="rt-i ${r.id===selRep?'on':''} ${r.activo?'':'off'}" data-sel="${r.id}"><span class="av">${esc((nombre(r)||'?').trim().charAt(0).toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(nombre(r))}</b><div class="sub">${r.entregados_hoy} hoy · ${hace(r.ubicacion_en)}</div></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${est(r)}${r.pedido_en_curso?`<span class="chapa f">${esc(r.pedido_en_curso)}</span>`:''}</div></div>`).join(''):'<p class="sub">No hay repartidores con ese filtro.</p>')+(soloLinea&&desc>0?`<div class="rt-mas" data-f="todos">Ver los ${desc} desconectados</div>`:'');
+  $('#lista').innerHTML=(l.length?l.map(r=>`<div class="rt-i ${r.id===selRep?'on':''} ${r.activo?'':'off'}" data-sel="${r.id}"><span class="av"${fotoAttr(r.foto_ruta)}>${inicial(nombre(r))}</span><div style="flex:1;min-width:0"><b>${esc(nombre(r))}</b><div class="sub">${r.entregados_hoy} hoy · ${hace(r.ubicacion_en)}</div></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${est(r)}${r.pedido_en_curso?`<span class="chapa f">${esc(r.pedido_en_curso)}</span>`:''}</div></div>`).join(''):'<p class="sub">No hay repartidores con ese filtro.</p>')+(soloLinea&&desc>0?`<div class="rt-mas" data-f="todos">Ver los ${desc} desconectados</div>`:'');
   $('#lista').scrollTop=sc;
   const x=reps.find(r=>r.id===selRep);
-  $('#repDet').innerHTML=x?`<div class="rt-d"><div class="rep"><span class="av">${esc((nombre(x)||'?').trim().charAt(0).toUpperCase())}</span><div style="min-width:0"><b>${esc(nombre(x))}</b><div class="sub">${esc([x.moto,x.matricula].filter(Boolean).join(' · ')||'Sin moto registrada')}</div></div><span style="margin-left:auto">${est(x)}</span></div><div class="sub" style="margin:8px 0">${tel(x.telefono)} · ${esc(x.email||'')}${x.pedido_en_curso?`<br>Pedido en curso: ${esc(x.pedido_en_curso)}`:''}<br>${x.entregados_hoy} entregas hoy · posición ${hace(x.ubicacion_en)}</div><div class="acciones">${x.lat!=null?`<button class="btn peq" data-ver="${x.id}">Ver mapa</button>`:''}<button class="btn sec peq" data-ficha="${x.id}">Ficha</button>${botonActivo(x)}</div></div>`:'';
+  $('#repDet').innerHTML=x?`<div class="rt-d"><div class="rep"><span class="av"${fotoAttr(x.foto_ruta)}>${inicial(nombre(x))}</span><div style="min-width:0"><b>${esc(nombre(x))}</b><div class="sub">${esc([x.moto,x.matricula].filter(Boolean).join(' · ')||'Sin moto registrada')}</div></div><span style="margin-left:auto">${est(x)}</span></div><div class="sub" style="margin:8px 0">${tel(x.telefono)} · ${esc(x.email||'')}${x.pedido_en_curso?`<br>Pedido en curso: ${esc(x.pedido_en_curso)}`:''}<br>${x.entregados_hoy} entregas hoy · posición ${hace(x.ubicacion_en)}</div><div class="acciones">${x.lat!=null?`<button class="btn peq" data-ver="${x.id}">Ver mapa</button>`:''}<button class="btn sec peq" data-ficha="${x.id}">Ficha</button>${botonActivo(x)}</div></div>`:'';
   enlazarAcciones('repartidor');
+  cargarFotos($('.rt'));
   document.querySelectorAll('.rt [data-f]').forEach(b=>b.onclick=()=>{soloLinea=b.dataset.f==='on';pintarRep()});
   $('#lista').querySelectorAll('[data-sel]').forEach(d=>d.onclick=()=>{
     selRep=d.dataset.sel;const r=reps.find(y=>y.id===selRep);
@@ -1042,19 +1067,20 @@ function pintarDocumentos(){
   const vis=docLista.filter(x=>x.tipo===docTab&&(!q||[nom(x),x.email,x.telefono,x.doc_numero].join(' ').toLowerCase().includes(q)));
   if(!vis.find(x=>x.id===docSel))docSel=vis.length?vis[0].id:null;
   const est=x=>x.verificado?`<span class="chapa v">Verificado ${diaTxt(x.doc_verificado_en)}</span>`:x.doc_numero?'<span class="chapa">Pendiente</span>':'<span class="chapa r">sin datos</span>';
-  const li=vis.map(x=>`<div class="pd-i ${x.id===docSel?'on':''}" data-dc="${x.id}"><span class="av">${esc((nom(x)||'?').trim().charAt(0).toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(nom(x)||'Sin nombre')}</b><div class="sub">${x.activo?'':'Deshabilitado · '}${x.doc_tipo?esc(DT[x.doc_tipo]||x.doc_tipo):'Sin documento'}</div></div>${est(x)}</div>`).join('');
+  const li=vis.map(x=>`<div class="pd-i ${x.id===docSel?'on':''}" data-dc="${x.id}"><span class="av"${fotoAttr(x.foto_ruta)}>${inicial(nom(x))}</span><div style="flex:1;min-width:0"><b>${esc(nom(x)||'Sin nombre')}</b><div class="sub">${x.activo?'':'Deshabilitado · '}${x.doc_tipo?esc(DT[x.doc_tipo]||x.doc_tipo):'Sin documento'}</div></div>${est(x)}</div>`).join('');
   $('#main').innerHTML=`<h1>Documentos</h1><p class="sub">Datos de identidad de cada cuenta: súbelos tú, pide que los actualicen o deshabilita el acceso.</p>${bloqueFotos()}
    <div class="chips" style="margin:12px 0"><button class="chip ${docTab==='repartidor'?'on':''}" data-dt="repartidor">Repartidores · ${nRep}</button><button class="chip ${docTab==='restaurante'?'on':''}" data-dt="restaurante">Restaurantes · ${nRes}</button></div>
    <div class="pd"><div class="card pd-l"><input id="docBus" placeholder="Buscar por nombre, correo, teléfono o número" value="${esc(docQ)}"><div class="pd-ls">${li||'<p class="sub">No hay cuentas.</p>'}</div></div><div class="card pd-d2" id="docDet"></div></div>`;
-  ligarFotos();
+  ligarFotos();cargarFotos($('.pd-l'));
   $('#docBus').oninput=e=>{docQ=e.target.value;const p=e.target.selectionStart;pintarDocumentos();const i=$('#docBus');i.focus();i.setSelectionRange(p,p)};
   document.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{docTab=b.dataset.dt;docSel=null;pintarDocumentos()});
   document.querySelectorAll('[data-dc]').forEach(d=>d.onclick=()=>{docSel=d.dataset.dc;pintarDocumentos();if(window.innerWidth<900)$('#docDet').scrollIntoView({behavior:'smooth',block:'start'})});
   const x=docLista.find(y=>y.id===docSel),c=$('#docDet');
   if(!x){c.innerHTML='<p class="sub">Elige una cuenta de la lista.</p>';return}
+  setTimeout(()=>cargarFotos(c),0);
   const esRes=x.tipo==='restaurante',tipos=esRes?['registro_empresa']:['dni','nie','pasaporte'];
   const msg=`Hola ${esRes?(x.local||nombre(x)):(x.nombre||'')}, necesitamos que completes tus datos de identidad en la app para seguir ${esRes?'trabajando con RapidOU':'repartiendo'}. Entra en la app y revisa tu perfil. Gracias, RapidOU.`;
-  c.innerHTML=`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="av" style="width:44px;height:44px;font-size:18px">${esc((nom(x)||'?').trim().charAt(0).toUpperCase())}</span><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:800">${esc(nom(x)||'Sin nombre')}</div><div class="sub">${esRes?'Restaurante':'Repartidor'} · alta ${diaTxt(x.creado_en)}${x.email?' · '+esc(x.email):''}${x.telefono?' · '+esc(x.telefono):''}</div></div>${est(x)}</div>
+  c.innerHTML=`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="av" data-ft="${esc(x.foto_ruta||'')}" style="width:44px;height:44px;font-size:18px;${fotoEstilo(x.foto_ruta)}">${inicial(nom(x))}</span><div style="flex:1;min-width:0"><div style="font-size:20px;font-weight:800">${esc(nom(x)||'Sin nombre')}</div><div class="sub">${esRes?'Restaurante':'Repartidor'} · alta ${diaTxt(x.creado_en)}${x.email?' · '+esc(x.email):''}${x.telefono?' · '+esc(x.telefono):''}</div></div>${est(x)}</div>
    <div class="pd-g2" style="margin-top:14px"><label>Tipo de documento<select id="dcTipo">${tipos.map(t=>`<option value="${t}" ${x.doc_tipo===t?'selected':''}>${DT[t]}</option>`).join('')}</select></label><label>Número<input id="dcNum" maxlength="30" value="${esc(x.doc_numero||'')}" placeholder="Ej.: X1234567A"></label></div>
    <div class="pd-c" style="margin-top:12px"><div class="sub" style="margin-bottom:8px">Archivo del documento ${x.doc_ruta?'· <b>subido'+(x.doc_subido_en?' '+diaTxt(x.doc_subido_en):'')+'</b>':'· aún no hay archivo'}</div>
     <div id="dcDrop" style="border:2px dashed #3a3a3a;border-radius:12px;padding:18px;text-align:center;cursor:pointer"><div id="dcDropTxt"><b>Arrastra aquí el documento</b><div class="sub">Foto o PDF, máximo 5 MB</div></div><input type="file" id="dcFile" accept="image/*,application/pdf" style="display:none"><button class="btn sec peq" id="dcElegir" style="margin-top:8px">Elegir archivo</button></div>
