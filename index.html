@@ -146,6 +146,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 @media(max-width:900px){.rt{grid-template-columns:1fr}.rt-l{height:auto;max-height:none}.rt-l #lista{max-height:340px}}
 .fin-k{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}.fin-g{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
 .fh{margin:0 0 8px;font-size:15px}.fhh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.fhh .fh{margin:0}
+.fban{background:linear-gradient(90deg,rgba(255,122,26,.22),rgba(255,122,26,.05));border:1px solid var(--naranja);border-radius:12px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.fban-v{font-size:30px;font-weight:800;color:var(--naranja)}
 .fbar{height:8px;border-radius:4px;background:#26272C;overflow:hidden}.fbar>div{height:100%;border-radius:4px}
 .fr{display:grid;grid-template-columns:1.3fr 1.2fr .4fr .6fr;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--borde);font-size:14px}
 @media(max-width:900px){.fin-k{grid-template-columns:1fr 1fr}.fin-g{grid-template-columns:1fr}.fr{grid-template-columns:1.4fr 1fr .4fr .6fr;gap:8px;font-size:13px}}
@@ -970,37 +971,46 @@ function finBarraDias(f,desde,hasta,claro){
 }
 const finBar=(p,col)=>`<div class="fbar"><div style="width:${Math.max(2,Math.min(100,p))}%;background:${col||'var(--naranja)'}"></div></div>`;
 const finDelta=(a,b,unidad,eurosFmt)=>{if(b==null)return '';const d=a-b;if(!d)return 'igual que el periodo anterior';const v=eurosFmt?eur(Math.abs(d)):Math.abs(d);return `<span style="color:${d>0?'var(--ok)':'#FBBF24'}">${d>0?'▲':'▼'} ${v} ${d>0?'más':'menos'}</span> que el periodo anterior`};
+// Comisión de los repartidores a RapidOU (%): parámetro editable, se recuerda en este navegador. Por defecto 10.
+const finPctGet=()=>{const v=parseFloat(localStorage.getItem('fin_pct'));return isFinite(v)&&v>=0&&v<=100?v:10};
+// Lunes y domingo de la semana que contiene a la fecha d (desplazada n semanas)
+const finSemana=(d,n)=>{const l=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7)+7*(n||0));return [l,new Date(l.getFullYear(),l.getMonth(),l.getDate()+6)]};
 async function vFinanzas(){
-  const hoy=new Date();if(!finDesde){finDesde=ymd(new Date(hoy.getFullYear(),hoy.getMonth(),1));finHasta=ymd(hoy)}
+  const hoy=new Date();if(!finDesde){const [l,dm]=finSemana(hoy,0);finDesde=ymd(l);finHasta=ymd(dm)}
+  const pct=finPctGet();
   const n=finDias(finDesde,finHasta),pH=new Date(new Date(finDesde+'T12:00:00').getTime()-864e5),pD=new Date(pH.getTime()-(n-1)*864e5);
-  const [f,fp]=await Promise.all([rpc('admin_finanzas',{p_desde:finDesde,p_hasta:finHasta}),rpc('admin_finanzas',{p_desde:ymd(pD),p_hasta:ymd(pH)}).catch(()=>null)]);
+  const [f,fp,cm]=await Promise.all([rpc('admin_finanzas',{p_desde:finDesde,p_hasta:finHasta}),rpc('admin_finanzas',{p_desde:ymd(pD),p_hasta:ymd(pH)}).catch(()=>null),rpc('admin_finanzas_comision',{p_desde:finDesde,p_hasta:finHasta,p_pct:pct}).catch(()=>null)]);
+  const cmR={};((cm&&cm.repartidores)||[]).forEach(x=>cmR[x.id]=x);
   const t=f.totales,ent=f.repartidores.reduce((a,x)=>a+x.entregas,0),minM=ent?Math.round(f.repartidores.reduce((a,x)=>a+(x.minutos_medios||0)*x.entregas,0)/ent):null;
   const totalPed=t.entregas+f.cancelados,pc=totalPed?Math.round(f.cancelados*100/totalPed):0;
   const maxR=Math.max(1,...f.restaurantes.map(x=>x.a_cobrar_cent)),maxP=Math.max(1,...f.repartidores.map(x=>x.entregas));
-  window.__fin={f,desde:finDesde,hasta:finHasta,minM,pc,fp};
+  window.__fin={f,desde:finDesde,hasta:finHasta,minM,pc,fp,cm,cmR,pct};
   $('#main').innerHTML=`<h1>Finanzas</h1><div class="sub" style="margin-bottom:12px">Entregas completadas en el periodo. «A cobrar» = entregas × tarifa de reparto actual de cada restaurante.</div>
   <div class="barra"><label>Desde <input type="date" id="fD" value="${finDesde}" style="max-width:160px"></label><label>Hasta <input type="date" id="fH" value="${finHasta}" style="max-width:160px"></label>
-   <button class="chip" id="fMes">Este mes</button><button class="chip" id="fAnt">Mes anterior</button><button class="chip" id="fSem">Últimos 7 días</button>
+   <button class="chip" id="fSemA">Esta semana</button><button class="chip" id="fSemP">Semana anterior</button><button class="chip" id="fMes">Este mes</button><button class="chip" id="fAnt">Mes anterior</button>
    <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="btn peq" id="fPdf">Descargar informe (PDF)</button><button class="btn sec peq" id="fXls">Descargar Excel</button></span></div>
+  ${cm?`<div class="fban"><div><div class="sub">Los repartidores deben a RapidOU en este periodo (${pct} %)</div><div class="fban-v">${eur(cm.comision_cent)}</div><div class="sub">sobre ${eur(cm.base_cent)} de base · ${cm.entregas} entregas</div></div><label class="sub">Comisión (%) <input type="number" id="fPct" min="0" max="100" step="0.5" value="${pct}" style="width:80px"></label></div>${cm.admin_entregas?`<div class="sub" style="margin:-4px 0 12px;color:#FBBF24">⚠ ${cm.admin_entregas} de las ${cm.entregas} entregas están creadas o completadas por el admin (pruebas incluidas).</div>`:''}`:`<div class="fban"><div class="sub">No se pudo calcular la comisión. Falta aplicar la actualización 1.39 en la base de datos.</div></div>`}
   <div class="fin-k">${tarj('Entregas',t.entregas,finDelta(t.entregas,fp&&fp.totales.entregas))+tarj('A cobrar a restaurantes',`<span style="color:var(--naranja)">${eur(t.a_cobrar_cent)}</span>`,finDelta(t.a_cobrar_cent,fp&&fp.totales.a_cobrar_cent,'',1))+tarj('Cancelados',`<span style="color:${pc>25?'#FBBF24':'inherit'}">${f.cancelados}</span>`,`${pc} % de los pedidos`)+tarj('Tiempo medio',minM!=null?minM+' min':'—','de aceptar a entregar')}</div>
   <div class="sub" style="margin:-4px 0 12px">Los pedidos entregados suman ${eur(t.tickets_cent)} en tickets.</div>
   <div class="fin-g"><div style="display:flex;flex-direction:column;gap:14px;min-width:0">
    <div class="card"><h3 class="fh">Entregas por día</h3>${finBarraDias(f,finDesde,finHasta,false)}</div>
-   <div class="card"><div class="fhh"><h3 class="fh">Por repartidor</h3><button class="btn sec peq" id="fCsvP">Exportar CSV</button></div>${f.repartidores.length?f.repartidores.map(x=>`<div class="fr"><b>${esc(x.nombre)}</b>${finBar(x.entregas*100/maxP,'#6EA8FE')}<span><b>${x.entregas}</b></span><span class="sub">${x.minutos_medios!=null?x.minutos_medios+' min':'—'}</span></div>`).join(''):'<p class="sub">Sin entregas en este periodo.</p>'}</div></div>
+   <div class="card"><div class="fhh"><h3 class="fh">Por repartidor</h3><button class="btn sec peq" id="fCsvP">Exportar CSV</button></div>${f.repartidores.length?`<div style="overflow-x:auto"><table><thead><tr><th>Repartidor</th><th style="text-align:right">Entregas</th><th style="text-align:right">Base</th><th style="text-align:right">${pct} % a RapidOU</th><th style="text-align:right">Tiempo</th></tr></thead><tbody>${f.repartidores.map(x=>{const c=cmR[x.id]||{};return `<tr><td><b>${esc(x.nombre)}</b></td><td style="text-align:right">${x.entregas}</td><td style="text-align:right">${cm?eur(c.base_cent||0):'—'}</td><td style="text-align:right;color:var(--naranja);font-weight:800">${cm?eur(c.comision_cent||0):'—'}</td><td style="text-align:right" class="sub">${x.minutos_medios!=null?x.minutos_medios+' min':'—'}</td></tr>`}).join('')}<tr style="border-top:2px solid var(--borde);font-weight:800"><td>Total</td><td style="text-align:right">${ent}</td><td style="text-align:right">${cm?eur(cm.base_cent):'—'}</td><td style="text-align:right;color:var(--naranja)">${cm?eur(cm.comision_cent):'—'}</td><td></td></tr></tbody></table></div>`:'<p class="sub">Sin entregas en este periodo.</p>'}</div></div>
    <div class="card" style="align-self:start"><div class="fhh"><h3 class="fh">Por restaurante</h3><button class="btn sec peq" id="fCsvR">Exportar CSV</button></div>${f.restaurantes.length?f.restaurantes.map(x=>`<div style="padding:9px 0;border-top:1px solid var(--borde)"><div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:6px"><b>${esc(x.local)}</b><span><b>${eur(x.a_cobrar_cent)}</b> <span class="sub">· ${x.entregas} entregas${x.tarifa_cent!=null?' × '+eur(x.tarifa_cent):' · <span class="chapa r">sin tarifa</span>'}</span></span></div>${finBar(x.a_cobrar_cent*100/maxR)}</div>`).join('')+`<div style="display:flex;justify-content:space-between;padding-top:12px;border-top:2px solid var(--borde);font-weight:800;margin-top:4px"><span>Total</span><span style="color:var(--naranja)">${eur(t.a_cobrar_cent)}</span></div>`:'<p class="sub">Sin entregas en este periodo.</p>'}</div></div>
   <details style="margin-top:14px"><summary class="lnk" style="display:inline-block;margin-bottom:8px">Ver tabla por día</summary>${tabla(['Día','Entregas','A cobrar'],f.dias.map(x=>[diaTxt(x.dia),x.entregas,eur(x.a_cobrar_cent)]),'Sin datos.')}</details>`;
   const rec=()=>{finDesde=$('#fD').value;finHasta=$('#fH').value;vFinanzas()};
   $('#fD').onchange=rec;$('#fH').onchange=rec;
   $('#fMes').onclick=()=>{finDesde=ymd(new Date(hoy.getFullYear(),hoy.getMonth(),1));finHasta=ymd(hoy);vFinanzas()};
   $('#fAnt').onclick=()=>{finDesde=ymd(new Date(hoy.getFullYear(),hoy.getMonth()-1,1));finHasta=ymd(new Date(hoy.getFullYear(),hoy.getMonth(),0));vFinanzas()};
-  $('#fSem').onclick=()=>{finDesde=ymd(new Date(hoy.getTime()-6*864e5));finHasta=ymd(hoy);vFinanzas()};
+  $('#fSemA').onclick=()=>{const [l,d]=finSemana(hoy,0);finDesde=ymd(l);finHasta=ymd(d);vFinanzas()};
+  $('#fSemP').onclick=()=>{const [l,d]=finSemana(hoy,-1);finDesde=ymd(l);finHasta=ymd(d);vFinanzas()};
+  if($('#fPct'))$('#fPct').onchange=e=>{const v=parseFloat(e.target.value);if(!isFinite(v)||v<0||v>100){aviso('El porcentaje debe estar entre 0 y 100',1);e.target.value=pct;return}localStorage.setItem('fin_pct',String(v));vFinanzas()};
   $('#fCsvR').onclick=()=>csv(`finanzas-restaurantes-${finDesde}-a-${finHasta}.csv`,['Restaurante','Entregas','Tarifa (€)','A cobrar (€)','Tickets (€)'],f.restaurantes.map(x=>[x.local,x.entregas,(x.tarifa_cent||0)/100,x.a_cobrar_cent/100,x.tickets_cent/100]));
-  $('#fCsvP').onclick=()=>csv(`finanzas-repartidores-${finDesde}-a-${finHasta}.csv`,['Repartidor','Entregas','Minutos medios','Tickets (€)'],f.repartidores.map(x=>[x.nombre,x.entregas,x.minutos_medios,x.tickets_cent/100]));
+  $('#fCsvP').onclick=()=>csv(`finanzas-repartidores-${finDesde}-a-${finHasta}.csv`,['Repartidor','Entregas','Base (€)',`Comisión ${pct} % (€)`,'Minutos medios','Tickets (€)'],f.repartidores.map(x=>{const c=cmR[x.id]||{};return [x.nombre,x.entregas,(c.base_cent||0)/100,(c.comision_cent||0)/100,x.minutos_medios,x.tickets_cent/100]}));
   $('#fPdf').onclick=()=>informePdf();
   $('#fXls').onclick=()=>informeExcel($('#fXls'));
 }
 function informePdf(){
-  const {f,desde,hasta,minM,pc}=window.__fin,t=f.totales,fe=d=>d.split('-').reverse().join('/'),h=s=>esc(String(s));
+  const {f,desde,hasta,minM,pc,cm,cmR,pct}=window.__fin,t=f.totales,fe=d=>d.split('-').reverse().join('/'),h=s=>esc(String(s));
   const w=window.open('','_blank');if(!w){aviso('El navegador ha bloqueado la ventana. Permite las ventanas emergentes de este sitio y vuelve a pulsar.',1);return}
   const tb=(cab,filas,tot)=>`<table><tr>${cab.map((c,i)=>`<th class="${i?'r':''}">${c}</th>`).join('')}</tr>${filas.map(r=>`<tr>${r.map((c,i)=>`<td class="${i?'r':''}">${c}</td>`).join('')}</tr>`).join('')}${tot?`<tr class="tot">${tot.map((c,i)=>`<td class="${i?'r':''}">${c}</td>`).join('')}</tr>`:''}</table>`;
   w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Informe de finanzas RapidOU ${fe(desde)} - ${fe(hasta)}</title><style>
@@ -1015,21 +1025,21 @@ function informePdf(){
   <div class="sub">«A cobrar» = entregas × tarifa de reparto actual de cada restaurante. Los pedidos entregados suman ${eur(t.tickets_cent)} en tickets.</div>
   <h2>Entregas por día</h2>${finBarraDias(f,desde,hasta,true)}
   <h2>Por restaurante</h2>${f.restaurantes.length?tb(['Restaurante','Entregas','Tarifa','A cobrar','Tickets'],f.restaurantes.map(x=>[h(x.local),x.entregas,x.tarifa_cent!=null?eur(x.tarifa_cent):'sin fijar',eur(x.a_cobrar_cent),eur(x.tickets_cent)]),['Total',t.entregas,'',eur(t.a_cobrar_cent),eur(t.tickets_cent)]):'<p class="sub">Sin entregas en este periodo.</p>'}
-  <h2>Por repartidor</h2>${f.repartidores.length?tb(['Repartidor','Entregas','Tiempo medio','Tickets'],f.repartidores.map(x=>[h(x.nombre),x.entregas,x.minutos_medios!=null?x.minutos_medios+' min':'—',eur(x.tickets_cent)])):'<p class="sub">Sin entregas en este periodo.</p>'}
+  <h2>Por repartidor</h2>${f.repartidores.length?tb(['Repartidor','Entregas','Base',pct+' % a RapidOU','Tiempo medio'],f.repartidores.map(x=>{const c=cmR[x.id]||{};return [h(x.nombre),x.entregas,eur(c.base_cent||0),eur(c.comision_cent||0),x.minutos_medios!=null?x.minutos_medios+' min':'—']}),cm?['Total',cm.entregas,eur(cm.base_cent),eur(cm.comision_cent),'']:null):'<p class="sub">Sin entregas en este periodo.</p>'}
   <h2>Por día</h2>${f.dias.length?tb(['Día','Entregas','A cobrar'],f.dias.map(x=>[diaTxt(x.dia),x.entregas,eur(x.a_cobrar_cent)])):'<p class="sub">Sin datos.</p>'}
   <div class="ft">Documento generado desde el panel de administración de RapidOU.</div></body></html>`);
   w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},500);
 }
 async function informeExcel(b){
-  const {f,desde,hasta,minM,pc}=window.__fin,t=f.totales;
+  const {f,desde,hasta,minM,pc,cm,cmR,pct}=window.__fin,t=f.totales;
   b.disabled=true;
   try{
     if(!window.XLSX){await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>ko(new Error('No se pudo cargar el generador de Excel'));document.head.appendChild(s)})}
     const wb=XLSX.utils.book_new(),E=c=>Math.round(c)/100;
     const hoja=(nom,filas,anchos)=>{const ws=XLSX.utils.aoa_to_sheet(filas);ws['!cols']=anchos.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,nom)};
-    hoja('Resumen',[['Informe de finanzas RapidOU'],['Periodo',`${desde} a ${hasta}`],[],['Entregas completadas',t.entregas],['A cobrar a restaurantes (€)',E(t.a_cobrar_cent)],['Importe de tickets (€)',E(t.tickets_cent)],['Cancelados',f.cancelados],['% cancelados',pc/100],['Tiempo medio (min)',minM]],[32,22]);
+    hoja('Resumen',[['Informe de finanzas RapidOU'],['Periodo',`${desde} a ${hasta}`],[],['Entregas completadas',t.entregas],['A cobrar a restaurantes (€)',E(t.a_cobrar_cent)],['Importe de tickets (€)',E(t.tickets_cent)],['Cancelados',f.cancelados],['% cancelados',pc/100],['Tiempo medio (min)',minM],[`Comisión ${pct} % repartidores (€)`,cm?E(cm.comision_cent):null],['Base de la comisión (€)',cm?E(cm.base_cent):null]],[36,22]);
     hoja('Restaurantes',[['Restaurante','Entregas','Tarifa (€)','A cobrar (€)','Tickets (€)'],...f.restaurantes.map(x=>[x.local,x.entregas,x.tarifa_cent!=null?E(x.tarifa_cent):null,E(x.a_cobrar_cent),E(x.tickets_cent)]),['Total',t.entregas,null,E(t.a_cobrar_cent),E(t.tickets_cent)]],[28,10,12,14,14]);
-    hoja('Repartidores',[['Repartidor','Entregas','Minutos medios','Tickets (€)'],...f.repartidores.map(x=>[x.nombre,x.entregas,x.minutos_medios,E(x.tickets_cent)])],[28,10,16,14]);
+    hoja('Repartidores',[['Repartidor','Entregas','Base (€)',`Comisión ${pct} % (€)`,'Minutos medios','Tickets (€)'],...f.repartidores.map(x=>{const c=cmR[x.id]||{};return [x.nombre,x.entregas,E(c.base_cent||0),E(c.comision_cent||0),x.minutos_medios,E(x.tickets_cent)]})],[28,10,12,18,16,14]);
     hoja('Por día',[['Día','Entregas','A cobrar (€)'],...f.dias.map(x=>[finClave(x.dia),x.entregas,E(x.a_cobrar_cent)])],[14,10,14]);
     XLSX.writeFile(wb,`finanzas-rapidou-${desde}-a-${hasta}.xlsx`);
   }catch(e){aviso(e.message+'. Prueba con «Exportar CSV» en cada tabla.',1)}
