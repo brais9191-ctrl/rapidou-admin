@@ -238,7 +238,7 @@ const hora=iso=>iso?new Date(iso).toLocaleString('es-ES',{day:'2-digit',month:'2
 function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e?' e':'');d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3500)}
 async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new Error(error.message);return data}
 
-const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas']]],['Comunicación',[['chat','Chat'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 const ALTAS=[['solicitudes','Solicitudes'],['documentos','Documentos'],['eliminadas','Eliminadas']];
 let sub='solicitudes';const cnt={};
@@ -276,10 +276,10 @@ function ir(id){
   if(!PESTANAS.some(p=>p[0]===id))id='resumen';
   actual=id;location.hash=id==='altas'?sub:id;pintarNav();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
-  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,chat:vChat,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
+  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,chat:vChat,contactos:vContactos,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
   const run=async()=>{try{if(id==='repartidores'||id==='zonas')await cargarMapa();await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
-  const cada={altas:sub==='solicitudes'?15000:0,resumen:15000,curso:10000,repartidores:5000,pedidos:15000,reportes:30000,chat:5000}[id];
+  const cada={altas:sub==='solicitudes'?15000:0,resumen:15000,curso:10000,repartidores:5000,pedidos:15000,reportes:30000,chat:5000,contactos:30000}[id];
   if(cada)timer=setInterval(()=>{if(!document.hidden&&!$('#dlg').open)run()},cada);
 }
 
@@ -1299,7 +1299,7 @@ async function vReportes(){
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const[i,e]=b.dataset.r.split('|');b.disabled=true;try{await rpc('admin_estado_reporte',{p_id:+i,p_estado:e});vReportes()}catch(er){aviso(er.message,1);b.disabled=false}});
 }
 
-async function pendientesBadge(){try{const r=await rpc('admin_resumen');badge('repartidores',r.repartidores_en_linea)}catch(e){}try{const h=await rpc('admin_chat_hilos');badge('chat',h.reduce((a,x)=>a+(x.no_leidos||0),0))}catch(e){}try{const l=await rpc('admin_pendientes');badge('solicitudes',l.length);return l}catch(e){return []}}
+async function pendientesBadge(){try{const r=await rpc('admin_resumen');badge('repartidores',r.repartidores_en_linea)}catch(e){}try{const h=await rpc('admin_chat_hilos');badge('chat',h.reduce((a,x)=>a+(x.no_leidos||0),0))}catch(e){}try{const cw=await rpc('admin_contactos');badge('contactos',cw.filter(x=>!x.atendido).length)}catch(e){}try{const l=await rpc('admin_pendientes');badge('solicitudes',l.length);return l}catch(e){return []}}
 async function enviarCorreoCuenta(id){
   try{const{data,error}=await sb.functions.invoke('correo-cuenta',{body:{id}});if(error)throw error;return data||{}}
   catch(e){return{enviado:false,error:'el servicio de correo no responde'}}
@@ -1356,6 +1356,15 @@ function cargarMapa(){
   return mapaLib;
 }
 
+
+
+/* ---------- Contactos de la web ---------- */
+async function vContactos(){
+  const l=await rpc('admin_contactos');
+  badge('contactos',l.filter(x=>!x.atendido).length);
+  $('#main').innerHTML=`<h1>Contactos web</h1><p class="sub">Mensajes del formulario de rapidou.es. Responde por correo y márcalos como atendidos.</p>`+(l.length?l.map(c=>`<div class="card" style="margin-bottom:10px;${c.atendido?'opacity:.55':''}"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>${esc(c.nombre)}</b><span style="color:var(--gris);font-size:13px">${esc(hora(c.creado_en))}</span></div><div style="color:var(--claro);font-size:14px;margin:2px 0 6px">${esc(c.perfil||'')} · ${esc(c.motivo||'')}${c.volumen?' · '+esc(c.volumen)+' envíos/día':''}</div><div style="white-space:pre-wrap;word-break:break-word">${esc(c.mensaje)}</div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn peq" href="mailto:${esc(c.email)}?subject=${encodeURIComponent('RapidOU: tu mensaje')}">Responder por correo</a>${c.telefono?`<a class="btn sec peq" href="tel:${esc(c.telefono)}">${esc(c.telefono)}</a>`:''}<button class="btn sec peq" data-at="${c.id}" data-v="${c.atendido?0:1}">${c.atendido?'Reabrir':'Marcar atendido'}</button><span style="color:var(--gris);font-size:13px">${esc(c.email)}</span></div></div>`).join(''):'<div class="vacio">Todavía no ha llegado ningún mensaje.</div>');
+  document.querySelectorAll('[data-at]').forEach(b=>b.onclick=async()=>{try{await rpc('admin_contacto_atendido',{p_id:+b.dataset.at,p_atendido:b.dataset.v==='1'});vContactos()}catch(e){aviso(e.message,1)}});
+}
 
 /* ---------- Chat con repartidores ---------- */
 let chSel=null,chHilos=[],chUlt='';
