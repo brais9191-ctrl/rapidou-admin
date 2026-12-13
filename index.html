@@ -726,10 +726,10 @@ async function vCrear(){
     if(tkEst==='vacio'){w.innerHTML='<div class="tk"><span class="sub">No se encontró una dirección de entrega legible en la foto. Escribe los datos a mano.</span></div>';return}
     if(!tk){w.innerHTML='';return}
     const f=(a,b)=>b?`<span>${a}</span><b>${esc(b)}</b>`:'';
-    w.innerHTML=`<div class="tk"><b>Lectura del ticket</b> <span class="sub">· revísala antes de usarla</span><div class="tk-g">${f('Cliente',tk.nombre)}${f('Dirección',tk.direccion)}${f('Teléfono',tk.telefono)}${f('Código',tk.codigo)}${f('Indicaciones',tk.indicaciones)}</div><div class="acciones"><button type="button" class="btn peq" id="cTkU">${tkAplicado?'Aplicado':'Usar estos datos'}</button><button type="button" class="btn sec peq" id="cTkX">Descartar</button></div></div>`;
+    w.innerHTML=`<div class="tk"><b>Lectura del ticket</b> <span class="sub">· revísala antes de usarla</span><div class="tk-g">${f('Cliente',tk.nombre)}${f('Dirección',tk.via?[tk.via,[tk.cp,tk.localidad].filter(Boolean).join(' ')].filter(Boolean).join(', '):tk.direccion)}${f('Portal',tk.portal)}${f('Piso',tk.piso)}${f('Puerta',tk.puerta)}${f('Teléfono',tk.telefono)}${f('Código',tk.codigo)}${f('Indicaciones',tk.indicaciones)}</div><div class="acciones"><button type="button" class="btn peq" id="cTkU">${tkAplicado?'Aplicado':'Usar estos datos'}</button><button type="button" class="btn sec peq" id="cTkX">Descartar</button></div></div>`;
     $('#cTkU').onclick=()=>{
-      $('#cD').value=tk.direccion;$('#cCn').value=tk.nombre||'';$('#cCt').value=tk.telefono||'';$('#cCc').value=tk.codigo||'';
-      tkAplicado=true;$('#cTkU').textContent='Aplicado';$('#cD').oninput();
+      $('#cD').value=tk.via?[tk.via,[tk.cp,tk.localidad].filter(Boolean).join(' ')].filter(Boolean).join(', '):tk.direccion;$('#cPo').value=tk.portal||'';$('#cPi').value=tk.piso||'';$('#cPu').value=tk.puerta||'';$('#cCn').value=tk.nombre||'';$('#cCt').value=tk.telefono||'';$('#cCc').value=tk.codigo||'';
+      tkAplicado=true;$('#cTkU').textContent='Aplicado';$('#cD').oninput();pintarRes();
     };
     $('#cTkX').onclick=()=>{tk=null;tkAplicado=false;pintarTk()};
   }
@@ -741,7 +741,7 @@ async function vCrear(){
       if(mi!==tkTok)return;
       if(error||!data||data.ok!==true){tkEst='error';pintarTk();return}
       if(!data.direccion){tkEst='vacio';pintarTk();return}
-      tk={nombre:data.nombre||'',direccion:data.direccion||'',telefono:data.telefono||'',codigo:data.codigo||'',indicaciones:data.indicaciones||''};tkEst='';pintarTk();
+      tk={nombre:data.nombre||'',direccion:data.direccion||'',via:data.via||'',cp:data.cp||'',localidad:data.localidad||'',portal:data.portal||'',piso:data.piso||'',puerta:data.puerta||'',telefono:data.telefono||'',codigo:data.codigo||'',indicaciones:data.indicaciones||''};tkEst='';pintarTk();
     }catch(er){if(mi!==tkTok)return;tkEst='error';pintarTk()}
   }
   async function cargarNota(){
