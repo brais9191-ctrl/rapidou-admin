@@ -484,6 +484,14 @@ function escucharPedidos(){
   canal=sb.channel('curso-admin').on('postgres_changes',{event:'*',schema:'public',table:'pedidos'},()=>{
     clearTimeout(rtT);rtT=setTimeout(()=>{if(actual==='curso'&&!$('#dlg').open&&!$('#fi').open)vCurso().catch(()=>{})},500)}).subscribe();
 }
+// Respuesta del repartidor al aviso "¿Todo bien?" (pedido recogido +20 min sin entregar).
+const avisoEntrega=x=>{
+  if(x.estado!=='recogido'||!x.aviso_entrega_en)return'';
+  const e='display:inline-block;margin-top:4px;padding:3px 9px;border-radius:12px;font-size:12px;font-weight:800';
+  if(x.aviso_entrega_resp==='problema')return`<div style="${e};background:#4a1616;color:#fca5a5">⚠ Repartidor avisa: tiene un problema (${hh(x.aviso_entrega_resp_en)})</div>`;
+  if(x.aviso_entrega_resp==='entregado')return`<div style="${e};background:#12301f;color:#34D399">✓ Dice que ya entregó (${hh(x.aviso_entrega_resp_en)}) · confirma y pulsa «Dar por entregado»</div>`;
+  return`<div style="${e};background:#26262b;color:#9a9aa3">Avisado ${hh(x.aviso_entrega_en)} · sin respuesta</div>`;
+};
 let lCurso=[],fCurso='todos',selCurso=null,menuAbierto=null;
 async function vCurso(){
   lCurso=await rpc('admin_pedidos_en_curso');badge('curso',lCurso.length);escucharPedidos();pintarCurso();
@@ -521,7 +529,7 @@ function pintarCurso(){
     const abierto=selCurso===x.id;
     const tiempos=[['Pedido',x.solicitado_en],['Ofrecido',x.asignado_en],['Aceptado',x.aceptado_en],['Recogido',x.recogido_en]].filter(a=>a[1]).map(a=>`${a[0]} ${hh(a[1])}`).join(' · ');
     const fila=`<div class="ocr${alerta?' al':''}${abierto?' on':''}" data-oc="${x.id}">
-     <div><div class="tt">#${x.id}</div><span class="chapa ${k}">${t}</span>${asumido?' <span class="chapa" style="background:#2A2147;color:#A78BFA">A tu cargo</span>':''}${alerta?` <span class="chapa r">${sinRep?'sin repartidor':sinEntrega?`recogido hace ${minDesde(x.recogido_en)} min`:'con retraso'}</span>`:''}${sinEntrega?'<div class="sub" style="color:#fca5a5;font-weight:800;margin-top:4px">Posible entrega sin marcar</div>':''}</div>
+     <div><div class="tt">#${x.id}</div><span class="chapa ${k}">${t}</span>${asumido?' <span class="chapa" style="background:#2A2147;color:#A78BFA">A tu cargo</span>':''}${alerta?` <span class="chapa r">${sinRep?'sin repartidor':sinEntrega?`recogido hace ${minDesde(x.recogido_en)} min`:'con retraso'}</span>`:''}${sinEntrega?'<div class="sub" style="color:#fca5a5;font-weight:800;margin-top:4px">Posible entrega sin marcar</div>':''}${avisoEntrega(x)}</div>
      <div><b>${esc(r.local||'—')}</b><div style="margin-top:4px">${listo}</div></div>
      <div class="ru"><div title="${esc(r.direccion||'')}"><i></i>${esc(r.direccion||'—')}</div><div title="${esc(x.direccion_entrega||'')}"><i></i>${esc(x.direccion_entrega||(x.con_ticket?'Está en la foto del ticket':'Sin dirección'))}</div></div>
      <div>${d?`<div class="rep"><span class="av">${esc((d.nombre||'?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(d.nombre)}</b><div class="sub">${gpsTxt}${lleg&&!gpsTxt.includes('del local')?' · '+lleg:''}</div></div></div>`:asumido?'<span class="sub"><b style="color:#A78BFA">Tú (admin)</b> · lo entregas tú</span>':'<span class="sub">Todavía sin repartidor</span>'}</div>
