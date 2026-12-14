@@ -285,9 +285,9 @@ function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e
 async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new Error(error.message);return data}
 
 /* Pantallas visibles según el rol (ayuda visual: la seguridad real está en la base de datos) */
-const ROL_OCULTO={coordinador:['finanzas','altas','permisos','zonas','salud','app','actividad'],atencion:['mapa','crear','curso','repartidores','restaurantes','altas','finanzas','zonas','actividad','salud','app','permisos']};
+const ROL_OCULTO={coordinador:['finanzas','altas','permisos','equidad','zonas','salud','app','actividad'],atencion:['mapa','crear','curso','repartidores','restaurantes','altas','finanzas','zonas','actividad','salud','app','permisos','equidad']};
 const pantallaVisible=id=>id==='permisos'?!!perm.principal:!(ROL_OCULTO[perm.rol]||[]).includes(id);
-const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['mapa','Mapa de reparto'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Administradores'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['mapa','Mapa de reparto'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 const ALTAS=[['solicitudes','Solicitudes'],['documentos','Documentos'],['eliminadas','Eliminadas']];
 let sub='solicitudes';const cnt={};
@@ -326,7 +326,7 @@ function ir(id){
   if(!PESTANAS.some(p=>p[0]===id)||!pantallaVisible(id))id='resumen';
   actual=id;location.hash=id==='altas'?sub:id;pintarNav();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
-  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,mapa:vMapaReparto,permisos:vPermisos,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,chat:vChat,contactos:vContactos,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
+  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,mapa:vMapaReparto,permisos:vPermisos,equidad:vEquidad,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,chat:vChat,contactos:vContactos,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
   const run=async()=>{try{if(id==='repartidores'||id==='mapa'||id==='zonas')await cargarMapa();await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
   const cada={altas:sub==='solicitudes'?15000:0,resumen:15000,curso:10000,mapa:5000,repartidores:30000,pedidos:15000,reportes:30000,chat:5000,contactos:30000}[id];
@@ -953,6 +953,29 @@ function pintarFichaRep(){
 }
 
 
+
+/* ---------- Informe de equidad (SQL 1_42g): entregas por repartidor y mes ---------- */
+let eqMes=null;
+const MESES_ES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const mesClave=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+async function vEquidad(){
+  if(!eqMes)eqMes=mesClave();
+  const[y,m]=eqMes.split('-').map(Number);
+  const meses=Array.from({length:12},(_,i)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);return mesClave(d)});
+  $('#main').innerHTML=`<h1>Equidad en el reparto</h1><p class="sub cm" style="margin-bottom:12px">Cómo se reparten las entregas entre los repartidores. Sirve para vigilar que los fijos y las prioridades no concentren los pedidos en pocas personas.</p>
+   <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap"><select id="eqM" style="font-size:16px;padding:10px;border-radius:10px;width:auto;min-width:220px">${meses.map(k=>{const[yy,mm]=k.split('-').map(Number);return `<option value="${k}" ${k===eqMes?'selected':''}>${MESES_ES[mm-1][0].toUpperCase()+MESES_ES[mm-1].slice(1)} ${yy}</option>`}).join('')}</select>${perm.exportar_csv?'<button class="btn sec peq" id="eqCsv">Exportar CSV</button>':''}</div><div id="eqC"><p class="sub">Cargando…</p></div>`;
+  $('#eqM').onchange=e=>{eqMes=e.target.value;vEquidad()};
+  let r;try{r=await rpc('admin_informe_equidad',{p_mes:eqMes+'-01'})}catch(e){if(actual==='equidad'&&$('#eqC'))$('#eqC').innerHTML=`<p class="err">${esc(e.message)}</p>`;return}
+  if(actual!=='equidad'||!$('#eqC'))return;
+  const kpi=(t,v)=>`<div class="card" style="padding:12px 14px"><div class="sub">${t}</div><div style="font-size:26px;font-weight:800">${v}</div></div>`;
+  const conc=r.filas.filter(f=>f.concentra);
+  $('#eqC').innerHTML=r.total_entregas?`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:12px">${kpi('Entregas del mes',r.total_entregas)}${kpi('Repartidores con entregas',r.activos)}${kpi('Las 3 primeras personas',(r.top3_pct??'—')+' %')}${kpi('Con fijo o prioridad',r.con_ventaja+' <span class="sub" style="font-size:14px">('+(r.entregas_ventaja_pct??0)+' % de entregas)</span>')}</div>
+   ${conc.map(f=>`<div class="rl-nota"><b>${esc(f.nombre)}</b> concentra el ${f.pct} % de las entregas (lo normal por persona sería ${r.media_pct} %).${f.fijos?' Tiene fijo en '+f.fijos+(f.fijos===1?' local.':' locales.'):''}${f.prioridad?' Tuvo prioridad este mes.':''} Revisa si es lo que quieres.</div>`).join('')}
+   <div class="card cm" style="padding:0;overflow:auto"><table><thead><tr><th>Repartidor</th><th style="text-align:right">Entregas</th><th style="text-align:right">% del total</th><th style="text-align:right">Min. medios</th><th style="text-align:right">Rechazos</th><th>Condición</th></tr></thead><tbody>${r.filas.map(f=>`<tr><td><b>${esc(f.nombre||'Sin nombre')}</b></td><td style="text-align:right">${f.entregas}</td><td style="text-align:right">${f.pct} %</td><td style="text-align:right">${f.min_medios??'—'}</td><td style="text-align:right">${f.rechazos}</td><td>${f.fijos?`<span class="chapa f">Fijo ×${f.fijos}</span> `:''}${f.prioridad?'<span class="chapa" style="background:rgba(251,191,36,.18);color:#FBBF24">Prioridad</span>':''}${!f.fijos&&!f.prioridad?'<span class="sub">—</span>':''}</td></tr>`).join('')}</tbody></table></div>
+   <p class="sub" style="margin-top:8px">Solo cuenta pedidos entregados. «Rechazos» incluye los pedidos sin respuesta y no cuenta los reasignados por el administrador. Los minutos van desde que se pide hasta que se entrega.</p>`
+   :'<p class="sub">Este mes no hay entregas todavía.</p>';
+  const b=$('#eqCsv');if(b)b.onclick=()=>csv(`equidad-${eqMes}.csv`,['Repartidor','Entregas','% del total','Minutos medios','Rechazos','Locales fijos','Prioridad'],r.filas.map(f=>[f.nombre,f.entregas,f.pct,f.min_medios,f.rechazos,f.fijos,f.prioridad?'sí':'no']));
+}
 /* ---------- Fase 3: repartidores fijos por local y prioridad de recogida (SQL 1_42f) ---------- */
 const MOTIVOS_PRI=['Refuerzo de zona','Antigüedad / buen servicio','Compensación por incidencia','Otro'];
 const DUR_PRI=[['1 hora',1],['3 horas',3],['Hasta fin de hoy',0],['24 horas',24],['3 días',72],['7 días (máximo)',168]];
