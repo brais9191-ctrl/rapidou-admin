@@ -284,7 +284,10 @@ const hora=iso=>iso?new Date(iso).toLocaleString('es-ES',{day:'2-digit',month:'2
 function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e?' e':'');d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3500)}
 async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new Error(error.message);return data}
 
-const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['mapa','Mapa de reparto'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Permisos de admin'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+/* Pantallas visibles según el rol (ayuda visual: la seguridad real está en la base de datos) */
+const ROL_OCULTO={coordinador:['finanzas','altas','permisos','zonas','salud','app','actividad'],atencion:['mapa','crear','curso','repartidores','restaurantes','altas','finanzas','zonas','actividad','salud','app','permisos']};
+const pantallaVisible=id=>id==='permisos'?!!perm.principal:!(ROL_OCULTO[perm.rol]||[]).includes(id);
+const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['mapa','Mapa de reparto'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Administradores'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 const ALTAS=[['solicitudes','Solicitudes'],['documentos','Documentos'],['eliminadas','Eliminadas']];
 let sub='solicitudes';const cnt={};
@@ -312,7 +315,7 @@ $('#fLogin').addEventListener('submit',async e=>{
 $('#salir').onclick=async()=>{await sb.auth.signOut();mostrarLogin()};
 
 function pintarNav(){
-  $('#nav').innerHTML=GRUPOS.map(([g,l])=>`<div class="sg">${g}</div>`+l.filter(([id])=>id!=='permisos'||perm.principal).map(([id,t])=>`<button data-id="${id}" class="${id===actual?'on':''}">${t}<span class="n oculto" id="n-${id}"></span></button>`).join('')).join('');
+  $('#nav').innerHTML=GRUPOS.map(([g,l])=>`<div class="sg">${g}</div>`+l.filter(([id])=>pantallaVisible(id)).map(([id,t])=>`<button data-id="${id}" class="${id===actual?'on':''}">${t}<span class="n oculto" id="n-${id}"></span></button>`).join('')).join('');
   $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{cerrarMenu();ir(b.dataset.id==='altas'?sub:b.dataset.id)});
   Object.keys(cnt).forEach(k=>badge(k,cnt[k]));
   document.querySelectorAll('#movbar [data-ir]').forEach(b=>b.classList.toggle('on',b.dataset.ir===actual));
@@ -320,7 +323,7 @@ function pintarNav(){
 function cerrarMenu(){$('#side').classList.remove('abierto');$('#velo').classList.remove('on')}
 function ir(id){
   if(ALTAS.some(a=>a[0]===id)){sub=id;id='altas'}
-  if(!PESTANAS.some(p=>p[0]===id)||(id==='permisos'&&!perm.principal))id='resumen';
+  if(!PESTANAS.some(p=>p[0]===id)||!pantallaVisible(id))id='resumen';
   actual=id;location.hash=id==='altas'?sub:id;pintarNav();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
   const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,mapa:vMapaReparto,permisos:vPermisos,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,chat:vChat,contactos:vContactos,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
@@ -984,21 +987,80 @@ async function asignarPedido(id,repPre){
   pinta();
 }
 
-/* ---------- Permisos de administrador (solo el principal) ---------- */
-const PERMISOS=[['ver_documentos','Ver DNI y documentos'],['exportar_csv','Exportar CSV'],['asignar_oferta','Asignar a mano (oferta)'],['imponer','Imponer pedido'],['prioridad_fijos','Prioridad y fijos (fase siguiente)']];
+/* ---------- Administradores, roles y permisos (solo el principal) ---------- */
+const PERMISOS=[['asignar_oferta','Asignar a mano (oferta)'],['imponer','Imponer pedido'],['ver_documentos','Ver DNI y documentos'],['exportar_csv','Exportar CSV'],['prioridad_fijos','Prioridad y fijos (fase siguiente)']];
+const ROLES={administrador:['Administrador','Todo el panel, incluido imponer pedidos, DNI, CSV y finanzas.'],coordinador:['Coordinador de reparto','Día a día: mapa, pedidos, crear pedido y asignar con oferta. Sin imponer, DNI, CSV ni finanzas.'],atencion:['Atención al cliente','Consulta de pedidos, chat, avisos y reportes. Sin asignar ni datos sensibles.']};
+const ROL_CORTO={administrador:'Admin',coordinador:'Coordinador',atencion:'Atención'};
+const chipRol=(r,corto)=>`<span class="chapa ${r==='administrador'?'f':r==='coordinador'?'':'v'}" style="flex:none">${corto?ROL_CORTO[r]:ROLES[r]?ROLES[r][0]:esc(r)}</span>`;
+let admSel=null,admLista=[];
 async function vPermisos(){
   const[l,h]=await Promise.all([rpc('admin_permisos_lista'),rpc('admin_asignaciones_manuales',{p_dias:30}).catch(()=>[])]);
   if(actual!=='permisos')return;
-  $('#main').innerHTML=`<h1>Administradores y permisos</h1><div class="sub cm" style="margin-bottom:14px">Los datos sensibles y las funciones excepcionales se activan persona a persona. Tú eres el administrador principal: siempre tienes todos los permisos. Cada cambio queda registrado en Actividad.</div>
-  <div class="card cm" style="padding:0;overflow:auto"><table class="pm"><tr><th>Administrador</th>${PERMISOS.map(([k,t])=>`<th class="c">${t}</th>`).join('')}</tr>${l.map(a=>`<tr><td><b>${esc(nombre(a)||a.email)}</b>${a.principal?' <span class="chapa f">Principal</span>':''}<div class="sub">${esc(a.email||'')}</div></td>${PERMISOS.map(([k])=>`<td class="c"><button class="sw2 ${a.principal||a[k]?'on':''}" data-pa="${a.id}" data-pk="${k}" ${a.principal||k==='prioridad_fijos'?'disabled':''} aria-label="${k}"></button></td>`).join('')}</tr>`).join('')}</table></div>
-  <div class="rl-nota">«Imponer pedido» está pensado solo para ti. Para añadir otro administrador hay que darlo de alta en la base de datos (todavía no hay botón para eso). La columna de prioridad se activará cuando esté esa función.</div>
-  <h2>Asignaciones manuales (últimos 30 días)</h2>${h.length?`<div class="card" style="padding:0;overflow:auto"><table><tr><th>Cuándo</th><th>Pedido</th><th>A</th><th>Modo</th><th>Motivo</th><th>Quién</th><th>Resultado</th></tr>${h.map(x=>`<tr><td>${hora(x.en)}</td><td>#${x.id}</td><td>${esc(x.repartidor)}</td><td>${x.modo==='imponer'?'Impuesto':'Oferta'}</td><td>${esc(x.motivo)}</td><td class="sub">${esc(x.admin||'')}</td><td><span class="chapa ${x.resultado==='Aceptó'?'v':x.resultado==='No aceptó'?'r':''}">${esc(x.resultado)}</span></td></tr>`).join('')}</table></div>`:'<p class="sub">Todavía no hay asignaciones manuales.</p>'}`;
-  document.querySelectorAll('[data-pa]').forEach(b=>b.onclick=async()=>{
+  admLista=l;if(!l.find(a=>a.id===admSel))admSel=l.length?l[0].id:null;
+  $('#main').innerHTML=`<h1>Administradores</h1><div class="sub cm" style="margin-bottom:14px">Cada persona entra con su propia cuenta y un rol. Tú eres el administrador principal: siempre tienes todos los permisos y no se puede modificar ni deshabilitar. Cada cambio queda en Actividad.</div>
+  <div class="re"><div class="card re-l"><div id="admL" class="re-lista"></div><button class="btn peq" id="admNuevo" style="margin-top:12px">+ Nuevo administrador</button></div><div class="card re-d" id="admD"></div></div>
+  <h2 style="margin-top:26px">Asignaciones manuales (últimos 30 días)</h2>${h.length?`<div class="card" style="padding:0;overflow:auto"><table><tr><th>Cuándo</th><th>Pedido</th><th>A</th><th>Modo</th><th>Motivo</th><th>Quién</th><th>Resultado</th></tr>${h.map(x=>`<tr><td>${hora(x.en)}</td><td>#${x.id}</td><td>${esc(x.repartidor)}</td><td>${x.modo==='imponer'?'Impuesto':'Oferta'}</td><td>${esc(x.motivo)}</td><td class="sub">${esc(x.admin||'')}</td><td><span class="chapa ${x.resultado==='Aceptó'?'v':x.resultado==='No aceptó'?'r':''}">${esc(x.resultado)}</span></td></tr>`).join('')}</table></div>`:'<p class="sub">Todavía no hay asignaciones manuales.</p>'}`;
+  $('#admNuevo').onclick=nuevoAdmin;
+  pintarAdmins();
+}
+function pintarAdmins(){
+  $('#admL').innerHTML=admLista.map(a=>`<div class="re-i ${a.id===admSel?'on':''} ${a.activo?'':'off'}" data-adm="${a.id}"><span class="rav">${esc(iniciales(a.nombre||a.email))}</span><div style="flex:1;min-width:0"><div class="re-n">${esc(a.nombre||(a.principal?'Administrador principal':a.email)||'—')}</div><div class="sub">${esc(a.email||'')}</div></div>${a.activo?chipRol(a.rol,1):'<span class="chapa r">Off</span>'}</div>`).join('');
+  $('#admL').querySelectorAll('[data-adm]').forEach(d=>d.onclick=()=>{admSel=d.dataset.adm;pintarAdmins();if(window.innerWidth<900)$('#admD').scrollIntoView({behavior:'smooth',block:'start'})});
+  const a=admLista.find(x=>x.id===admSel),c=$('#admD');
+  if(!a){c.innerHTML='<p class="sub">No hay administradores.</p>';return}
+  const fija=a.principal;
+  c.innerHTML=`<div class="re-h"><span class="rav g">${esc(iniciales(a.nombre||a.email))}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(a.nombre||a.email||'—')}</h2><div class="sub">${esc(a.email||'')} · ${a.ultimo_acceso?'último acceso '+hora(a.ultimo_acceso):'aún no ha entrado'}</div></div>${a.principal?'<span class="chapa f">Principal</span>':a.activo?'<span class="chapa v">Activo</span>':'<span class="chapa r">Deshabilitado</span>'}</div>
+  <div style="margin:16px 0 6px" class="sub">Rol</div>
+  ${fija?`<div>${chipRol('administrador')} <span class="sub">${ROLES.administrador[1]}</span></div>`:`<select id="admRol" class="cm" style="font-size:16px;padding:10px;border-radius:10px">${Object.keys(ROLES).map(r=>`<option value="${r}" ${a.rol===r?'selected':''}>${ROLES[r][0]}</option>`).join('')}</select><div class="sub" style="margin-top:6px" id="admRolD">${ROLES[a.rol]?ROLES[a.rol][1]:''}</div><div class="sub">Al cambiar de rol, los permisos de abajo vuelven a los de ese rol.</div>`}
+  <div style="margin:18px 0 4px" class="sub">Permisos</div>
+  ${PERMISOS.map(([k,t])=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--borde)" class="cm"><span>${t}</span><button class="sw2 ${a[k]?'on':''}" data-pa="${a.id}" data-pk="${k}" ${fija||k==='prioridad_fijos'?'disabled':''} aria-label="${k}"></button></div>`).join('')}
+  ${fija?'':`<div class="acciones" style="margin-top:20px"><button class="btn sec peq" id="admClave">Restablecer contraseña</button>${a.activo?'<button class="btn mal peq" id="admOff">Deshabilitar</button>':'<button class="btn ok peq" id="admOn">Habilitar</button>'}</div>`}`;
+  if(fija)return;
+  $('#admRol').onchange=async e=>{if(!confirm('Cambiar el rol restablece sus permisos a los del nuevo rol. ¿Seguir?')){e.target.value=a.rol;return}
+    try{await rpc('admin_set_rol',{p_admin:a.id,p_rol:e.target.value});aviso('Rol actualizado');await vPermisos()}catch(er){aviso(er.message,1)}};
+  c.querySelectorAll('[data-pa]').forEach(b=>b.onclick=async()=>{
     const nuevo=!b.classList.contains('on'),k=b.dataset.pk;
     if(nuevo&&k==='imponer'&&!confirm('Imponer pedidos puede tener implicaciones laborales (Ley Rider). ¿Seguro que quieres darle este permiso?'))return;
     b.disabled=true;
     try{await rpc('admin_set_permiso',{p_admin:b.dataset.pa,p_permiso:k,p_valor:nuevo});aviso('Permiso actualizado');await vPermisos()}catch(e){aviso(e.message,1);b.disabled=false}
   });
+  const act=async v=>{if(!v&&!confirm('Dejará de poder entrar al panel. ¿Deshabilitar?'))return;try{await rpc('admin_set_admin_activo',{p_admin:a.id,p_activo:v});aviso(v?'Habilitado':'Deshabilitado');await vPermisos()}catch(e){aviso(e.message,1)}};
+  if($('#admOff'))$('#admOff').onclick=()=>act(false);if($('#admOn'))$('#admOn').onclick=()=>act(true);
+  $('#admClave').onclick=()=>claveAdmin(a);
+}
+const claveAdminGen=()=>{const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';const r=new Uint32Array(14);crypto.getRandomValues(r);return Array.from(r,x=>a[x%a.length]).join('')};
+async function llamarCrearAdmin(body){
+  const{data,error}=await sb.functions.invoke('crear-admin',{body});
+  if(error){let m=error.message;try{const j=await error.context.json();if(j.error)m=j.error}catch(_){}throw new Error(m)}
+  if(data?.error)throw new Error(data.error);return data;
+}
+function nuevoAdmin(){
+  const d=$('#dlg');
+  d.innerHTML=`<h2 style="margin-top:0">Nuevo administrador</h2><p class="sub" style="margin-top:-6px">Entrará al panel con el correo y la contraseña que se genera aquí. La verás una sola vez.</p>
+  <div class="form">${campo('aN','Nombre','','text',1)}${campo('aE','Correo (inicio de sesión)','','email',1)}
+  <label class="ancho">Rol<select id="aR" style="font-size:16px;padding:10px;border-radius:10px">${Object.keys(ROLES).map(r=>`<option value="${r}" ${r==='coordinador'?'selected':''}>${ROLES[r][0]}</option>`).join('')}</select></label><div class="ancho sub" id="aRD">${ROLES.coordinador[1]}</div>
+  <label class="ancho">Contraseña inicial<input id="aW" type="text" value="${claveAdminGen()}"></label></div>
+  <p class="err" id="dErr"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="dCan">Cancelar</button><button class="btn" id="dOk">Crear administrador</button></div>`;
+  d.showModal();$('#dCan').onclick=()=>d.close();
+  $('#aR').onchange=e=>{$('#aRD').textContent=ROLES[e.target.value][1]};
+  $('#dOk').onclick=async()=>{const b=$('#dOk');b.disabled=true;$('#dErr').textContent='';
+    const x={nombre:val('aN'),email:val('aE'),rol:$('#aR').value,password:$('#aW').value};
+    try{await llamarCrearAdmin({accion:'crear',...x});adminCreado(x,'Administrador creado')}catch(e){$('#dErr').textContent=e.message||'No se pudo crear';b.disabled=false}};
+}
+function claveAdmin(a){
+  const x={nombre:a.nombre||a.email,email:a.email,password:claveAdminGen()};
+  if(!confirm('Se generará una contraseña nueva para '+x.nombre+'. La anterior dejará de valer. ¿Seguir?'))return;
+  llamarCrearAdmin({accion:'clave',id:a.id,password:x.password}).then(()=>adminCreado(x,'Contraseña restablecida')).catch(e=>aviso(e.message,1));
+}
+function adminCreado(x,titulo){
+  const d=$('#dlg');
+  const texto=`¡Hola ${x.nombre}! Ya tienes acceso al panel de RapidOU.\n\nCorreo: ${x.email}\nContraseña: ${x.password}\n\nCambia la contraseña cuando entres.`;
+  d.innerHTML=`<h2 style="margin-top:0">${titulo}</h2><p class="sub">Pásale estos datos (la contraseña no se vuelve a mostrar):</p>
+  <pre style="white-space:pre-wrap;background:#000;border:1px solid var(--borde);border-radius:12px;padding:14px;font:14px/1.5 monospace;user-select:all">Correo: ${esc(x.email)}\nContraseña: ${esc(x.password)}</pre>
+  <div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="cCop">Copiar mensaje</button><button class="btn" id="cOk">Listo</button></div>`;
+  if(!d.open)d.showModal();
+  $('#cCop').onclick=async()=>{try{await navigator.clipboard.writeText(texto);aviso('Mensaje copiado')}catch(e){aviso('No se pudo copiar',1)}};
+  $('#cOk').onclick=()=>{d.close();if(actual==='permisos')vPermisos()};
 }
 
 /* ---------- Restaurantes ---------- */
