@@ -937,19 +937,75 @@ function pintarFichaRep(){
    datos:kv([['Teléfono',tel(x.telefono)],['Correo',esc(x.email||'—')],['Vehículo',esc(x.moto||'Sin moto registrada')],['Matrícula',esc(x.matricula||'—')],['Cuenta',estCuenta(x)||'—'],['Alta',x.creado_en?diaTxt(x.creado_en):'—']]),
    actividad:kv([['Conexión',estConex(x)],['Último GPS',hace(x.ubicacion_en)],['Pedidos en curso',x.pedidos_en_curso||0],['Entregas hoy',x.entregados_hoy],['Entregas 30 días',nd(x.entregados_30d)],['Rechazos 30 días',x.rechazos_30d==null?'—':`${x.rechazos_30d} <span class="sub">(rechazados o sin respuesta)</span>`],['App',x.app_version?esc(x.app_version+(x.app_plataforma?' · '+x.app_plataforma:'')):'—']]),
    gestion:'<div id="rlGest"><p class="sub">Cargando pedidos sin repartidor…</p></div>',
+   prioridad:'<div id="rlPri"><p class="sub">Cargando…</p></div>',
    documentos:kv([['Pendientes de revisar',(x.docs_pendientes||0)>0?`<span class="chapa" style="background:rgba(251,191,36,.18);color:#FBBF24">${x.docs_pendientes} por revisar</span>`:(x.docs_pendientes==null?'—':'<span class="chapa v">Al día</span>')],['Caducidad',cad==null?'Sin fecha':cad<0?'<span class="chapa r">Caducado</span>':cad<=30?`<span class="chapa" style="background:rgba(251,191,36,.18);color:#FBBF24">Caduca en ${cad} días</span>`:`${diaTxt(x.docs_caducan)}`]])+'<div class="acciones" style="margin-top:14px"><button class="btn sec" id="rlDocs">Revisar en «Altas y documentos»</button></div><div class="sub" style="margin-top:10px">El DNI/NIE y las fotos de los documentos se ven en «Ficha completa».</div>'
   }[repTab];
   d.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><div style="display:flex;gap:12px;align-items:center;min-width:0"><span class="av"${fotoAttr(x.foto_ruta)}>${inicial(nombre(x))}</span><div style="min-width:0"><h2>${esc(nombre(x)||'Sin nombre')}</h2><div class="sub">Repartidor · ${esc(hace(x.ubicacion_en))}</div></div></div><div>${estConex(x)}</div></div>
-  <div class="rl-tabs">${[['datos','Datos'],['actividad','Actividad'],['documentos','Documentos'],...((perm.asignar_oferta||perm.imponer)?[['gestion','Gestión de pedidos']]:[])].map(([k,t])=>`<button class="rl-tab ${k===repTab?'on':''}" data-rt="${k}">${t}</button>`).join('')}</div>
+  <div class="rl-tabs">${[['datos','Datos'],['actividad','Actividad'],['documentos','Documentos'],...((perm.asignar_oferta||perm.imponer)?[['gestion','Gestión de pedidos']]:[]),...(perm.prioridad_fijos?[['prioridad','Prioridad']]:[])].map(([k,t])=>`<button class="rl-tab ${k===repTab?'on':''}" data-rt="${k}">${t}</button>`).join('')}</div>
   ${pane}
   <div class="acciones" style="margin-top:20px"><button class="btn" data-ficha="${x.id}">Ficha completa</button><button class="btn sec" data-ed="${x.id}">Editar datos</button>${botonActivo(x)}</div>`;
   d.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{repTab=b.dataset.rt;pintarFichaRep()});
   const bd=$('#rlDocs');if(bd)bd.onclick=()=>ir('documentos');
   if(repTab==='gestion')gestionPedidosRep(x);
+  if(repTab==='prioridad')prioridadRep(x);
   enlazarAcciones('repartidor');
   cargarFotos(d);
 }
 
+
+/* ---------- Fase 3: repartidores fijos por local y prioridad de recogida (SQL 1_42f) ---------- */
+const MOTIVOS_PRI=['Refuerzo de zona','Antigüedad / buen servicio','Compensación por incidencia','Otro'];
+const DUR_PRI=[['1 hora',1],['3 horas',3],['Hasta fin de hoy',0],['24 horas',24],['3 días',72],['7 días (máximo)',168]];
+const finDeHoy=()=>{const d=new Date();d.setHours(23,59,0,0);return d};
+async function fijosLocal(x){
+  const c=$('#reFijos');if(!c)return;
+  let l;try{l=await rpc('admin_fijos_local',{p_local:x.id})}catch(e){c.innerHTML='';return} // sin SQL 1_42f o sin acceso: no se muestra
+  if(selLoc!==x.id||!$('#reFijos'))return;
+  const puede=!!perm.prioridad_fijos;
+  c.innerHTML=`<div class="re-fj"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:17px">Repartidores fijos</b><span class="sub">${l.length} de 3 · solo lo ves tú; el repartidor no lo ve</span></div>
+   <div class="sub" style="margin:4px 0 8px">Reciben primero la oferta de este local (45 s, con las reglas de siempre). Siguen repartiendo para otros locales.</div>
+   ${l.length?l.map(f=>`<div class="as-r"><div style="flex:1;min-width:0"><b>${esc(f.nombre||'Repartidor')}</b><div class="sub">${f.en_linea?'Conectado':'Desconectado'} · ${f.hasta?'hasta '+diaTxt(f.hasta):'sin fecha de fin'}</div></div>${puede?`<button class="btn sec peq" data-qf="${f.repartidor_id}">Quitar</button>`:''}</div>`).join(''):'<p class="sub">Este local no tiene repartidores fijos.</p>'}
+   ${puede&&l.length<3?'<button class="btn peq" id="fjMas" style="margin-top:8px">+ Añadir repartidor fijo</button>':''}</div>`;
+  c.querySelectorAll('[data-qf]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Quitar a este repartidor como fijo del local?'))return;try{await rpc('admin_set_fijo',{p_local:x.id,p_rep:b.dataset.qf,p_activo:false});aviso('Repartidor quitado');fijosLocal(x)}catch(e){aviso(e.message,1)}});
+  if($('#fjMas'))$('#fjMas').onclick=()=>añadirFijo(x,l);
+}
+async function añadirFijo(x,actuales){
+  const d=$('#dlg');d.innerHTML='<p class="sub">Cargando repartidores…</p>';d.showModal();
+  let rs;try{rs=await rpc('admin_repartidores_lista')}catch(e){d.innerHTML=`<p class="err">${esc(e.message)}</p><div class="acciones"><button class="btn sec" id="dCan">Cerrar</button></div>`;$('#dCan').onclick=()=>d.close();return}
+  const ya=new Set(actuales.map(f=>f.repartidor_id));
+  const l=rs.filter(r=>r.activo&&r.estado_cuenta!=='pendiente'&&!ya.has(r.id));
+  d.innerHTML=`<h2 style="margin-top:0">Añadir repartidor fijo a ${esc(x.local||nombre(x))}</h2>
+   <div class="form"><label class="ancho">Repartidor<select id="fjR">${l.map(r=>`<option value="${r.id}">${esc(nombre(r))}${r.en_linea?' · conectado':''}</option>`).join('')}</select></label>
+   <label class="ancho">Hasta (opcional)<input id="fjH" type="date"></label></div>
+   <p class="err" id="dErr"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="dCan">Cancelar</button><button class="btn" id="dOk" ${l.length?'':'disabled'}>Añadir</button></div>`;
+  $('#dCan').onclick=()=>d.close();
+  $('#dOk').onclick=async()=>{const b=$('#dOk');b.disabled=true;$('#dErr').textContent='';
+    const h=$('#fjH').value?new Date($('#fjH').value+'T23:59:00').toISOString():null;
+    try{await rpc('admin_set_fijo',{p_local:x.id,p_rep:$('#fjR').value,p_activo:true,p_hasta:h});d.close();aviso('Repartidor fijo añadido');fijosLocal(x)}catch(e){$('#dErr').textContent=e.message;b.disabled=false}};
+}
+async function prioridadRep(x){
+  const c=$('#rlPri');if(!c)return;
+  let l,ls=[];try{l=await rpc('admin_prioridad_lista');ls=await rpc('admin_restaurantes')}catch(e){c.innerHTML=`<p class="sub">${esc(e.message)}</p>`;return}
+  if(selRep!==x.id||repTab!=='prioridad'||!$('#rlPri'))return;
+  const vig=l.filter(p=>p.vigente),mia=vig.find(p=>p.repartidor_id===x.id);
+  const hist=l.filter(p=>p.repartidor_id===x.id&&!p.vigente).slice(0,5);
+  c.innerHTML=`<div class="sub" style="margin-bottom:8px">Uso excepcional. Va primero al repartir ofertas entre los válidos y a menos de 1,5 km del local. No se salta ninguna regla (máximo 2 pedidos, rechazo, 45 s). Caduca siempre. El repartidor no lo ve. Hay ${vig.length} de 2 prioridades vigentes.</div>
+   ${mia?`<div class="as-r on"><div style="flex:1"><b>Prioridad vigente</b><div class="sub">${mia.local?'Preferido de '+esc(mia.local):'Global'} · hasta ${hora(mia.hasta)} · ${esc(mia.motivo)}</div></div><button class="btn sec peq" id="prQ">Quitar</button></div>`
+   :`<div class="form"><label class="ancho">Duración<select id="prD">${DUR_PRI.map(([t,h])=>`<option value="${h}">${t}</option>`).join('')}</select></label>
+     <label class="ancho">Alcance<select id="prA"><option value="">Global (cualquier local)</option>${ls.map(r=>`<option value="${r.id}">Preferido de ${esc(r.local||nombre(r))}</option>`).join('')}</select></label>
+     <label class="ancho">Motivo (obligatorio)<select id="prM">${MOTIVOS_PRI.map(m=>`<option>${m}</option>`).join('')}</select></label>
+     <label class="ancho oculto" id="prOL">Cuéntalo en una frase<input id="prO" type="text"></label></div>
+     <p class="err" id="prE"></p><button class="btn" id="prOk" ${vig.length>=2?'disabled':''}>${vig.length>=2?'Ya hay 2 prioridades vigentes':'Dar prioridad'}</button>`}
+   ${hist.length?`<h3 style="margin:16px 0 4px">Anteriores</h3>${hist.map(p=>`<div class="sub">${diaTxt(p.desde)} · ${p.local?esc(p.local):'Global'} · ${esc(p.motivo)}${p.revocada?' · quitada':''}</div>`).join('')}`:''}`;
+  if($('#prQ'))$('#prQ').onclick=async()=>{try{await rpc('admin_quitar_prioridad',{p_id:mia.id});aviso('Prioridad quitada');prioridadRep(x)}catch(e){aviso(e.message,1)}};
+  if($('#prM'))$('#prM').onchange=()=>$('#prOL').classList.toggle('oculto',$('#prM').value!=='Otro');
+  if($('#prOk'))$('#prOk').onclick=async()=>{
+    const mo=$('#prM').value==='Otro'?$('#prO').value.trim():$('#prM').value;if(!mo){$('#prE').textContent='Cuéntalo en una frase';return}
+    const h=+$('#prD').value,hasta=h===0?finDeHoy():new Date(Date.now()+h*3600e3-(h===168?60e3:0));
+    if(hasta<=new Date()){$('#prE').textContent='Ya pasó la hora de fin de hoy: elige otra duración';return}
+    $('#prOk').disabled=true;
+    try{await rpc('admin_dar_prioridad',{p_rep:x.id,p_hasta:hasta.toISOString(),p_motivo:mo,p_local:$('#prA').value||null});aviso('Prioridad concedida');prioridadRep(x)}catch(e){$('#prE').textContent=e.message;$('#prOk').disabled=false}};
+}
 /* ---------- Asignación manual (excepcional) ---------- */
 async function gestionPedidosRep(x){
   const c=$('#rlGest');if(!c)return;
@@ -988,7 +1044,7 @@ async function asignarPedido(id,repPre){
 }
 
 /* ---------- Administradores, roles y permisos (solo el principal) ---------- */
-const PERMISOS=[['asignar_oferta','Asignar a mano (oferta)'],['imponer','Imponer pedido'],['ver_documentos','Ver DNI y documentos'],['exportar_csv','Exportar CSV'],['prioridad_fijos','Prioridad y fijos (fase siguiente)']];
+const PERMISOS=[['asignar_oferta','Asignar a mano (oferta)'],['imponer','Imponer pedido'],['ver_documentos','Ver DNI y documentos'],['exportar_csv','Exportar CSV'],['prioridad_fijos','Prioridad y repartidores fijos']];
 const ROLES={administrador:['Administrador','Todo el panel, incluido imponer pedidos, DNI, CSV y finanzas.'],coordinador:['Coordinador de reparto','Día a día: mapa, pedidos, crear pedido y asignar con oferta. Sin imponer, DNI, CSV ni finanzas.'],atencion:['Atención al cliente','Consulta de pedidos, chat, avisos y reportes. Sin asignar ni datos sensibles.']};
 const ROL_CORTO={administrador:'Admin',coordinador:'Coordinador',atencion:'Atención'};
 const chipRol=(r,corto)=>`<span class="chapa ${r==='administrador'?'f':r==='coordinador'?'':'v'}" style="flex:none">${corto?ROL_CORTO[r]:ROLES[r]?ROLES[r][0]:esc(r)}</span>`;
@@ -1013,7 +1069,7 @@ function pintarAdmins(){
   <div style="margin:16px 0 6px" class="sub">Rol</div>
   ${fija?`<div>${chipRol('administrador')} <span class="sub">${ROLES.administrador[1]}</span></div>`:`<select id="admRol" class="cm" style="font-size:16px;padding:10px;border-radius:10px">${Object.keys(ROLES).map(r=>`<option value="${r}" ${a.rol===r?'selected':''}>${ROLES[r][0]}</option>`).join('')}</select><div class="sub" style="margin-top:6px" id="admRolD">${ROLES[a.rol]?ROLES[a.rol][1]:''}</div><div class="sub">Al cambiar de rol, los permisos de abajo vuelven a los de ese rol.</div>`}
   <div style="margin:18px 0 4px" class="sub">Permisos</div>
-  ${PERMISOS.map(([k,t])=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--borde)" class="cm"><span>${t}</span><button class="sw2 ${a[k]?'on':''}" data-pa="${a.id}" data-pk="${k}" ${fija||k==='prioridad_fijos'?'disabled':''} aria-label="${k}"></button></div>`).join('')}
+  ${PERMISOS.map(([k,t])=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--borde)" class="cm"><span>${t}</span><button class="sw2 ${a[k]?'on':''}" data-pa="${a.id}" data-pk="${k}" ${fija?'disabled':''} aria-label="${k}"></button></div>`).join('')}
   ${fija?'':`<div class="acciones" style="margin-top:20px"><button class="btn sec peq" id="admClave">Restablecer contraseña</button>${a.activo?'<button class="btn mal peq" id="admOff">Deshabilitar</button>':'<button class="btn ok peq" id="admOn">Habilitar</button>'}</div>`}`;
   if(fija)return;
   $('#admRol').onchange=async e=>{if(!confirm('Cambiar el rol restablece sus permisos a los del nuevo rol. ¿Seguir?')){e.target.value=a.rol;return}
@@ -1097,8 +1153,9 @@ async function pintarDet(){
   <div class="re-k"><div><div class="sub">Este mes</div><div class="re-v">${x.pedidos_mes} pedidos</div><div class="sub">${eur(x.importe_mes)}</div></div><div><div class="sub">Tarifa por reparto (€)</div><input class="tarin" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}" style="margin-top:6px;font-size:20px;font-weight:800;color:var(--naranja);width:130px"><div class="sub" style="margin-top:4px">Escribe el importe y pulsa Enter</div></div><div><div class="sub">Contacto</div><div class="re-v" style="font-size:16px">${esc(nombre(x))}</div><div class="sub">${esc(x.telefono||x.telefono_local||'')}</div></div></div>
   ${x.lat!=null?'<div id="dMapa" class="re-m"></div>':`<div class="re-m sin"><b>Sin ubicación fijada</b><span class="sub">Sin ella no se puede calcular la distancia al cliente. Pulsa Editar datos para colocarla.</span></div>`}
   <div class="re-g">${dato('Correo',x.email)}${dato('Teléfono',x.telefono)}${dato('Teléfono del local',x.telefono_local)}${dato('CIF',x.cif)}</div>
-  <div class="acciones" style="margin-top:18px"><button class="btn peq" data-ficha="${x.id}">Ficha completa</button><button class="btn sec peq" data-ed="${x.id}">Editar datos</button>${x.activo?`<button class="btn mal peq" data-act="${x.id}" data-v="0">Deshabilitar</button>`:`<button class="btn ok peq" data-act="${x.id}" data-v="1">Habilitar</button>`}<button class="btn sec peq" data-del="${x.id}" style="margin-left:auto">Eliminar</button></div>`;
+  <div id="reFijos" style="margin-top:18px"></div><div class="acciones" style="margin-top:18px"><button class="btn peq" data-ficha="${x.id}">Ficha completa</button><button class="btn sec peq" data-ed="${x.id}">Editar datos</button>${x.activo?`<button class="btn mal peq" data-act="${x.id}" data-v="0">Deshabilitar</button>`:`<button class="btn ok peq" data-act="${x.id}" data-v="1">Habilitar</button>`}<button class="btn sec peq" data-del="${x.id}" style="margin-left:auto">Eliminar</button></div>`;
   enlazarAcciones('restaurante');
+  fijosLocal(x);
   const ti=c.querySelector('[data-tar]');
   ti.addEventListener('keydown',e=>{if(e.key==='Enter')ti.blur()});
   ti.addEventListener('change',async()=>{
