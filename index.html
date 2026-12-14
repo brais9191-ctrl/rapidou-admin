@@ -285,9 +285,9 @@ function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e
 async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new Error(error.message);return data}
 
 /* Pantallas visibles según el rol (ayuda visual: la seguridad real está en la base de datos) */
-const ROL_OCULTO={coordinador:['finanzas','altas','permisos','equidad','zonas','salud','app','actividad'],atencion:['mapa','crear','curso','repartidores','restaurantes','altas','finanzas','zonas','actividad','salud','app','permisos','equidad']};
+const ROL_OCULTO={coordinador:['finanzas','altas','permisos','equidad','zonas','salud','app','actividad'],atencion:['mapa','crear','curso','repartidores','grupos','restaurantes','altas','finanzas','zonas','actividad','salud','app','permisos','equidad']};
 const pantallaVisible=id=>id==='permisos'?!!perm.principal:!(ROL_OCULTO[perm.rol]||[]).includes(id);
-const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['mapa','Mapa de reparto'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['mapa','Mapa de reparto'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 const ALTAS=[['solicitudes','Solicitudes'],['documentos','Documentos'],['eliminadas','Eliminadas']];
 let sub='solicitudes';const cnt={};
@@ -326,7 +326,7 @@ function ir(id){
   if(!PESTANAS.some(p=>p[0]===id)||!pantallaVisible(id))id='resumen';
   actual=id;location.hash=id==='altas'?sub:id;pintarNav();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
-  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,mapa:vMapaReparto,permisos:vPermisos,equidad:vEquidad,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,chat:vChat,contactos:vContactos,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
+  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,mapa:vMapaReparto,permisos:vPermisos,equidad:vEquidad,grupos:vGrupos,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,chat:vChat,contactos:vContactos,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
   const run=async()=>{try{if(id==='repartidores'||id==='mapa'||id==='zonas')await cargarMapa();await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
   const cada={altas:sub==='solicitudes'?15000:0,resumen:15000,curso:10000,mapa:5000,repartidores:30000,pedidos:15000,reportes:30000,chat:5000,contactos:30000}[id];
@@ -989,8 +989,62 @@ async function fijosLocal(x){
    <div class="sub" style="margin:4px 0 8px">Reciben primero la oferta de este local (45 s, con las reglas de siempre). Siguen repartiendo para otros locales.</div>
    ${l.length?l.map(f=>`<div class="as-r"><div style="flex:1;min-width:0"><b>${esc(f.nombre||'Repartidor')}</b><div class="sub">${f.en_linea?'Conectado':'Desconectado'} · ${f.hasta?'hasta '+diaTxt(f.hasta):'sin fecha de fin'}</div></div>${puede?`<button class="btn sec peq" data-qf="${f.repartidor_id}">Quitar</button>`:''}</div>`).join(''):'<p class="sub">Este local no tiene repartidores fijos.</p>'}
    ${puede&&l.length<3?'<button class="btn peq" id="fjMas" style="margin-top:8px">+ Añadir repartidor fijo</button>':''}</div>`;
+  try{const g=await rpc('admin_grupos_de_local',{p_local:x.id});if(selLoc===x.id&&$('#reFijos')&&g.length)c.firstElementChild.insertAdjacentHTML('beforeend',`<div class="sub" id="fjGr" style="margin-top:10px">Grupos que atienden este local: ${g.map(q=>`<b>${esc(q.nombre)}</b> (${q.miembros} repartidores)`).join(', ')}. Se gestionan en Personas → Grupos.</div>`)}catch(e){}
   c.querySelectorAll('[data-qf]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Quitar a este repartidor como fijo del local?'))return;try{await rpc('admin_set_fijo',{p_local:x.id,p_rep:b.dataset.qf,p_activo:false});aviso('Repartidor quitado');fijosLocal(x)}catch(e){aviso(e.message,1)}});
   if($('#fjMas'))$('#fjMas').onclick=()=>añadirFijo(x,l);
+}
+
+let selGr=null;
+async function elegirDlg(titulo,opciones,vacio){
+  return new Promise(res=>{
+    const d=$('#dlg');
+    d.innerHTML=`<h2 style="margin-top:0">${esc(titulo)}</h2><div class="form"><label class="ancho">Elegir<select id="elSel">${opciones.map(o=>`<option value="${esc(String(o[0]))}">${esc(o[1])}</option>`).join('')}</select></label></div>${opciones.length?'':`<p class="sub">${esc(vacio||'No hay nada que añadir.')}</p>`}
+     <div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="dCan">Cancelar</button><button class="btn" id="dOk" ${opciones.length?'':'disabled'}>Añadir</button></div>`;
+    d.showModal();
+    $('#dCan').onclick=()=>{d.close();res(null)};
+    $('#dOk').onclick=()=>{const v=$('#elSel').value;d.close();res(v)};
+    d.onclose=()=>res(null);
+  });
+}
+async function vGrupos(){
+  $('#main').innerHTML=`<h1>Grupos de repartidores</h1><p class="sub cm" style="margin-bottom:12px">Un grupo reúne repartidores que atienden primero ciertos locales. Reciben antes la oferta (45 s, con las reglas de siempre) y siguen repartiendo para los demás. Solo lo ves tú; el repartidor no lo ve.</p><div id="grW"><p class="sub">Cargando…</p></div>`;
+  await pintarGrupos();
+}
+async function pintarGrupos(){
+  let g;try{g=await rpc('admin_grupos_lista')}catch(e){if(actual==='grupos')$('#grW').innerHTML=`<p class="err">${esc(e.message)}</p>`;return}
+  if(actual!=='grupos')return;
+  const puede=!!perm.prioridad_fijos;
+  if(!selGr||!g.some(q=>q.id===selGr))selGr=g.length?g[0].id:null;
+  const q=g.find(z=>z.id===selGr);
+  const chip=(t,attr,id)=>`<span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,122,26,.12);border:1px solid rgba(255,122,26,.45);color:inherit;border-radius:999px;padding:6px 12px;margin:0 6px 6px 0;font-size:15px">${esc(t)}${puede?`<button ${attr}="${id}" title="Quitar" style="border:0;background:none;cursor:pointer;font-size:16px;line-height:1;color:var(--rojo)">✕</button>`:''}</span>`;
+  $('#grW').innerHTML=`<div style="display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:16px;align-items:start">
+   <div>${g.map(z=>`<button class="as-r" data-gr="${z.id}" style="width:100%;text-align:left;cursor:pointer;margin-bottom:8px;border:2px solid ${z.id===selGr?'var(--naranja)':'var(--borde)'};border-radius:12px;background:var(--tarjeta);color:inherit;padding:12px"><div style="flex:1;min-width:0"><b style="font-size:17px">${esc(z.nombre)}</b><div class="sub">${z.miembros.length} repartidores · ${z.locales.length} locales${z.activo?'':' · en pausa'}</div></div></button>`).join('')||'<p class="sub">Todavía no hay grupos.</p>'}
+    ${puede?'<button class="btn" id="grNew" style="width:100%">+ Nuevo grupo</button>':''}</div>
+   <div id="grD">${q?`<div style="background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;padding:16px">
+     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:20px">${esc(q.nombre)}</b>${puede?`<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec peq" id="grRen">Renombrar</button><button class="btn sec peq" id="grPau">${q.activo?'Pausar':'Reactivar'}</button><button class="btn sec peq" id="grDel">Eliminar</button></span>`:''}</div>
+     ${q.activo?'':'<div class="rl-nota sub" style="margin:8px 0;padding:8px 12px;background:rgba(255,193,7,.12);border-radius:10px">Grupo en pausa: no influye en el reparto.</div>'}
+     <div style="margin-top:14px"><b>Repartidores</b> <span class="sub">(${q.miembros.length} de 10)</span><div style="margin-top:8px">${q.miembros.map(m=>chip(m.nombre+(m.en_linea?' · conectado':''),'data-qm',m.id)).join('')||'<span class="sub">Sin repartidores.</span>'}${puede&&q.miembros.length<10?'<button class="btn sec peq" id="grAddM">+ Añadir</button>':''}</div></div>
+     <div style="margin-top:14px"><b>Locales que atiende</b><div style="margin-top:8px">${q.locales.map(l=>chip(l.nombre,'data-ql',l.id)).join('')||'<span class="sub">Sin locales: el grupo no influye hasta que añadas alguno.</span>'}${puede?'<button class="btn sec peq" id="grAddL">+ Añadir local</button>':''}</div></div>
+    </div>`:'<p class="sub">Crea un grupo para empezar.</p>'}</div></div>`;
+  const go=async(f,ok)=>{try{await f();if(ok)aviso(ok);await pintarGrupos()}catch(e){aviso(e.message,1)}};
+  document.querySelectorAll('[data-gr]').forEach(b=>b.onclick=()=>{selGr=Number(b.dataset.gr);pintarGrupos()});
+  if($('#grNew'))$('#grNew').onclick=async()=>{const n=prompt('Nombre del grupo (por ejemplo: Equipo centro)');if(!n||!n.trim())return;go(async()=>{selGr=await rpc('admin_grupo_guardar',{p_id:null,p_nombre:n.trim(),p_activo:true})},'Grupo creado')};
+  if(!q)return;
+  if($('#grRen'))$('#grRen').onclick=()=>{const n=prompt('Nuevo nombre',q.nombre);if(!n||!n.trim()||n.trim()===q.nombre)return;go(()=>rpc('admin_grupo_guardar',{p_id:q.id,p_nombre:n.trim(),p_activo:q.activo}),'Nombre cambiado')};
+  if($('#grPau'))$('#grPau').onclick=()=>go(()=>rpc('admin_grupo_guardar',{p_id:q.id,p_nombre:q.nombre,p_activo:!q.activo}),q.activo?'Grupo en pausa':'Grupo reactivado');
+  if($('#grDel'))$('#grDel').onclick=()=>{if(!confirm('¿Eliminar el grupo "'+q.nombre+'"? Los repartidores y locales no se borran.'))return;go(()=>rpc('admin_grupo_eliminar',{p_grupo:q.id}),'Grupo eliminado')};
+  document.querySelectorAll('[data-qm]').forEach(b=>b.onclick=()=>go(()=>rpc('admin_grupo_set_miembro',{p_grupo:q.id,p_rep:b.dataset.qm,p_activo:false}),'Repartidor quitado'));
+  document.querySelectorAll('[data-ql]').forEach(b=>b.onclick=()=>go(()=>rpc('admin_grupo_set_local',{p_grupo:q.id,p_local:b.dataset.ql,p_activo:false}),'Local quitado'));
+  if($('#grAddM'))$('#grAddM').onclick=async()=>{
+    let rs;try{rs=await rpc('admin_repartidores_lista')}catch(e){aviso(e.message,1);return}
+    const ya=new Set(q.miembros.map(m=>m.id));
+    const v=await elegirDlg('Añadir repartidor a '+q.nombre,rs.filter(r=>r.activo&&r.estado_cuenta!=='pendiente'&&!ya.has(r.id)).map(r=>[r.id,nombre(r)+(r.en_linea?' · conectado':'')]),'No quedan repartidores por añadir.');
+    if(v)go(()=>rpc('admin_grupo_set_miembro',{p_grupo:q.id,p_rep:v,p_activo:true}),'Repartidor añadido')};
+  if($('#grAddL'))$('#grAddL').onclick=async()=>{
+    let ls;try{ls=await rpc('admin_restaurantes')}catch(e){aviso(e.message,1);return}
+    const ya=new Set(q.locales.map(l=>l.id));
+    const v=await elegirDlg('Añadir local a '+q.nombre,ls.filter(l=>l.activo&&!ya.has(l.id)).map(l=>[l.id,l.local||nombre(l)]),'No quedan locales por añadir.');
+    if(v)go(()=>rpc('admin_grupo_set_local',{p_grupo:q.id,p_local:v,p_activo:true}),'Local añadido')};
 }
 async function añadirFijo(x,actuales){
   const d=$('#dlg');d.innerHTML='<p class="sub">Cargando repartidores…</p>';d.showModal();
