@@ -201,6 +201,20 @@ dialog{padding:16px}
 .chF{padding:10px;border-top:1px solid var(--borde);display:flex;gap:8px;flex-wrap:wrap}.chF textarea{flex:1;min-width:180px;background:#111;color:#fff;border:1px solid #333;border-radius:10px;padding:8px;font:inherit;resize:none}
 .tag{display:inline-block;background:#2a2a2a;border-radius:8px;padding:1px 8px;font-size:12px;margin:0 6px}.vacio{color:var(--gris);text-align:center}
 .chQ{display:flex;gap:6px;flex-wrap:wrap;padding:0 10px 8px}
+
+/* Cuentas (solo lectura) */
+.cu-kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}.cu-kp div{background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;padding:10px 12px}.cu-kp b{font-size:22px;display:block}.cu-kp span{color:var(--gris);font-size:12px}
+.cu-md{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:start}
+.cu-l{background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;overflow:hidden}
+.cu-r{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--borde);cursor:pointer}.cu-r:last-child{border:0}.cu-r:hover{background:#1b1b1b}.cu-r.sel{background:rgba(255,122,26,.12);box-shadow:inset 3px 0 0 var(--naranja)}
+.cu-r .x{flex:1;min-width:0}.cu-r .x b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cu-r small{color:var(--gris)}
+.cu-av{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#2a2a2a;color:var(--naranja);font-weight:800}
+.cu-st{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}.cu-st:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gris)}.cu-st.ok:before{background:var(--ok)}.cu-st.no:before{background:var(--rojo)}.cu-st.pe:before{background:#ffc247}
+.cu-tp{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;background:#2b1f12;color:var(--naranja)}.cu-tp.rep{background:#12261a;color:var(--ok)}.cu-tp.adm{background:#2a1530;color:#c88bff}
+.cu-f{background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;padding:16px;position:sticky;top:12px}.cu-f h2{margin:0 0 4px;font-size:18px}.cu-f .sec{margin:14px 0 4px;color:var(--naranja);font-weight:700;font-size:12px;text-transform:uppercase}
+.cu-f dl{margin:0;display:grid;grid-template-columns:120px 1fr;gap:4px 8px}.cu-f dt{color:var(--gris)}.cu-f dd{margin:0;word-break:break-word}
+.cu-vacio{padding:24px;text-align:center;color:var(--gris)}
+@media(max-width:800px){.cu-kp{grid-template-columns:repeat(2,1fr)}.cu-md{grid-template-columns:1fr}.cu-f{position:static}}
 </style>
 </head>
 <body>
@@ -266,7 +280,7 @@ const hora=iso=>iso?new Date(iso).toLocaleString('es-ES',{day:'2-digit',month:'2
 function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e?' e':'');d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3500)}
 async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new Error(error.message);return data}
 
-const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['restaurantes','Restaurantes'],['cuentas','Cuentas'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 const ALTAS=[['solicitudes','Solicitudes'],['documentos','Documentos'],['eliminadas','Eliminadas']];
 let sub='solicitudes';const cnt={};
@@ -304,7 +318,7 @@ function ir(id){
   if(!PESTANAS.some(p=>p[0]===id))id='resumen';
   actual=id;location.hash=id==='altas'?sub:id;pintarNav();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
-  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,chat:vChat,contactos:vContactos,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
+  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,restaurantes:vRestaurantes,cuentas:vCuentas,altas:vAltas,finanzas:vFinanzas,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,chat:vChat,contactos:vContactos,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
   const run=async()=>{try{if(id==='repartidores'||id==='zonas')await cargarMapa();await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
   const cada={altas:sub==='solicitudes'?15000:0,resumen:15000,curso:10000,repartidores:5000,pedidos:15000,reportes:30000,chat:5000,contactos:30000}[id];
@@ -870,6 +884,47 @@ function enlazarAcciones(tipo){
 let selLoc=null,fLoc='todos',loMapa=null;
 const iniciales=n=>{const p=String(n||'?').split(/\s+/).filter(w=>w.length>2);return((p[0]||n||'?')[0]+(p[1]?p[1][0]:'')).toUpperCase()};
 const pendiente=v=>!v||/pendiente/i.test(v);
+
+/* ---------- Cuentas (solo lectura: nadie edita nada desde aquí) ---------- */
+let cuL=[],cuF='todas',cuQ='',cuSel=null;
+const cuTipo=x=>x.tipo==='admin'?['Admin','adm']:x.tipo==='repartidor'?['Repartidor','rep']:['Negocio',''];
+const cuNom=x=>x.tipo==='restaurante'?(x.local||nombre(x)||x.email):(nombre(x)||x.email||'Sin nombre');
+// Estado visible: eliminada > desactivada > pendiente/rechazada > inactiva (sin entrar en 30 días) > activa
+function cuEst(x){
+  if(x.eliminada)return['Eliminada','no'];
+  if(!x.activo)return['Desactivada','no'];
+  if(x.estado_cuenta&&x.estado_cuenta!=='aprobada')return[x.estado_cuenta==='rechazada'?'Rechazada':'Pendiente',x.estado_cuenta==='rechazada'?'no':'pe'];
+  if(!x.ultimo_acceso||Date.now()-new Date(x.ultimo_acceso)>30*864e5)return['Inactiva',''];
+  return[x.en_linea?'Activa · en línea':'Activa','ok']}
+const cuFecha=iso=>iso?new Date(iso).toLocaleDateString('es-ES'):'—';
+async function vCuentas(){
+  cuL=await rpc('admin_cuentas');if(actual!=='cuentas')return;
+  if(!$('#cuLista')){
+    $('#main').innerHTML=`<h1>Cuentas</h1><div class="sub">Quién tiene acceso a RapidOU. Solo lectura: las contraseñas nunca se muestran.</div><div class="cu-kp" id="cuKp"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center"><input id="cuQ" placeholder="Buscar por nombre, correo o teléfono" style="flex:1;min-width:220px;background:var(--tarjeta);border:1px solid var(--borde);border-radius:10px;padding:9px 12px;color:#fff"><span class="chips" id="cuChips"></span></div>
+    <div class="cu-md"><div class="cu-l" id="cuLista"></div><div id="cuFicha"></div></div>`;
+    $('#cuQ').value=cuQ;$('#cuQ').oninput=e=>{cuQ=e.target.value;cuPintar()}}
+  cuPintar()}
+function cuPintar(){
+  const n=f=>cuL.filter(f).length;
+  const FILT={todas:['Todas',x=>true],restaurante:['Negocios',x=>x.tipo==='restaurante'],repartidor:['Repartidores',x=>x.tipo==='repartidor'],admin:['Admins',x=>x.tipo==='admin']};
+  $('#cuKp').innerHTML=[[cuL.length,'Cuentas totales'],[n(x=>cuEst(x)[1]==='ok'),'Activas'],[n(x=>cuEst(x)[0]==='Inactiva'),'Sin acceso en 30 días'],[n(x=>x.eliminada||!x.activo),'Desactivadas o eliminadas']].map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join('');
+  $('#cuChips').innerHTML=Object.entries(FILT).map(([k,[t,f]])=>`<button class="chip${cuF===k?' on':''}" data-k="${k}">${t} ${n(f)}</button>`).join('');
+  $('#cuChips').querySelectorAll('button').forEach(b=>b.onclick=()=>{cuF=b.dataset.k;cuPintar()});
+  const q=cuQ.trim().toLowerCase();
+  const l=cuL.filter(FILT[cuF][1]).filter(x=>!q||[cuNom(x),x.email,x.telefono,x.local,nombre(x)].some(v=>String(v||'').toLowerCase().includes(q)));
+  $('#cuLista').innerHTML=l.length?l.map(x=>{const[et,ec]=cuEst(x),[tt]=cuTipo(x);return`<div class="cu-r${x.id===cuSel?' sel':''}" data-id="${esc(x.id)}"><span class="cu-av">${inicial(cuNom(x))}</span><div class="x"><b>${esc(cuNom(x))}</b><small>${tt} · ${x.ultimo_acceso?hace(x.ultimo_acceso):'nunca ha entrado'}</small></div><span class="cu-st ${ec}">${esc(et)}</span></div>`}).join(''):'<div class="cu-vacio">Ninguna cuenta coincide.</div>';
+  $('#cuLista').querySelectorAll('.cu-r').forEach(r=>r.onclick=()=>{cuSel=r.dataset.id;cuPintar();if(innerWidth<=800)$('#cuFicha').scrollIntoView({behavior:'smooth'})});
+  const x=cuL.find(c=>c.id===cuSel);
+  $('#cuFicha').innerHTML=x?cuFichaHtml(x):'<div class="cu-f"><div class="sub">Toca una cuenta para ver su ficha.</div></div>';
+  $('#cuFicha').querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir))}
+function cuFichaHtml(x){
+  const[et,ec]=cuEst(x),[tt,tc]=cuTipo(x),dest=x.tipo==='repartidor'?['repartidores','Ver en Repartidores']:x.tipo==='restaurante'?['restaurantes','Ver en Restaurantes']:null;
+  const f=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`;
+  return`<div class="cu-f"><h2>${esc(cuNom(x))}</h2><span class="cu-tp ${tc}">${tt}</span> <span class="cu-st ${ec}" style="margin-left:6px">${esc(et)}</span>
+  <div class="sec">Contacto</div><dl>${f('Correo',esc(x.email||'—'))}${f('Teléfono',esc(x.telefono||'—'))}${x.tipo==='restaurante'&&nombre(x)?f('Titular',esc(nombre(x))):''}</dl>
+  <div class="sec">Cuenta</div><dl>${f('Alta',cuFecha(x.creado_en))}${f('Último acceso',x.ultimo_acceso?`${hace(x.ultimo_acceso)} (${hora(x.ultimo_acceso)})`:'Nunca ha entrado')}${f('Correo confirmado',x.correo_confirmado?'Sí':'No')}${x.tipo==='repartidor'?f('Documento',x.doc_verificado?'Verificado':'Sin verificar'):''}</dl>
+  ${dest?`<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-ir="${dest[0]}">${dest[1]}</button><button class="btn sec" data-ir="documentos">Documentos</button></div>`:''}</div>`}
 async function vRestaurantes(){
   locs=await rpc('admin_restaurantes');
   $('#main').innerHTML=`<h1>Restaurantes</h1><p class="sub">Elige un local de la lista para ver y gestionar todo desde la misma pantalla.</p>
