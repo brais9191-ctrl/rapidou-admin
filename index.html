@@ -61,6 +61,7 @@ h1{font-size:26px;margin:0 0 16px}h2{font-size:17px;margin:26px 0 10px}
 .ing{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;margin-top:6px}.inc{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--borde);background:#141417;margin-bottom:8px}.inb{display:flex;height:8px;border-radius:5px;overflow:hidden;background:#222;margin-top:6px}.inb i{display:block;height:8px}.inl{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--gris);margin:4px 0 12px}@media(max-width:900px){.ing{grid-template-columns:minmax(0,1fr)}}
 .btn.peq{padding:5px 11px;font-size:13px}.btn:disabled{opacity:.5;cursor:wait}
 .chapa{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:#2a2a2a;color:var(--claro);white-space:nowrap}
+.bl{margin:6px 0;border-radius:8px;padding:6px 9px;font-size:12px;font-weight:600;line-height:1.3;border:1px solid}.bl.p{background:rgba(196,181,253,.14);border-color:rgba(196,181,253,.5);color:#C4B5FD}.bl.o{background:rgba(134,239,172,.12);border-color:rgba(134,239,172,.45);color:#86EFAC}.bl.f{background:rgba(255,179,0,.12);border-color:rgba(255,179,0,.5);color:#FFB300}
 .chapa.f{background:var(--naranja);color:#000}.chapa.v{background:rgba(76,217,100,.18);color:var(--ok)}.chapa.r{background:rgba(255,90,77,.18);color:var(--rojo)}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--borde);vertical-align:top}
 th{color:var(--gris);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
@@ -273,6 +274,13 @@ details.fs>.fin{padding:0 16px 14px}
 .grid{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
 .pd-ls{max-height:calc(100vh - 300px)}
 }
+
+/* Operaciones (agente, fase 1) */
+.op-k{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0;max-width:1100px}.op-k .k{background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;padding:12px 14px}.op-k .k b{display:block;font-size:28px;line-height:1.1}.op-k .k span{font-size:13px;color:var(--gris)}.op-k .k.r b{color:var(--rojo)}.op-k .k.a b{color:#ffc14d}.op-k .k.v b{color:var(--ok)}
+.op-g{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;max-width:1100px;align-items:start}@media(max-width:1000px){.op-g{grid-template-columns:1fr}}
+.op-al{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:#222;margin-bottom:8px;border-left:5px solid #777}.op-al.r{border-color:var(--rojo)}.op-al.a{border-color:#ffc14d}.op-al.vista{opacity:.6}
+.op-al .tx{flex:1;min-width:0}.op-al .tx b{display:block;font-size:15px}.op-al .tx span{font-size:13px;color:var(--gris)}.op-al .m{font-weight:800;white-space:nowrap}.op-al.r .m{color:var(--rojo)}.op-al.a .m{color:#ffc14d}
+.op-al .btn{min-height:44px}.op-inf p{margin:6px 0;font-size:14px}.op-inf .h{color:var(--gris);font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -342,10 +350,10 @@ async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new E
 /* Pantallas visibles según el rol (ayuda visual: la seguridad real está en la base de datos) */
 const ROL_OCULTO={coordinador:['finanzas','zonareparto','altas','permisos','equidad','zonas','salud','app','actividad'],atencion:['mapa','crear','curso','repartidores','grupos','restaurantes','altas','finanzas','zonareparto','zonas','actividad','salud','app','permisos','equidad']};
 const pantallaVisible=id=>id==='permisos'?!!perm.principal:!(ROL_OCULTO[perm.rol]||[]).includes(id);
-const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['mapa','Mapa de reparto'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas'],['zonareparto','Zona de reparto']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['operaciones','Operaciones'],['mapa','Mapa de reparto'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas'],['zonareparto','Zona de reparto']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 // Iconos del menú (diseño A, 15 dic)
-const ICONOS={resumen:'📊',curso:'🛵',mapa:'🗺️',crear:'➕',pedidos:'📋',incidencias:'⚠️',repartidores:'🧑‍🦱',grupos:'👥',restaurantes:'🍽️',altas:'📄',finanzas:'💶',zonareparto:'📍',chat:'💬',contactos:'🌐',avisos:'📣',reportes:'🚩',feedback:'⭐',permisos:'🔐',equidad:'⚖️',zonas:'🧭',actividad:'🕑',salud:'❤️‍🩹',app:'📱'};
+const ICONOS={resumen:'📊',curso:'🛵',operaciones:'🚨',mapa:'🗺️',crear:'➕',pedidos:'📋',incidencias:'⚠️',repartidores:'🧑‍🦱',grupos:'👥',restaurantes:'🍽️',altas:'📄',finanzas:'💶',zonareparto:'📍',chat:'💬',contactos:'🌐',avisos:'📣',reportes:'🚩',feedback:'⭐',permisos:'🔐',equidad:'⚖️',zonas:'🧭',actividad:'🕑',salud:'❤️‍🩹',app:'📱'};
 const ALTAS=[['solicitudes','Solicitudes'],['documentos','Documentos'],['eliminadas','Eliminadas']];
 let sub='solicitudes';const cnt={};
 let perm={},canal=null,rtT=null;let filtroRep='',soloLinea=true,selRep=null,repMk={},filtroLoc='';let actual='resumen',timer=null,mapa=null,capa=null,reps=[],locs=[],centrado=false;
@@ -383,11 +391,38 @@ function ir(id){
   if(!PESTANAS.some(p=>p[0]===id)||!pantallaVisible(id))id='resumen';
   actual=id;location.hash=id==='altas'?sub:id;pintarNav();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
-  const f={resumen:vResumen,curso:vCurso,crear:vCrear,repartidores:vRepartidores,mapa:vMapaReparto,permisos:vPermisos,equidad:vEquidad,grupos:vGrupos,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,zonareparto:vZonaReparto,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,chat:vChat,contactos:vContactos,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
+  const f={resumen:vResumen,curso:vCurso,operaciones:vOperaciones,crear:vCrear,repartidores:vRepartidores,mapa:vMapaReparto,permisos:vPermisos,equidad:vEquidad,grupos:vGrupos,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,zonareparto:vZonaReparto,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,chat:vChat,contactos:vContactos,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
   const run=async()=>{try{if(id==='repartidores'||id==='mapa'||id==='zonas'||id==='zonareparto')await cargarMapa();await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
-  const cada={altas:sub==='solicitudes'?15000:0,resumen:15000,curso:10000,mapa:5000,repartidores:30000,pedidos:15000,reportes:30000,chat:5000,contactos:30000}[id];
+  const cada={altas:sub==='solicitudes'?15000:0,resumen:15000,curso:10000,operaciones:15000,mapa:5000,repartidores:30000,pedidos:15000,reportes:30000,chat:5000,contactos:30000}[id];
   if(cada)timer=setInterval(()=>{if(!document.hidden&&!$('#dlg').open)run()},cada);
+}
+
+
+/* ---------- Operaciones (agente de operaciones, fase 1: alertas + informe del día) ---------- */
+let opFiltro='abiertas';
+const OP_TIPO={sin_repartidor:['Sin repartidor','min'],rechazos:['Rechazos en cadena','×'],sin_recoger:['Aceptado sin recoger','min'],sin_entregar:['Recogido sin entregar','min'],retraso_total:['Retraso total','min'],reasignado:['Reasignado por admin','×']};
+async function vOperaciones(){
+  const [al,inf]=await Promise.all([rpc('admin_agente_alertas',{p_estado:opFiltro}),rpc('admin_agente_informe').catch(()=>null)]);
+  const [abiertas,urg]=opFiltro==='abiertas'?[al,al.filter(x=>x.gravedad==='urgente')]:await Promise.all([rpc('admin_agente_alertas',{p_estado:'abiertas'}),rpc('admin_agente_alertas',{p_estado:'urgentes'})]);
+  const nU=urg.length,nA=abiertas.length-nU;
+  const fila=x=>{const [t,u]=OP_TIPO[x.tipo]||[x.tipo,''];const m=x.valor+(u==='min'?' min':'×');
+    return `<div class="op-al ${x.gravedad==='urgente'?'r':'a'}${x.vista_en&&!x.resuelta_en?' vista':''}"><div class="tx"><b>${esc(t)} · pedido ${x.pedido_id}</b><span>${esc(x.local||'')} · ${esc(x.estado)}${x.resuelta_en?' · cerrada '+hora(x.resuelta_en):x.vista_en?' · vista':''}</span></div><div class="m">${m}</div>${!x.vista_en&&!x.resuelta_en?`<button class="btn sec peq" data-vista="${x.id}">Marcar vista</button>`:''}</div>`};
+  const lista=(tit,l)=>l.length?`<div class="card" style="margin-bottom:10px"><h3 style="margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--gris)">${tit}</h3>${l.map(fila).join('')}</div>`:'';
+  const cuerpo=opFiltro==='cerradas'||opFiltro==='vistas'?lista(opFiltro==='cerradas'?'Cerradas en las últimas 24 h':'Vistas, aún abiertas',al):(lista('Urgente ahora',al.filter(x=>x.gravedad==='urgente'))+lista('Avisos',al.filter(x=>x.gravedad!=='urgente')));
+  const d=inf&&inf.datos,t=d&&d.tiempos_min||{};
+  const informe=inf?`<div class="card op-inf"><h3 style="margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--gris)">Informe del ${esc(inf.dia)}</h3>
+    <p><b>${d.pedidos}</b> pedidos · ${d.entregados} entregados · ${d.cancelados} cancelados · ${d.reasignados} reasignados</p>
+    <p>Tiempo total: mediana ${t.total_mediana??'sin dato'} min · p90 ${t.total_p90??'sin dato'} min <span class="sub">(muestra ${t.muestra??0})</span></p>
+    ${inf.texto?`<div class="h">Lectura (redactada por IA)</div><p style="white-space:pre-line">${esc(inf.texto)}</p>`:'<p class="sub">Este día el informe solo lleva cifras.</p>'}
+    <p class="sub">Enviado ${inf.enviado_en?hora(inf.enviado_en):'no'} · cifras de la base de datos, lectura de IA.</p></div>`
+    :`<div class="card op-inf"><h3 style="margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--gris)">Informe diario</h3><p class="sub">Todavía no hay informes. Se generará cada noche a las 23:30 cuando el envío esté activado.</p></div>`;
+  $('#main').innerHTML=`<h1>Operaciones</h1><div class="sub">Alertas automáticas de pedidos, cada minuto. Solo consulta: no cambian ningún pedido. Umbrales: sin repartidor 5 y 10 min, sin recoger 25 y 35, sin entregar 20 y 30, retraso total 45 y 60.</div>
+  <div class="op-k"><div class="k r"><b>${nU}</b><span>Urgentes</span></div><div class="k a"><b>${nA}</b><span>Avisos</span></div><div class="k v"><b>${abiertas.filter(x=>x.vista_en).length}</b><span>Ya vistas</span></div></div>
+  <div class="chips" style="margin-bottom:12px">${[['abiertas','Abiertas'],['urgentes','Urgentes'],['vistas','Vistas'],['cerradas','Cerradas 24 h']].map(([k,tx])=>`<button class="chip ${k===opFiltro?'on':''}" data-opf="${k}">${tx}</button>`).join('')}</div>
+  <div class="op-g"><div>${cuerpo||'<div class="vacio">Sin alertas. Todo en orden.</div>'}</div><div>${informe}</div></div>`;
+  document.querySelectorAll('[data-opf]').forEach(b=>b.onclick=()=>{opFiltro=b.dataset.opf;vOperaciones()});
+  document.querySelectorAll('[data-vista]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await rpc('admin_agente_marcar_vista',{p_id:+b.dataset.vista});vOperaciones()}catch(e){aviso(e.message,1);b.disabled=false}});
 }
 
 /* ---------- Resumen ---------- */
@@ -473,7 +508,7 @@ async function verFotoPedido(ruta){
   f.showModal();$('#fiC').onclick=()=>f.close();
 }
 async function vPedidos(){
-  const[p,r,l]=await Promise.all([rpc('admin_pedidos',{p_limite:150}),rpc('admin_repartidores').catch(()=>[]),rpc('admin_restaurantes').catch(()=>[])]);
+  const[p,r,l]=await Promise.all([rpc('admin_pedidos',{p_limite:150}),rpc('admin_repartidores').catch(()=>[]),rpc('admin_restaurantes').catch(()=>[]),cargarLecturas()]);
   pedLista=p;reps=r;locs=l;pintarPedidos();
 }
 function pintarPedidos(){
@@ -545,7 +580,7 @@ function pintarDetallePedido(base){
   <div class="pd-k4">${kpis}</div>${can?'':barra}
   <div class="pd-g2"><div class="pd-c"><div class="sub" style="margin-bottom:8px">Cronología</div>${crono}</div><div style="display:flex;flex-direction:column;gap:12px">${hecho?caja('Comparado con la media',fila('Este pedido',f1(tTot))+cmp(tTot,mR,'Media de '+esc(x.restaurante))+cmp(tTot,mG,'Media de todos')+fila('Reasignaciones',x.n_intentos?x.n_intentos+(x.n_intentos==1?' vez':' veces'):'Ninguna')):can?caja('Contexto',fila('Cancelados de este local',mismoRest.filter(y=>y.estado==='cancelado').length+' en la lista','#FBBF24')+fila('Dirección',esc(x.direccion_entrega||'—'))):caja('Estado',fila('Estado',t)+fila('Reasignaciones',x.n_intentos?x.n_intentos+(x.n_intentos==1?' vez':' veces'):'Ninguna'))}
    ${caja('Importe',fila('Importe del pedido',x.importe_cent!=null?eur(x.importe_cent):'—','var(--naranja)')+(x.tarifa_cent!=null?fila('Tarifa actual del local',eur(x.tarifa_cent)):'')+(dRec!=null?fila('Recogida verificada','a '+dist(dRec)+' del local',dRec<=80?'#86EFAC':'#FBBF24'):''))}</div></div>
-  <div class="pd-g2" style="margin-top:12px">${caja('Ruta',`<div class="pd-r"><div><i style="background:var(--naranja)"></i><small>Recoger · </small>${esc(x.restaurante)}</div><div><i style="background:#fff"></i><small>Entregar · </small>${x.direccion_entrega?oj(x.direccion_entrega,'•••••• ••••••• ••',false,{ped:x.id,c:'direccion_entrega'}):esc(x.foto_ruta?'Está en la foto del ticket':'Sin dirección')}</div><div><i style="background:#888"></i><small>Cliente · </small>${ojs('•••••• ••••',false,{ped:x.id,c:'cliente_nombre'})} ${ojs('••• ••• •••',true,{ped:x.id,c:'cliente_telefono'})}</div></div>`)}${caja('Repartidor',x.repartidor?`<b>${esc(x.repartidor)}</b><div class="sub">${esc(x.moto||'')}</div>`:'<span class="sub">Sin repartidor</span>')}</div>
+  <div class="pd-g2" style="margin-top:12px">${caja('Ruta',`${bandaLec(x.id)}<div class="pd-r"><div><i style="background:var(--naranja)"></i><small>Recoger · </small>${esc(x.restaurante)}</div><div><i style="background:#fff"></i><small>Entregar · </small>${x.direccion_entrega?oj(x.direccion_entrega,'•••••• ••••••• ••',false,{ped:x.id,c:'direccion_entrega'}):esc(x.foto_ruta?'Está en la foto del ticket':'Sin dirección')}</div><div><i style="background:#888"></i><small>Cliente · </small>${ojs('•••••• ••••',false,{ped:x.id,c:'cliente_nombre'})} ${ojs('••• ••• •••',true,{ped:x.id,c:'cliente_telefono'})}</div></div>`)}${caja('Repartidor',x.repartidor?`<b>${esc(x.repartidor)}</b><div class="sub">${esc(x.moto||'')}</div>`:'<span class="sub">Sin repartidor</span>')}</div>
   <div class="acciones" style="margin-top:14px">${x.foto_ruta?`<button class="btn peq" data-pfoto="${esc(x.foto_ruta)}">Ver foto del ticket</button>`:''}${rep?`<button class="btn sec peq" id="pFr">Ficha del repartidor</button>`:''}${loc?`<button class="btn sec peq" id="pFl">Ficha del restaurante</button>`:''}</div>`;
   const bf=c.querySelector('[data-pfoto]');if(bf)bf.onclick=()=>verFotoPedido(bf.dataset.pfoto);
   if(rep)$('#pFr').onclick=()=>ficha('repartidor',rep);
@@ -596,9 +631,18 @@ function escucharPedidos(){
   canal=sb.channel('curso-admin').on('postgres_changes',{event:'*',schema:'public',table:'pedidos'},()=>{
     clearTimeout(rtT);rtT=setTimeout(()=>{if(actual==='curso'&&!$('#dlg').open&&!$('#fi').open)vCurso().catch(()=>{})},500)}).subscribe();
 }
+/* Lectura del ticket en segundo plano (SQL 1_64, banda B): estado por pedido; si la función aún no existe, no se muestra nada */
+let lecturas={};
+async function cargarLecturas(){try{const l=await rpc('admin_lectura_ticket');lecturas={};(l||[]).forEach(x=>lecturas[x.id]=x)}catch(e){lecturas={}}}
+function bandaLec(id){
+  const l=lecturas[id];if(!l)return'';
+  if(l.lectura_ia==='pendiente')return'<div class="bl p">La IA está leyendo el ticket. La dirección aparecerá aquí en unos segundos.</div>';
+  if(l.lectura_ia==='ok')return l.lectura_en&&(Date.now()-new Date(l.lectura_en))<600000?'<div class="bl o">Datos leídos del ticket por la IA. Compruébalos.</div>':'';
+  return'<div class="bl f" title="'+esc(l.error||'')+'">No se pudo leer el ticket. Usa la foto para ver la dirección.</div>';
+}
 let lCurso=[],fCurso='todos',selCurso=null,menuAbierto=null;
 async function vCurso(){
-  lCurso=await rpc('admin_pedidos_en_curso');badge('curso',lCurso.length);escucharPedidos();pintarCurso();
+  [lCurso]=await Promise.all([rpc('admin_pedidos_en_curso'),cargarLecturas()]);badge('curso',lCurso.length);escucharPedidos();pintarCurso();
 }
 function pintarCurso(){
   const hoy=new Date();
@@ -636,7 +680,7 @@ function pintarCurso(){
     const fila=`<div class="ocr${alerta?' al':''}${abierto?' on':''}" data-oc="${x.id}">
      <div><div class="tt">#${x.id}</div><span class="chapa ${k}">${t}</span>${asumido?' <span class="chapa" style="background:#2A2147;color:#A78BFA">A tu cargo</span>':''} ${chipZona(x)}${alerta?` <span class="chapa r">${sinRep?'sin repartidor':sinEntrega?`recogido hace ${minDesde(x.recogido_en)} min`:'con retraso'}</span>`:''}${sinEntrega?'<div class="sub" style="color:#fca5a5;font-weight:800;margin-top:4px">Posible entrega sin marcar</div>':''}</div>
      <div><b>${esc(r.local||'—')}</b><div style="margin-top:4px">${listo}</div></div>
-     <div class="ru"><div title="${esc(r.direccion||'')}"><i></i>${esc(r.direccion||'—')}</div><div><i></i>${x.direccion_entrega?oj(x.direccion_entrega,'•••••• ••••••• ••',false,{ped:x.id,c:'direccion_entrega'}):esc(x.con_ticket?'Está en la foto del ticket':'Sin dirección')}</div></div>
+     <div class="ru"><div title="${esc(r.direccion||'')}"><i></i>${esc(r.direccion||'—')}</div><div><i></i>${x.direccion_entrega?oj(x.direccion_entrega,'•••••• ••••••• ••',false,{ped:x.id,c:'direccion_entrega'}):esc(x.con_ticket?'Está en la foto del ticket':'Sin dirección')}</div>${bandaLec(x.id)}</div>
      <div>${d?`<div class="rep"><span class="av">${esc((d.nombre||'?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(d.nombre)}</b><div class="sub">${gpsTxt}${lleg&&!gpsTxt.includes('del local')?' · '+lleg:''}</div></div></div>`:asumido?'<span class="sub"><b style="color:#A78BFA">Tú (admin)</b> · lo entregas tú</span>':'<span class="sub">Todavía sin repartidor</span>'}</div>
      <div class="mpl">${mp}</div>
      <div class="ac">${puedeCompletar?`<button class="btn ok peq" data-completar="${x.id}" data-nom="${esc(d?d.nombre:'admin')}">${sinEntrega?'Dar por entregado':'Completar'}</button>`:''}<span class="mn"><button class="mn-b" data-menu="${x.id}" aria-label="Más opciones">⋯</button>${menuAbierto===x.id?`<div class="mn-l">${puedeAsumir?`<button class="mn-p" data-asumir="${x.id}" data-nom="${esc(d.nombre)}">Recoger yo en su nombre</button>`:''}${puedeAsignar?`<button class="mn-p" data-asignar="${x.id}">Asignar a un repartidor…</button>`:''}${puedeReasignar?`<button data-reasignar="${x.id}" data-rep="${d?1:0}" data-est="${x.estado}" data-nom="${esc(d?d.nombre:'')}">Reasignar a otro repartidor</button>`:''}${x.foto_ruta?`<button data-foto="${esc(x.foto_ruta)}">Ver foto del ticket</button>`:''}<button class="mn-r" data-cancelar="${x.id}">Cancelar pedido</button></div>`:''}</span><span class="ocv">${abierto?'▴':'▾'}</span></div></div>`;
@@ -1195,19 +1239,20 @@ async function añadirFijo(x,actuales){
     const h=$('#fjH').value?new Date($('#fjH').value+'T23:59:00').toISOString():null;
     try{await rpc('admin_set_fijo',{p_local:x.id,p_rep:$('#fjR').value,p_activo:true,p_hasta:h});d.close();aviso('Repartidor fijo añadido');fijosLocal(x)}catch(e){$('#dErr').textContent=e.message;b.disabled=false}};
 }
+const PRI_MAX=5; // tope de prioridades vigentes a la vez (debe coincidir con SQL 1_62)
 async function prioridadRep(x){
   const c=$('#rlPri');if(!c)return;
   let l,ls=[];try{l=await rpc('admin_prioridad_lista');ls=await rpc('admin_restaurantes')}catch(e){c.innerHTML=`<p class="sub">${esc(e.message)}</p>`;return}
   if(selRep!==x.id||!$('#rlPri'))return;
   const vig=l.filter(p=>p.vigente),mia=vig.find(p=>p.repartidor_id===x.id);
   const hist=l.filter(p=>p.repartidor_id===x.id&&!p.vigente).slice(0,5);
-  c.innerHTML=`<div class="sub" style="margin-bottom:8px">Uso excepcional. Va primero al repartir ofertas entre los válidos y a menos de 1,5 km del local. No se salta ninguna regla (máximo 2 pedidos, rechazo, 45 s). Caduca siempre. El repartidor no lo ve. Hay ${vig.length} de 2 prioridades vigentes.</div>
+  c.innerHTML=`<div class="sub" style="margin-bottom:8px">Uso excepcional. Va primero al repartir ofertas entre los válidos y a menos de 1,5 km del local. No se salta ninguna regla (máximo 2 pedidos, rechazo, 45 s). Caduca siempre. El repartidor no lo ve. Hay ${vig.length} de ${PRI_MAX} prioridades vigentes.</div>
    ${mia?`<div class="as-r on"><div style="flex:1"><b>Prioridad vigente</b><div class="sub">${mia.local?'Preferido de '+esc(mia.local):'Global'} · hasta ${hora(mia.hasta)} · ${esc(mia.motivo)}</div></div><button class="btn sec peq" id="prQ">Quitar</button></div>`
    :`<div class="form"><label class="ancho">Duración<select id="prD">${DUR_PRI.map(([t,h])=>`<option value="${h}">${t}</option>`).join('')}</select></label>
      <label class="ancho">Alcance<select id="prA"><option value="">Global (cualquier local)</option>${ls.map(r=>`<option value="${r.id}">Preferido de ${esc(r.local||nombre(r))}</option>`).join('')}</select></label>
      <label class="ancho">Motivo (obligatorio)<select id="prM">${MOTIVOS_PRI.map(m=>`<option>${m}</option>`).join('')}</select></label>
      <label class="ancho oculto" id="prOL">Cuéntalo en una frase<input id="prO" type="text"></label></div>
-     <p class="err" id="prE"></p><button class="btn" id="prOk" ${vig.length>=2?'disabled':''}>${vig.length>=2?'Ya hay 2 prioridades vigentes':'Dar prioridad'}</button>`}
+     <p class="err" id="prE"></p><button class="btn" id="prOk" ${vig.length>=PRI_MAX?'disabled':''}>${vig.length>=PRI_MAX?'Ya hay '+PRI_MAX+' prioridades vigentes':'Dar prioridad'}</button>`}
    ${hist.length?`<h3 style="margin:16px 0 4px">Anteriores</h3>${hist.map(p=>`<div class="sub">${diaTxt(p.desde)} · ${p.local?esc(p.local):'Global'} · ${esc(p.motivo)}${p.revocada?' · quitada':''}</div>`).join('')}`:''}`;
   if($('#prQ'))$('#prQ').onclick=async()=>{try{await rpc('admin_quitar_prioridad',{p_id:mia.id});aviso('Prioridad quitada');prioridadRep(x)}catch(e){aviso(e.message,1)}};
   if($('#prM'))$('#prM').onchange=()=>$('#prOL').classList.toggle('oculto',$('#prM').value!=='Otro');
