@@ -36,6 +36,19 @@ main{max-width:1400px;margin:0 auto;padding:22px clamp(14px,2vw,28px) 60px}
 @media(min-width:1700px){#vApp{grid-template-columns:272px minmax(0,1fr)}main{max-width:1760px}}
 /* Tablet (768-1199): menú lateral compacto solo con iconos */
 @media(min-width:768px) and (max-width:1199px){#vApp{grid-template-columns:78px minmax(0,1fr)}#side{padding:12px 6px}#side .logo{font-size:14px;text-align:center;padding:2px 0 8px}#nav .sg,#nav .tx,#side #quien{display:none}#nav button{justify-content:center;padding:0;position:relative}#nav button i{margin:0}#nav button .n{position:absolute;right:4px;top:2px;padding:0 5px;font-size:11px;margin:0}#side .pie .btn{padding:0 6px;font-size:13px}}
+/* Móvil: las tablas de todas las secciones pasan a tarjetas (la etiqueta sale de la cabecera, ver adaptarTablas) */
+@media(max-width:767px){
+table.tcard{min-width:0!important}
+table.tcard,table.tcard thead,table.tcard tbody,table.tcard tfoot{display:block;width:100%}
+table.tcard tr:has(>th){display:none}
+table.tcard tr{display:block;padding:10px 14px;border-bottom:1px solid var(--borde)}
+table.tcard tr:last-child{border-bottom:0}
+table.tcard td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0!important;border:0!important;text-align:right!important;min-width:0;word-break:break-word}
+table.tcard td[data-l]::before{content:attr(data-l);color:var(--gris);font-size:13px;text-align:left;flex:none}
+table.tcard td:first-child{font-weight:800;font-size:16px}
+/* Ventanas (dialog) a pantalla completa en móvil */
+dialog[open]{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;border:0;overflow:auto;padding:16px 14px calc(24px + env(safe-area-inset-bottom))}
+}
 /* Pantallas táctiles: botones cómodos */
 @media(max-width:1023px){.btn{min-height:46px}.btn.peq{min-height:44px}}
 main:has(.ocl){max-width:1760px}
@@ -1933,6 +1946,17 @@ $('#menu').onclick=$('#movMenu').onclick=()=>{$('#side').classList.add('abierto'
 $('#cierraMenu').onclick=cerrarMenu;
 $('#velo').onclick=cerrarMenu;
 document.querySelectorAll('#movbar [data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
+
+/* Tablas -> tarjetas en móvil: pone a cada celda su etiqueta (texto de la cabecera). Solo añade atributos/clases, no cambia datos. */
+function adaptarTablas(){
+  document.querySelectorAll('#main table:not(.tcard)').forEach(t=>{
+    const hr=[...t.rows].find(r=>r.querySelector('th'));if(!hr)return;
+    const et=[...hr.cells].map(c=>c.textContent.trim());
+    [...t.rows].forEach(r=>{if(r===hr||r.querySelector('th'))return;[...r.cells].forEach((c,i)=>{if(et[i]&&c.colSpan<2)c.dataset.l=et[i]})});
+    t.classList.add('tcard');
+  });
+}
+{let _at=0;new MutationObserver(()=>{cancelAnimationFrame(_at);_at=requestAnimationFrame(adaptarTablas)}).observe($('#main'),{childList:true,subtree:true});adaptarTablas()}
 </script>
 </body>
 </html>
