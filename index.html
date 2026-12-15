@@ -533,7 +533,7 @@ function pintarCurso(){
     const puedeReasignar=['solicitado','asignado','aceptado'].includes(x.estado);
     const puedeAsignar=(perm.asignar_oferta||perm.imponer)&&['solicitado','asignado'].includes(x.estado);
     const asumido=!d&&['aceptado','recogido'].includes(x.estado);
-    const puedeAsumir=!!d&&['aceptado','recogido'].includes(x.estado);
+    const puedeAsumir=!!d&&x.estado==='aceptado'; // 1_52: pasa a Recogido sin quitar el pedido al repartidor
     const puedeCompletar=(!!d||asumido)&&['asignado','aceptado','recogido'].includes(x.estado);
     const mDist=gpsFresco?metros(d.lat,d.lng,r.lat,r.lng):null;
     const cur=POS[x.estado]??0,hs=[x.solicitado_en,x.asignado_en,x.aceptado_en,x.recogido_en,null];
@@ -550,7 +550,7 @@ function pintarCurso(){
      <div class="ru"><div title="${esc(r.direccion||'')}"><i></i>${esc(r.direccion||'—')}</div><div title="${esc(x.direccion_entrega||'')}"><i></i>${esc(x.direccion_entrega||(x.con_ticket?'Está en la foto del ticket':'Sin dirección'))}</div></div>
      <div>${d?`<div class="rep"><span class="av">${esc((d.nombre||'?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(d.nombre)}</b><div class="sub">${gpsTxt}${lleg&&!gpsTxt.includes('del local')?' · '+lleg:''}</div></div></div>`:asumido?'<span class="sub"><b style="color:#A78BFA">Tú (admin)</b> · lo entregas tú</span>':'<span class="sub">Todavía sin repartidor</span>'}</div>
      <div class="mpl">${mp}</div>
-     <div class="ac">${puedeCompletar?`<button class="btn ok peq" data-completar="${x.id}" data-nom="${esc(d?d.nombre:'admin')}">${sinEntrega?'Dar por entregado':'Completar'}</button>`:''}<span class="mn"><button class="mn-b" data-menu="${x.id}" aria-label="Más opciones">⋯</button>${menuAbierto===x.id?`<div class="mn-l">${puedeAsumir?`<button class="mn-p" data-asumir="${x.id}" data-nom="${esc(d.nombre)}">Lo recojo yo</button>`:''}${puedeAsignar?`<button class="mn-p" data-asignar="${x.id}">Asignar a un repartidor…</button>`:''}${puedeReasignar?`<button data-reasignar="${x.id}" data-rep="${d?1:0}" data-est="${x.estado}" data-nom="${esc(d?d.nombre:'')}">Reasignar a otro repartidor</button>`:''}${x.foto_ruta?`<button data-foto="${esc(x.foto_ruta)}">Ver foto del ticket</button>`:''}<button class="mn-r" data-cancelar="${x.id}">Cancelar pedido</button></div>`:''}</span><span class="ocv">${abierto?'▴':'▾'}</span></div></div>`;
+     <div class="ac">${puedeCompletar?`<button class="btn ok peq" data-completar="${x.id}" data-nom="${esc(d?d.nombre:'admin')}">${sinEntrega?'Dar por entregado':'Completar'}</button>`:''}<span class="mn"><button class="mn-b" data-menu="${x.id}" aria-label="Más opciones">⋯</button>${menuAbierto===x.id?`<div class="mn-l">${puedeAsumir?`<button class="mn-p" data-asumir="${x.id}" data-nom="${esc(d.nombre)}">Recoger yo en su nombre</button>`:''}${puedeAsignar?`<button class="mn-p" data-asignar="${x.id}">Asignar a un repartidor…</button>`:''}${puedeReasignar?`<button data-reasignar="${x.id}" data-rep="${d?1:0}" data-est="${x.estado}" data-nom="${esc(d?d.nombre:'')}">Reasignar a otro repartidor</button>`:''}${x.foto_ruta?`<button data-foto="${esc(x.foto_ruta)}">Ver foto del ticket</button>`:''}<button class="mn-r" data-cancelar="${x.id}">Cancelar pedido</button></div>`:''}</span><span class="ocv">${abierto?'▴':'▾'}</span></div></div>`;
     if(!abierto)return fila;
     return fila+`<div class="ocd"><div class="nota" style="margin:0">
       ${x.n_intentos?`<b>Reasignado ${x.n_intentos} ${x.n_intentos===1?'vez':'veces'}</b>${intentos?' · '+intentos:''}<br>`:''}
@@ -565,9 +565,9 @@ function pintarCurso(){
   if(menuAbierto!=null&&!window.__cierraMenu){window.__cierraMenu=1;document.addEventListener('click',e=>{if(menuAbierto!=null&&!e.target.closest('.mn')){menuAbierto=null;if(actual==='curso')pintarCurso()}})}
   document.querySelectorAll('[data-asumir]').forEach(b=>b.onclick=async()=>{
     const id=+b.dataset.asumir;
-    if(!confirm(`¿Te quedas con el pedido #${id}?\n\nSe le quitará a ${b.dataset.nom} y no se ofrecerá a nadie más: lo recoges y lo entregas tú. Aparecerá "A tu cargo". Al entregarlo, pulsa Completar.`))return;
+    if(!confirm(`¿Marcar el pedido #${id} como recogido en nombre de ${b.dataset.nom}?\n\nPasa a «Recogido» en su app y lo sigue llevando ${b.dataset.nom}. No se comprueba el GPS y queda anotado en Actividad.`))return;
     b.disabled=true;
-    try{await rpc('admin_asumir_pedido',{p_id:id});menuAbierto=null;aviso(`Pedido #${id} a tu cargo`);await vCurso()}catch(er){aviso(er.message,1);b.disabled=false}
+    try{await rpc('admin_recoger_pedido',{p_id:id});menuAbierto=null;aviso(`Pedido #${id} marcado como recogido`);await vCurso()}catch(er){aviso(er.message,1);b.disabled=false}
   });
   document.querySelectorAll('[data-fcurso]').forEach(b=>b.onclick=()=>{fCurso=b.dataset.fcurso;pintarCurso()});
   document.querySelectorAll('[data-foto]').forEach(b=>b.onclick=async()=>{
