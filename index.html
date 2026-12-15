@@ -247,6 +247,20 @@ dialog{padding:16px}
 .pm td,.pm th{padding:14px 12px;font-size:15px}.pm td.c,.pm th.c{text-align:center}
 .as-r{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--borde);border-radius:12px;margin:8px 0;background:#141417;cursor:pointer;font-size:15px}.as-r.on{border-color:var(--naranja);background:rgba(255,122,26,.10)}.as-r.no{opacity:.5;cursor:default}.as-r input{width:auto;margin:0;accent-color:#FF7A1A}
 #dlg .as-m{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+/* Fichas (opción C, 15 dic): secciones plegables y datos ocultos con ojito */
+.fnota{font-size:13px;color:var(--gris);background:#1a1a1a;border-radius:12px;padding:8px 12px;margin:12px 0}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;align-items:start;margin-top:12px}
+.fgrid.cn{grid-template-columns:minmax(0,1fr)}
+details.fs{background:var(--tarjeta);border:1px solid var(--borde);border-radius:16px}
+details.fs>summary{list-style:none;cursor:pointer;min-height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;font-weight:800}
+details.fs>summary::-webkit-details-marker{display:none}details.fs>summary::after{content:"▾";margin-left:auto;color:var(--gris)}details.fs[open]>summary::after{content:"▴"}
+details.fs>.fin{padding:0 16px 14px}
+.fr2{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--borde);min-height:46px}.fr2:last-child{border-bottom:0}
+.fr2>span:first-child{color:var(--gris);font-size:14px;flex:none}.fr2>span:last-child{text-align:right;font-weight:600;min-width:0;word-break:break-word}
+.oj{display:inline-flex;align-items:center;gap:8px;max-width:100%}.ojv{letter-spacing:2px;word-break:break-all}.oj.on .ojv{letter-spacing:0}
+.ojb{width:40px;height:40px;border-radius:50%;border:1px solid var(--borde);background:#222;color:#fff;font-size:18px;line-height:1;flex:none;cursor:pointer}.oj.on .ojb{border-color:var(--naranja);background:rgba(255,122,26,.18)}
+.fidx{display:none}
+@media(min-width:1700px){.fwrap{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;align-items:start}.fidx{display:grid;gap:4px;position:sticky;top:84px}.fidx a{padding:9px 12px;border-radius:10px;color:var(--gris);text-decoration:none;font-weight:700;font-size:15px}.fidx a:hover{background:#1b1b1b;color:#fff}}
 /* Monitor grande (>=1700 px): aprovechar el ancho (fase 5) */
 @media(min-width:1700px){
 .pd{grid-template-columns:480px minmax(0,1fr);max-width:none}
@@ -540,6 +554,19 @@ function pintarDetallePedido(base){
 
 /* ---------- Pedidos en curso ---------- */
 const minDesde=iso=>iso?Math.max(0,Math.floor((Date.now()-new Date(iso))/60000)):null;
+/* Dato oculto con ojito: se descubre al pulsar y se vuelve a ocultar solo a los 30 s.
+   OJO: de momento solo oculta en pantalla (el navegador ya tiene el dato). La protección real en servidor va en el SQL 1_53. */
+const OJ_M='••• ••• •••';
+const oj=(v,mask,esTel)=>v?`<span class="oj" data-v="${esc(v)}" data-m="${mask||OJ_M}"${esTel?' data-tel="1"':''}><span class="ojv">${mask||OJ_M}</span><button type="button" class="ojb" aria-label="Mostrar u ocultar" title="Mostrar / ocultar">👁</button></span>`:'—';
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.ojb');if(!b)return;e.stopPropagation();
+  const s=b.closest('.oj'),v=s.querySelector('.ojv'),on=!s.classList.contains('on');
+  s.classList.toggle('on',on);v.textContent='';clearTimeout(s._t);
+  if(on){
+    if(s.dataset.tel){const a=document.createElement('a');a.href='tel:'+s.dataset.v;a.textContent=s.dataset.v;a.style.color='var(--naranja)';v.appendChild(a)}else v.textContent=s.dataset.v;
+    s._t=setTimeout(()=>{if(s.isConnected){s.classList.remove('on');v.textContent=s.dataset.m}},30000);
+  }else v.textContent=s.dataset.m;
+},true);
 const tel=t=>t?`<a href="tel:${esc(t)}" style="color:var(--naranja,#FF7A1A)">${esc(t)}</a>`:'—';
 const hh=iso=>iso?new Date(iso).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'';
 function metros(a,b,c,d){if([a,b,c,d].some(v=>v==null))return null;const R=6371000,t=Math.PI/180,x=(c-a)*t,y=(d-b)*t;const q=Math.sin(x/2)**2+Math.cos(a*t)*Math.cos(c*t)*Math.sin(y/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(q)))}
@@ -1009,24 +1036,33 @@ function pintarLista(){
 function pintarFichaRep(){
   const x=reps.find(r=>r.id===selRep),d=$('#rlFicha');
   if(!x){d.innerHTML='<p class="sub">Elige un repartidor de la lista.</p>';return}
-  const kv=f=>`<div class="rl-kv">${f.map(([k,v])=>`<b>${k}</b><span>${v}</span>`).join('')}</div>`;
+  const fr=(k,v)=>`<div class="fr2"><span>${k}</span><span>${v}</span></div>`;
   const cad=x.docs_caducan?Math.ceil((new Date(x.docs_caducan+'T23:59:59')-Date.now())/864e5):null;
   const nd=v=>v==null?'—':esc(v);
-  const pane={
-   datos:kv([['Teléfono',tel(x.telefono)],['Correo',esc(x.email||'—')],['Vehículo',esc(x.moto||'Sin moto registrada')],['Matrícula',esc(x.matricula||'—')],['Cuenta',estCuenta(x)||'—'],['Alta',x.creado_en?diaTxt(x.creado_en):'—']]),
-   actividad:kv([['Conexión',estConex(x)],['Último GPS',hace(x.ubicacion_en)],['Pedidos en curso',x.pedidos_en_curso||0],['Entregas hoy',x.entregados_hoy],['Entregas 30 días',nd(x.entregados_30d)],['Rechazos 30 días',x.rechazos_30d==null?'—':`${x.rechazos_30d} <span class="sub">(rechazados o sin respuesta)</span>`],['App',x.app_version?esc(x.app_version+(x.app_plataforma?' · '+x.app_plataforma:'')):'—']]),
-   gestion:'<div id="rlGest"><p class="sub">Cargando pedidos sin repartidor…</p></div>',
-   prioridad:'<div id="rlPri"><p class="sub">Cargando…</p></div>',
-   documentos:kv([['Pendientes de revisar',(x.docs_pendientes||0)>0?`<span class="chapa" style="background:rgba(251,191,36,.18);color:#FBBF24">${x.docs_pendientes} por revisar</span>`:(x.docs_pendientes==null?'—':'<span class="chapa v">Al día</span>')],['Caducidad',cad==null?'Sin fecha':cad<0?'<span class="chapa r">Caducado</span>':cad<=30?`<span class="chapa" style="background:rgba(251,191,36,.18);color:#FBBF24">Caduca en ${cad} días</span>`:`${diaTxt(x.docs_caducan)}`]])+'<div class="acciones" style="margin-top:14px"><button class="btn sec" id="rlDocs">Revisar en «Altas y documentos»</button></div><div class="sub" style="margin-top:10px">El DNI/NIE y las fotos de los documentos se ven en «Ficha completa».</div>'
-  }[repTab];
-  d.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><div style="display:flex;gap:12px;align-items:center;min-width:0"><span class="av"${fotoAttr(x.foto_ruta)}>${inicial(nombre(x))}</span><div style="min-width:0"><h2>${esc(nombre(x)||'Sin nombre')}</h2><div class="sub">Repartidor · ${esc(hace(x.ubicacion_en))}</div></div></div><div>${estConex(x)}</div></div>
-  <div class="rl-tabs">${[['datos','Datos'],['actividad','Actividad'],['documentos','Documentos'],...((perm.asignar_oferta||perm.imponer)?[['gestion','Gestión de pedidos']]:[]),...(perm.prioridad_fijos?[['prioridad','Prioridad']]:[])].map(([k,t])=>`<button class="rl-tab ${k===repTab?'on':''}" data-rt="${k}">${t}</button>`).join('')}</div>
-  ${pane}
-  <div class="acciones" style="margin-top:20px"><button class="btn" data-ficha="${x.id}">Ficha completa</button><button class="btn sec" data-ed="${x.id}">Editar datos</button>${botonActivo(x)}</div>`;
-  d.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{repTab=b.dataset.rt;pintarFichaRep()});
+  const amar='background:rgba(251,191,36,.18);color:#FBBF24';
+  const puedeGest=!!(perm.asignar_oferta||perm.imponer);
+  // Secciones plegables (opción C). Gestión y Prioridad se cargan al abrirlas.
+  const S=[
+   ['contacto','Contacto',fr('Teléfono',oj(x.telefono,'••• ••• •••',true))+fr('Correo',oj(x.email,'•••••@•••••'))+fr('Alta',x.creado_en?diaTxt(x.creado_en):'—')+fr('App',x.app_version?esc(x.app_version+(x.app_plataforma?' · '+x.app_plataforma:'')):'—'),true],
+   ['vehiculo','Vehículo',fr('Vehículo',esc(x.moto||'Sin moto registrada'))+fr('Matrícula',oj(x.matricula,'•••• •••')),true],
+   ['docs','Documentación',fr('Pendientes de revisar',(x.docs_pendientes||0)>0?`<span class="chapa" style="${amar}">${x.docs_pendientes} por revisar</span>`:(x.docs_pendientes==null?'—':'<span class="chapa v">Al día</span>'))+fr('Caducidad',cad==null?'Sin fecha':cad<0?'<span class="chapa r">Caducado</span>':cad<=30?`<span class="chapa" style="${amar}">Caduca en ${cad} días</span>`:`${diaTxt(x.docs_caducan)}`)+'<div class="acciones" style="margin-top:12px"><button class="btn sec" id="rlDocs">Revisar en «Altas y documentos»</button></div>',true],
+   ['cuenta','Cuenta y conexión',fr('Cuenta',estCuenta(x)||'—')+fr('Conexión',estConex(x))+fr('Último GPS',hace(x.ubicacion_en)),true],
+   ['rend','Rendimiento',fr('Pedidos en curso',x.pedidos_en_curso||0)+fr('Entregas hoy',x.entregados_hoy)+fr('Entregas 30 días',nd(x.entregados_30d))+fr('Rechazos 30 días',x.rechazos_30d==null?'—':`${x.rechazos_30d} <span class="sub">(rechazados o sin respuesta)</span>`),true],
+   ...(puedeGest?[['gestion','Gestión de pedidos','<div id="rlGest"><p class="sub">Se carga al abrir…</p></div>',repTab==='gestion']]:[]),
+   ...(perm.prioridad_fijos?[['prioridad','Prioridad','<div id="rlPri"><p class="sub">Se carga al abrir…</p></div>',repTab==='prioridad']]:[])
+  ];
+  d.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap"><div style="display:flex;gap:12px;align-items:center;min-width:0"><span class="av"${fotoAttr(x.foto_ruta)}>${inicial(nombre(x))}</span><div style="min-width:0"><h2>${esc(nombre(x)||'Sin nombre')}</h2><div class="sub">Repartidor · ${esc(hace(x.ubicacion_en))}</div></div></div><div>${estConex(x)}</div></div>
+  <div class="acciones" style="margin-top:14px"><button class="btn" data-ficha="${x.id}">Ficha completa</button><button class="btn sec" data-ed="${x.id}">Editar datos</button>${botonActivo(x)}</div>
+  <div class="fnota">🔒 Los datos con ojito 👁 están ocultos; púlsalo para verlos (se vuelven a ocultar a los 30 s).</div>
+  <div class="fwrap"><nav class="fidx">${S.map(([k,t])=>`<a href="#" data-fi="${k}">${t}</a>`).join('')}</nav>
+  <div class="fgrid">${S.map(([k,t,h,ab])=>`<details class="fs" id="fs-${k}" data-k="${k}" ${ab?'open':''}><summary>${t}</summary><div class="fin">${h}</div></details>`).join('')}</div></div>`;
+  d.querySelectorAll('.fidx [data-fi]').forEach(a=>a.onclick=e=>{e.preventDefault();const t=$('#fs-'+a.dataset.fi);if(t){t.open=true;t.scrollIntoView({behavior:'smooth',block:'start'})}});
   const bd=$('#rlDocs');if(bd)bd.onclick=()=>ir('documentos');
-  if(repTab==='gestion')gestionPedidosRep(x);
-  if(repTab==='prioridad')prioridadRep(x);
+  const cargar=k=>{repTab=k;if(k==='gestion')gestionPedidosRep(x);if(k==='prioridad')prioridadRep(x)};
+  d.querySelectorAll('details.fs[data-k="gestion"],details.fs[data-k="prioridad"]').forEach(t=>{
+    t.addEventListener('toggle',()=>{if(t.open)cargar(t.dataset.k);else if(repTab===t.dataset.k)repTab='datos'});
+    if(t.open)cargar(t.dataset.k);
+  });
   enlazarAcciones('repartidor');
   cargarFotos(d);
 }
@@ -1142,7 +1178,7 @@ async function añadirFijo(x,actuales){
 async function prioridadRep(x){
   const c=$('#rlPri');if(!c)return;
   let l,ls=[];try{l=await rpc('admin_prioridad_lista');ls=await rpc('admin_restaurantes')}catch(e){c.innerHTML=`<p class="sub">${esc(e.message)}</p>`;return}
-  if(selRep!==x.id||repTab!=='prioridad'||!$('#rlPri'))return;
+  if(selRep!==x.id||!$('#rlPri'))return;
   const vig=l.filter(p=>p.vigente),mia=vig.find(p=>p.repartidor_id===x.id);
   const hist=l.filter(p=>p.repartidor_id===x.id&&!p.vigente).slice(0,5);
   c.innerHTML=`<div class="sub" style="margin-bottom:8px">Uso excepcional. Va primero al repartir ofertas entre los válidos y a menos de 1,5 km del local. No se salta ninguna regla (máximo 2 pedidos, rechazo, 45 s). Caduca siempre. El repartidor no lo ve. Hay ${vig.length} de 2 prioridades vigentes.</div>
@@ -1166,7 +1202,7 @@ async function prioridadRep(x){
 async function gestionPedidosRep(x){
   const c=$('#rlGest');if(!c)return;
   let l=[];try{l=(await rpc('admin_pedidos_en_curso')).filter(p=>['solicitado','asignado'].includes(p.estado)&&!(p.repartidor&&p.repartidor.id===x.id))}catch(e){c.innerHTML=`<p class="err">${esc(e.message)}</p>`;return}
-  if(selRep!==x.id||repTab!=='gestion'||!$('#rlGest'))return;
+  if(selRep!==x.id||!$('#rlGest'))return;
   c.innerHTML=`<div class="sub" style="margin-bottom:8px">Uso excepcional: se salta la asignación automática y queda registrado con tu nombre y el motivo.</div>`+(l.length?l.map(p=>`<div class="as-r"><div style="flex:1;min-width:0"><b>#${p.id} · ${esc((p.restaurante||{}).local||'Local')}</b><div class="sub">${p.estado==='asignado'?'Se está ofreciendo a otro repartidor':'Sin repartidor'} · hace ${minDesde(p.solicitado_en)} min</div></div><button class="btn peq" data-asg="${p.id}">Asignar a ${esc(x.nombre||'él')}…</button></div>`).join(''):'<p class="sub">No hay pedidos sin repartidor ahora mismo.</p>');
   c.querySelectorAll('[data-asg]').forEach(b=>b.onclick=()=>asignarPedido(+b.dataset.asg,x.id));
 }
@@ -1305,11 +1341,21 @@ async function pintarDet(){
   const x=locs.find(y=>y.id===selLoc);
   if(!x){c.innerHTML='<p class="sub">No hay ningún restaurante que mostrar.</p>';return}
   const n=x.local||nombre(x),dato=(t,v)=>`<div><div class="sub">${t}</div><div style="font-weight:700;margin-top:2px">${pendiente(v)?'<span class="sub">Pendiente de rellenar</span>':esc(v)}</div></div>`;
-  c.innerHTML=`<div class="re-h"><span class="rav g">${esc(iniciales(n))}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(n)}</h2><div class="sub">${esc(x.direccion||'Sin dirección')}</div></div>${x.activo?'<span class="chapa v">Habilitado</span>':'<span class="chapa r">Deshabilitado</span>'}</div>
-  <div class="re-k"><div><div class="sub">Este mes</div><div class="re-v">${x.pedidos_mes} pedidos</div><div class="sub">${eur(x.importe_mes)}</div></div><div><div class="sub">Tarifa por reparto (€)</div><input class="tarin" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}" style="margin-top:6px;font-size:20px;font-weight:800;color:var(--naranja);width:130px"><div class="sub" style="margin-top:4px">Escribe el importe y pulsa Enter</div></div><div><div class="sub">Contacto</div><div class="re-v" style="font-size:16px">${esc(nombre(x))}</div><div class="sub">${esc(x.telefono||x.telefono_local||'')}</div></div></div>
+  const fr=(t,v)=>`<div class="fr2"><span>${t}</span><span>${v}</span></div>`,fo=(t,v,m,tl)=>fr(t,pendiente(v)?'<span class="sub">Pendiente de rellenar</span>':oj(v,m,tl));
+  c.innerHTML=`<div class="re-h"><span class="rav g">${esc(iniciales(n))}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(n)}</h2><div class="sub">Restaurante</div></div>${x.activo?'<span class="chapa v">Habilitado</span>':'<span class="chapa r">Deshabilitado</span>'}</div>
+  <div class="fnota">🔒 Los datos con ojito 👁 están ocultos; púlsalo para verlos (se vuelven a ocultar a los 30 s).</div>
+  <div class="fgrid">
+  <details class="fs" open style="grid-column:1/-1"><summary>Resumen y tarifa</summary><div class="fin">
+  <div class="re-k" style="margin:0"><div><div class="sub">Este mes</div><div class="re-v">${x.pedidos_mes} pedidos</div><div class="sub">${eur(x.importe_mes)}</div></div><div><div class="sub">Tarifa por reparto (€)</div><input class="tarin" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}" style="margin-top:6px;font-size:20px;font-weight:800;color:var(--naranja);width:130px"><div class="sub" style="margin-top:4px">Escribe el importe y pulsa Enter</div></div><div><div class="sub">Contacto</div><div class="re-v" style="font-size:16px">${esc(nombre(x))}</div><div class="sub">${oj(x.telefono||x.telefono_local,'••• ••• •••',true)}</div></div></div>
+  </div></details>
+  <details class="fs" open><summary>Contacto</summary><div class="fin">${fo('Correo',x.email,'•••••@•••••')}${fo('Teléfono',x.telefono,'••• ••• •••',1)}${fo('Teléfono del local',x.telefono_local,'••• ••• •••',1)}</div></details>
+  <details class="fs" open><summary>Datos fiscales y dirección</summary><div class="fin">${fo('CIF',x.cif,'•••••••••')}${fo('Dirección de recogida',x.direccion,'•••••• ••••••• ••')}</div></details>
+  <details class="fs" open><summary>Ubicación</summary><div class="fin">
   ${x.lat!=null?'<div id="dMapa" class="re-m"></div>':`<div class="re-m sin"><b>Sin ubicación fijada</b><span class="sub">Sin ella no se puede calcular la distancia al cliente. Pulsa Editar datos para colocarla.</span></div>`}
-  <div class="re-g">${dato('Correo',x.email)}${dato('Teléfono',x.telefono)}${dato('Teléfono del local',x.telefono_local)}${dato('CIF',x.cif)}</div>
-  <div id="reFijos" style="margin-top:18px"></div><div class="acciones" style="margin-top:18px"><button class="btn peq" data-ficha="${x.id}">Ficha completa</button><button class="btn sec peq" data-ed="${x.id}">Editar datos</button>${x.activo?`<button class="btn mal peq" data-act="${x.id}" data-v="0">Deshabilitar</button>`:`<button class="btn ok peq" data-act="${x.id}" data-v="1">Habilitar</button>`}<button class="btn sec peq" data-del="${x.id}" style="margin-left:auto">Eliminar</button></div>`;
+  </div></details>
+  <details class="fs" open><summary>Repartidores fijos</summary><div class="fin"><div id="reFijos"></div></div></details>
+  </div>
+  <div class="acciones" style="margin-top:18px"><button class="btn peq" data-ficha="${x.id}">Ficha completa</button><button class="btn sec peq" data-ed="${x.id}">Editar datos</button>${x.activo?`<button class="btn mal peq" data-act="${x.id}" data-v="0">Deshabilitar</button>`:`<button class="btn ok peq" data-act="${x.id}" data-v="1">Habilitar</button>`}<button class="btn sec peq" data-del="${x.id}" style="margin-left:auto">Eliminar</button></div></div>`;
   enlazarAcciones('restaurante');
   fijosLocal(x);
   const ti=c.querySelector('[data-tar]');
