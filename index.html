@@ -555,9 +555,9 @@ function pintarDetallePedido(base){
 
 /* ---------- Pedidos en curso ---------- */
 const minDesde=iso=>iso?Math.max(0,Math.floor((Date.now()-new Date(iso))/60000)):null;
-/* Dato oculto con ojito. Al pulsarlo pide el dato real a la función del servidor (SQL 1_53), que comprueba el permiso
+/* Dato oculto con ojito. Al pulsarlo pide el dato real a la función del servidor (SQL 1_56), que comprueba el permiso
    y lo anota en «Actividad». ref = {p:id de cuenta, c:campo} o {ped:nº de pedido, c:campo}.
-   Si el SQL 1_53 aún no está aplicado, usa el dato que ya trae la lista (y no queda anotado). */
+   Si el SQL 1_56 aún no está aplicado, usa el dato que ya trae la lista (y no queda anotado). */
 const OJ_M='••• ••• •••';
 const ojAttr=ref=>ref?(ref.p?` data-p="${esc(ref.p)}"`:` data-ped="${esc(ref.ped)}"`)+` data-c="${esc(ref.c)}"`:'';
 const oj=(v,mask,esTel,ref)=>(v||ref)?`<span class="oj" data-v="${esc(v||'')}" data-m="${mask||OJ_M}"${esTel?' data-tel="1"':''}${ojAttr(ref)}><span class="ojv">${mask||OJ_M}</span><button type="button" class="ojb" aria-label="Mostrar u ocultar" title="Mostrar / ocultar">👁</button></span>`:'—';
@@ -568,8 +568,8 @@ async function datoReal(s){
     const v=s.dataset.p?await rpc('admin_ver_dato',{p_perfil:s.dataset.p,p_campo:s.dataset.c}):await rpc('admin_ver_dato_pedido',{p_pedido:Number(s.dataset.ped),p_campo:s.dataset.c});
     return v==null?'Sin dato':v;
   }catch(e){
-    if(/function|schema cache|does not exist/i.test(e.message)&&s.dataset.v)return s.dataset.v; // SQL 1_53 sin aplicar
-    if(/function|schema cache|does not exist/i.test(e.message))throw new Error('Falta aplicar el SQL 1_53 para ver este dato');
+    if(/function|schema cache|does not exist/i.test(e.message)&&s.dataset.v)return s.dataset.v; // SQL 1_56 sin aplicar
+    if(/function|schema cache|does not exist/i.test(e.message))throw new Error('Falta aplicar el SQL 1_56 para ver este dato');
     throw e;
   }
 }
@@ -1383,7 +1383,7 @@ async function pintarDet(){
   if(bt)bt.onclick=async()=>{
     if(ti.type==='text'){ti.type='password';return}
     ti.type='text';clearTimeout(ti._t);ti._t=setTimeout(()=>{if(ti.isConnected)ti.type='password'},30000);
-    try{await rpc('admin_ver_dato',{p_perfil:x.id,p_campo:'tarifa'})}catch(e){} // solo deja constancia en Actividad (SQL 1_53)
+    try{await rpc('admin_ver_dato',{p_perfil:x.id,p_campo:'tarifa'})}catch(e){} // solo deja constancia en Actividad (SQL 1_56)
   };
   ti.addEventListener('keydown',e=>{if(e.key==='Enter')ti.blur()});
   ti.addEventListener('change',async()=>{
