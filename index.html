@@ -259,7 +259,8 @@ details.fs>.fin{padding:0 16px 14px}
 .fr2>span:first-child{color:var(--gris);font-size:14px;flex:none}.fr2>span:last-child{text-align:right;font-weight:600;min-width:0;word-break:break-word}
 .oj{display:inline-flex;align-items:center;gap:8px;max-width:100%}.ojv{letter-spacing:2px;word-break:break-all}.oj.on .ojv{letter-spacing:0}
 .ojb{width:40px;height:40px;border-radius:50%;border:1px solid var(--borde);background:#222;color:#fff;font-size:18px;line-height:1;flex:none;cursor:pointer}.oj.on .ojb{border-color:var(--naranja);background:rgba(255,122,26,.18)}
-.fidx{display:none}
+.fidx{display:none}.ojb.ojt{width:36px;height:36px;margin-top:6px}
+.ru .ojb{width:32px;height:32px;font-size:15px}.pd-r .ojb{width:32px;height:32px;font-size:15px}
 @media(min-width:1700px){.fwrap{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;align-items:start}.fidx{display:grid;gap:4px;position:sticky;top:84px}.fidx a{padding:9px 12px;border-radius:10px;color:var(--gris);text-decoration:none;font-weight:700;font-size:15px}.fidx a:hover{background:#1b1b1b;color:#fff}}
 /* Monitor grande (>=1700 px): aprovechar el ancho (fase 5) */
 @media(min-width:1700px){
@@ -544,7 +545,7 @@ function pintarDetallePedido(base){
   <div class="pd-k4">${kpis}</div>${can?'':barra}
   <div class="pd-g2"><div class="pd-c"><div class="sub" style="margin-bottom:8px">Cronología</div>${crono}</div><div style="display:flex;flex-direction:column;gap:12px">${hecho?caja('Comparado con la media',fila('Este pedido',f1(tTot))+cmp(tTot,mR,'Media de '+esc(x.restaurante))+cmp(tTot,mG,'Media de todos')+fila('Reasignaciones',x.n_intentos?x.n_intentos+(x.n_intentos==1?' vez':' veces'):'Ninguna')):can?caja('Contexto',fila('Cancelados de este local',mismoRest.filter(y=>y.estado==='cancelado').length+' en la lista','#FBBF24')+fila('Dirección',esc(x.direccion_entrega||'—'))):caja('Estado',fila('Estado',t)+fila('Reasignaciones',x.n_intentos?x.n_intentos+(x.n_intentos==1?' vez':' veces'):'Ninguna'))}
    ${caja('Importe',fila('Importe del pedido',x.importe_cent!=null?eur(x.importe_cent):'—','var(--naranja)')+(x.tarifa_cent!=null?fila('Tarifa actual del local',eur(x.tarifa_cent)):'')+(dRec!=null?fila('Recogida verificada','a '+dist(dRec)+' del local',dRec<=80?'#86EFAC':'#FBBF24'):''))}</div></div>
-  <div class="pd-g2" style="margin-top:12px">${caja('Ruta',`<div class="pd-r"><div><i style="background:var(--naranja)"></i><small>Recoger · </small>${esc(x.restaurante)}</div><div><i style="background:#fff"></i><small>Entregar · </small>${esc(x.direccion_entrega||(x.foto_ruta?'Está en la foto del ticket':'Sin dirección'))}</div></div>`)}${caja('Repartidor',x.repartidor?`<b>${esc(x.repartidor)}</b><div class="sub">${esc(x.moto||'')}</div>`:'<span class="sub">Sin repartidor</span>')}</div>
+  <div class="pd-g2" style="margin-top:12px">${caja('Ruta',`<div class="pd-r"><div><i style="background:var(--naranja)"></i><small>Recoger · </small>${esc(x.restaurante)}</div><div><i style="background:#fff"></i><small>Entregar · </small>${x.direccion_entrega?oj(x.direccion_entrega,'•••••• ••••••• ••',false,{ped:x.id,c:'direccion_entrega'}):esc(x.foto_ruta?'Está en la foto del ticket':'Sin dirección')}</div><div><i style="background:#888"></i><small>Cliente · </small>${ojs('•••••• ••••',false,{ped:x.id,c:'cliente_nombre'})} ${ojs('••• ••• •••',true,{ped:x.id,c:'cliente_telefono'})}</div></div>`)}${caja('Repartidor',x.repartidor?`<b>${esc(x.repartidor)}</b><div class="sub">${esc(x.moto||'')}</div>`:'<span class="sub">Sin repartidor</span>')}</div>
   <div class="acciones" style="margin-top:14px">${x.foto_ruta?`<button class="btn peq" data-pfoto="${esc(x.foto_ruta)}">Ver foto del ticket</button>`:''}${rep?`<button class="btn sec peq" id="pFr">Ficha del repartidor</button>`:''}${loc?`<button class="btn sec peq" id="pFl">Ficha del restaurante</button>`:''}</div>`;
   const bf=c.querySelector('[data-pfoto]');if(bf)bf.onclick=()=>verFotoPedido(bf.dataset.pfoto);
   if(rep)$('#pFr').onclick=()=>ficha('repartidor',rep);
@@ -554,18 +555,37 @@ function pintarDetallePedido(base){
 
 /* ---------- Pedidos en curso ---------- */
 const minDesde=iso=>iso?Math.max(0,Math.floor((Date.now()-new Date(iso))/60000)):null;
-/* Dato oculto con ojito: se descubre al pulsar y se vuelve a ocultar solo a los 30 s.
-   OJO: de momento solo oculta en pantalla (el navegador ya tiene el dato). La protección real en servidor va en el SQL 1_53. */
+/* Dato oculto con ojito. Al pulsarlo pide el dato real a la función del servidor (SQL 1_53), que comprueba el permiso
+   y lo anota en «Actividad». ref = {p:id de cuenta, c:campo} o {ped:nº de pedido, c:campo}.
+   Si el SQL 1_53 aún no está aplicado, usa el dato que ya trae la lista (y no queda anotado). */
 const OJ_M='••• ••• •••';
-const oj=(v,mask,esTel)=>v?`<span class="oj" data-v="${esc(v)}" data-m="${mask||OJ_M}"${esTel?' data-tel="1"':''}><span class="ojv">${mask||OJ_M}</span><button type="button" class="ojb" aria-label="Mostrar u ocultar" title="Mostrar / ocultar">👁</button></span>`:'—';
-document.addEventListener('click',e=>{
-  const b=e.target.closest('.ojb');if(!b)return;e.stopPropagation();
+const ojAttr=ref=>ref?(ref.p?` data-p="${esc(ref.p)}"`:` data-ped="${esc(ref.ped)}"`)+` data-c="${esc(ref.c)}"`:'';
+const oj=(v,mask,esTel,ref)=>(v||ref)?`<span class="oj" data-v="${esc(v||'')}" data-m="${mask||OJ_M}"${esTel?' data-tel="1"':''}${ojAttr(ref)}><span class="ojv">${mask||OJ_M}</span><button type="button" class="ojb" aria-label="Mostrar u ocultar" title="Mostrar / ocultar">👁</button></span>`:'—';
+const ojs=(mask,esTel,ref)=>oj('',mask,esTel,ref);
+async function datoReal(s){
+  if(!s.dataset.c)return s.dataset.v;
+  try{
+    const v=s.dataset.p?await rpc('admin_ver_dato',{p_perfil:s.dataset.p,p_campo:s.dataset.c}):await rpc('admin_ver_dato_pedido',{p_pedido:Number(s.dataset.ped),p_campo:s.dataset.c});
+    return v==null?'Sin dato':v;
+  }catch(e){
+    if(/function|schema cache|does not exist/i.test(e.message)&&s.dataset.v)return s.dataset.v; // SQL 1_53 sin aplicar
+    if(/function|schema cache|does not exist/i.test(e.message))throw new Error('Falta aplicar el SQL 1_53 para ver este dato');
+    throw e;
+  }
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('.ojb:not(.ojt)');if(!b)return;e.stopPropagation();
   const s=b.closest('.oj'),v=s.querySelector('.ojv'),on=!s.classList.contains('on');
-  s.classList.toggle('on',on);v.textContent='';clearTimeout(s._t);
-  if(on){
-    if(s.dataset.tel){const a=document.createElement('a');a.href='tel:'+s.dataset.v;a.textContent=s.dataset.v;a.style.color='var(--naranja)';v.appendChild(a)}else v.textContent=s.dataset.v;
+  clearTimeout(s._t);
+  if(!on){s.classList.remove('on');v.textContent=s.dataset.m;return}
+  b.disabled=true;
+  try{
+    const dato=await datoReal(s);
+    s.classList.add('on');v.textContent='';
+    if(s.dataset.tel&&dato!=='Sin dato'){const a=document.createElement('a');a.href='tel:'+dato;a.textContent=dato;a.style.color='var(--naranja)';v.appendChild(a)}else v.textContent=dato;
     s._t=setTimeout(()=>{if(s.isConnected){s.classList.remove('on');v.textContent=s.dataset.m}},30000);
-  }else v.textContent=s.dataset.m;
+  }catch(er){aviso(er.message,1)}
+  b.disabled=false;
 },true);
 const tel=t=>t?`<a href="tel:${esc(t)}" style="color:var(--naranja,#FF7A1A)">${esc(t)}</a>`:'—';
 const hh=iso=>iso?new Date(iso).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'';
@@ -616,7 +636,7 @@ function pintarCurso(){
     const fila=`<div class="ocr${alerta?' al':''}${abierto?' on':''}" data-oc="${x.id}">
      <div><div class="tt">#${x.id}</div><span class="chapa ${k}">${t}</span>${asumido?' <span class="chapa" style="background:#2A2147;color:#A78BFA">A tu cargo</span>':''} ${chipZona(x)}${alerta?` <span class="chapa r">${sinRep?'sin repartidor':sinEntrega?`recogido hace ${minDesde(x.recogido_en)} min`:'con retraso'}</span>`:''}${sinEntrega?'<div class="sub" style="color:#fca5a5;font-weight:800;margin-top:4px">Posible entrega sin marcar</div>':''}</div>
      <div><b>${esc(r.local||'—')}</b><div style="margin-top:4px">${listo}</div></div>
-     <div class="ru"><div title="${esc(r.direccion||'')}"><i></i>${esc(r.direccion||'—')}</div><div title="${esc(x.direccion_entrega||'')}"><i></i>${esc(x.direccion_entrega||(x.con_ticket?'Está en la foto del ticket':'Sin dirección'))}</div></div>
+     <div class="ru"><div title="${esc(r.direccion||'')}"><i></i>${esc(r.direccion||'—')}</div><div><i></i>${x.direccion_entrega?oj(x.direccion_entrega,'•••••• ••••••• ••',false,{ped:x.id,c:'direccion_entrega'}):esc(x.con_ticket?'Está en la foto del ticket':'Sin dirección')}</div></div>
      <div>${d?`<div class="rep"><span class="av">${esc((d.nombre||'?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(d.nombre)}</b><div class="sub">${gpsTxt}${lleg&&!gpsTxt.includes('del local')?' · '+lleg:''}</div></div></div>`:asumido?'<span class="sub"><b style="color:#A78BFA">Tú (admin)</b> · lo entregas tú</span>':'<span class="sub">Todavía sin repartidor</span>'}</div>
      <div class="mpl">${mp}</div>
      <div class="ac">${puedeCompletar?`<button class="btn ok peq" data-completar="${x.id}" data-nom="${esc(d?d.nombre:'admin')}">${sinEntrega?'Dar por entregado':'Completar'}</button>`:''}<span class="mn"><button class="mn-b" data-menu="${x.id}" aria-label="Más opciones">⋯</button>${menuAbierto===x.id?`<div class="mn-l">${puedeAsumir?`<button class="mn-p" data-asumir="${x.id}" data-nom="${esc(d.nombre)}">Recoger yo en su nombre</button>`:''}${puedeAsignar?`<button class="mn-p" data-asignar="${x.id}">Asignar a un repartidor…</button>`:''}${puedeReasignar?`<button data-reasignar="${x.id}" data-rep="${d?1:0}" data-est="${x.estado}" data-nom="${esc(d?d.nombre:'')}">Reasignar a otro repartidor</button>`:''}${x.foto_ruta?`<button data-foto="${esc(x.foto_ruta)}">Ver foto del ticket</button>`:''}<button class="mn-r" data-cancelar="${x.id}">Cancelar pedido</button></div>`:''}</span><span class="ocv">${abierto?'▴':'▾'}</span></div></div>`;
@@ -1043,8 +1063,8 @@ function pintarFichaRep(){
   const puedeGest=!!(perm.asignar_oferta||perm.imponer);
   // Secciones plegables (opción C). Gestión y Prioridad se cargan al abrirlas.
   const S=[
-   ['contacto','Contacto',fr('Teléfono',oj(x.telefono,'••• ••• •••',true))+fr('Correo',oj(x.email,'•••••@•••••'))+fr('Alta',x.creado_en?diaTxt(x.creado_en):'—')+fr('App',x.app_version?esc(x.app_version+(x.app_plataforma?' · '+x.app_plataforma:'')):'—'),true],
-   ['vehiculo','Vehículo',fr('Vehículo',esc(x.moto||'Sin moto registrada'))+fr('Matrícula',oj(x.matricula,'•••• •••')),true],
+   ['contacto','Contacto',fr('Teléfono',oj(x.telefono,'••• ••• •••',true,{p:x.id,c:'telefono'}))+fr('Correo',oj(x.email,'•••••@•••••',false,{p:x.id,c:'email'}))+fr('Alta',x.creado_en?diaTxt(x.creado_en):'—')+fr('App',x.app_version?esc(x.app_version+(x.app_plataforma?' · '+x.app_plataforma:'')):'—'),true],
+   ['vehiculo','Vehículo',fr('Vehículo',esc(x.moto||'Sin moto registrada'))+fr('Matrícula',oj(x.matricula,'•••• •••',false,{p:x.id,c:'matricula'})),true],
    ['docs','Documentación',fr('Pendientes de revisar',(x.docs_pendientes||0)>0?`<span class="chapa" style="${amar}">${x.docs_pendientes} por revisar</span>`:(x.docs_pendientes==null?'—':'<span class="chapa v">Al día</span>'))+fr('Caducidad',cad==null?'Sin fecha':cad<0?'<span class="chapa r">Caducado</span>':cad<=30?`<span class="chapa" style="${amar}">Caduca en ${cad} días</span>`:`${diaTxt(x.docs_caducan)}`)+'<div class="acciones" style="margin-top:12px"><button class="btn sec" id="rlDocs">Revisar en «Altas y documentos»</button></div>',true],
    ['cuenta','Cuenta y conexión',fr('Cuenta',estCuenta(x)||'—')+fr('Conexión',estConex(x))+fr('Último GPS',hace(x.ubicacion_en)),true],
    ['rend','Rendimiento',fr('Pedidos en curso',x.pedidos_en_curso||0)+fr('Entregas hoy',x.entregados_hoy)+fr('Entregas 30 días',nd(x.entregados_30d))+fr('Rechazos 30 días',x.rechazos_30d==null?'—':`${x.rechazos_30d} <span class="sub">(rechazados o sin respuesta)</span>`),true],
@@ -1341,15 +1361,15 @@ async function pintarDet(){
   const x=locs.find(y=>y.id===selLoc);
   if(!x){c.innerHTML='<p class="sub">No hay ningún restaurante que mostrar.</p>';return}
   const n=x.local||nombre(x),dato=(t,v)=>`<div><div class="sub">${t}</div><div style="font-weight:700;margin-top:2px">${pendiente(v)?'<span class="sub">Pendiente de rellenar</span>':esc(v)}</div></div>`;
-  const fr=(t,v)=>`<div class="fr2"><span>${t}</span><span>${v}</span></div>`,fo=(t,v,m,tl)=>fr(t,pendiente(v)?'<span class="sub">Pendiente de rellenar</span>':oj(v,m,tl));
+  const fr=(t,v)=>`<div class="fr2"><span>${t}</span><span>${v}</span></div>`,fo=(t,v,m,tl,c)=>fr(t,pendiente(v)?'<span class="sub">Pendiente de rellenar</span>':oj(v,m,tl,{p:x.id,c}));
   c.innerHTML=`<div class="re-h"><span class="rav g">${esc(iniciales(n))}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(n)}</h2><div class="sub">Restaurante</div></div>${x.activo?'<span class="chapa v">Habilitado</span>':'<span class="chapa r">Deshabilitado</span>'}</div>
   <div class="fnota">🔒 Los datos con ojito 👁 están ocultos; púlsalo para verlos (se vuelven a ocultar a los 30 s).</div>
   <div class="fgrid">
   <details class="fs" open style="grid-column:1/-1"><summary>Resumen y tarifa</summary><div class="fin">
-  <div class="re-k" style="margin:0"><div><div class="sub">Este mes</div><div class="re-v">${x.pedidos_mes} pedidos</div><div class="sub">${eur(x.importe_mes)}</div></div><div><div class="sub">Tarifa por reparto (€)</div><input class="tarin" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}" style="margin-top:6px;font-size:20px;font-weight:800;color:var(--naranja);width:130px"><div class="sub" style="margin-top:4px">Escribe el importe y pulsa Enter</div></div><div><div class="sub">Contacto</div><div class="re-v" style="font-size:16px">${esc(nombre(x))}</div><div class="sub">${oj(x.telefono||x.telefono_local,'••• ••• •••',true)}</div></div></div>
+  <div class="re-k" style="margin:0"><div><div class="sub">Este mes</div><div class="re-v">${x.pedidos_mes} pedidos</div><div class="sub">${eur(x.importe_mes)}</div></div><div><div class="sub">Tarifa por reparto (€)</div><span style="display:inline-flex;align-items:center;gap:8px"><input class="tarin" type="password" autocomplete="off" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}" style="margin-top:6px;font-size:20px;font-weight:800;color:var(--naranja);width:130px"><button type="button" class="ojb ojt" aria-label="Mostrar u ocultar la tarifa" title="Mostrar / ocultar">👁</button></span><div class="sub" style="margin-top:4px">Pulsa el ojito para ver o cambiar · Enter para guardar</div></div><div><div class="sub">Contacto</div><div class="re-v" style="font-size:16px">${esc(nombre(x))}</div><div class="sub">${oj(x.telefono||x.telefono_local,'••• ••• •••',true,{p:x.id,c:x.telefono?'telefono':'telefono_local'})}</div></div></div>
   </div></details>
-  <details class="fs" open><summary>Contacto</summary><div class="fin">${fo('Correo',x.email,'•••••@•••••')}${fo('Teléfono',x.telefono,'••• ••• •••',1)}${fo('Teléfono del local',x.telefono_local,'••• ••• •••',1)}</div></details>
-  <details class="fs" open><summary>Datos fiscales y dirección</summary><div class="fin">${fo('CIF',x.cif,'•••••••••')}${fo('Dirección de recogida',x.direccion,'•••••• ••••••• ••')}</div></details>
+  <details class="fs" open><summary>Contacto</summary><div class="fin">${fo('Correo',x.email,'•••••@•••••',0,'email')}${fo('Teléfono',x.telefono,'••• ••• •••',1,'telefono')}${fo('Teléfono del local',x.telefono_local,'••• ••• •••',1,'telefono_local')}</div></details>
+  <details class="fs" open><summary>Datos fiscales y dirección</summary><div class="fin">${fo('CIF',x.cif,'•••••••••',0,'cif')}${fo('Dirección de recogida',x.direccion,'•••••• ••••••• ••',0,'direccion')}</div></details>
   <details class="fs" open><summary>Ubicación</summary><div class="fin">
   ${x.lat!=null?'<div id="dMapa" class="re-m"></div>':`<div class="re-m sin"><b>Sin ubicación fijada</b><span class="sub">Sin ella no se puede calcular la distancia al cliente. Pulsa Editar datos para colocarla.</span></div>`}
   </div></details>
@@ -1359,6 +1379,12 @@ async function pintarDet(){
   enlazarAcciones('restaurante');
   fijosLocal(x);
   const ti=c.querySelector('[data-tar]');
+  const bt=c.querySelector('.ojt');
+  if(bt)bt.onclick=async()=>{
+    if(ti.type==='text'){ti.type='password';return}
+    ti.type='text';clearTimeout(ti._t);ti._t=setTimeout(()=>{if(ti.isConnected)ti.type='password'},30000);
+    try{await rpc('admin_ver_dato',{p_perfil:x.id,p_campo:'tarifa'})}catch(e){} // solo deja constancia en Actividad (SQL 1_53)
+  };
   ti.addEventListener('keydown',e=>{if(e.key==='Enter')ti.blur()});
   ti.addEventListener('change',async()=>{
     const v=ti.value.trim()===''?null:Number(ti.value.replace(',','.'));
