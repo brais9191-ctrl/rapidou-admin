@@ -247,6 +247,17 @@ dialog{padding:16px}
 .pm td,.pm th{padding:14px 12px;font-size:15px}.pm td.c,.pm th.c{text-align:center}
 .as-r{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--borde);border-radius:12px;margin:8px 0;background:#141417;cursor:pointer;font-size:15px}.as-r.on{border-color:var(--naranja);background:rgba(255,122,26,.10)}.as-r.no{opacity:.5;cursor:default}.as-r input{width:auto;margin:0;accent-color:#FF7A1A}
 #dlg .as-m{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+/* Monitor grande (>=1700 px): aprovechar el ancho (fase 5) */
+@media(min-width:1700px){
+.pd{grid-template-columns:480px minmax(0,1fr);max-width:none}
+.rl{grid-template-columns:minmax(380px,500px) minmax(0,1fr)}
+.re{max-width:none;grid-template-columns:380px minmax(0,1fr)}
+.crear{max-width:1500px}
+.rt{grid-template-columns:minmax(0,1fr) 440px}
+.ch{grid-template-columns:380px 1fr}
+.grid{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.pd-ls{max-height:calc(100vh - 300px)}
+}
 </style>
 </head>
 <body>
