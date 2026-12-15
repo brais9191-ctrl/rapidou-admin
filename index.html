@@ -1209,19 +1209,20 @@ async function añadirFijo(x,actuales){
     const h=$('#fjH').value?new Date($('#fjH').value+'T23:59:00').toISOString():null;
     try{await rpc('admin_set_fijo',{p_local:x.id,p_rep:$('#fjR').value,p_activo:true,p_hasta:h});d.close();aviso('Repartidor fijo añadido');fijosLocal(x)}catch(e){$('#dErr').textContent=e.message;b.disabled=false}};
 }
+const PRI_MAX=5; // tope de prioridades vigentes a la vez (debe coincidir con SQL 1_62)
 async function prioridadRep(x){
   const c=$('#rlPri');if(!c)return;
   let l,ls=[];try{l=await rpc('admin_prioridad_lista');ls=await rpc('admin_restaurantes')}catch(e){c.innerHTML=`<p class="sub">${esc(e.message)}</p>`;return}
   if(selRep!==x.id||!$('#rlPri'))return;
   const vig=l.filter(p=>p.vigente),mia=vig.find(p=>p.repartidor_id===x.id);
   const hist=l.filter(p=>p.repartidor_id===x.id&&!p.vigente).slice(0,5);
-  c.innerHTML=`<div class="sub" style="margin-bottom:8px">Uso excepcional. Va primero al repartir ofertas entre los válidos y a menos de 1,5 km del local. No se salta ninguna regla (máximo 2 pedidos, rechazo, 45 s). Caduca siempre. El repartidor no lo ve. Hay ${vig.length} de 2 prioridades vigentes.</div>
+  c.innerHTML=`<div class="sub" style="margin-bottom:8px">Uso excepcional. Va primero al repartir ofertas entre los válidos y a menos de 1,5 km del local. No se salta ninguna regla (máximo 2 pedidos, rechazo, 45 s). Caduca siempre. El repartidor no lo ve. Hay ${vig.length} de ${PRI_MAX} prioridades vigentes.</div>
    ${mia?`<div class="as-r on"><div style="flex:1"><b>Prioridad vigente</b><div class="sub">${mia.local?'Preferido de '+esc(mia.local):'Global'} · hasta ${hora(mia.hasta)} · ${esc(mia.motivo)}</div></div><button class="btn sec peq" id="prQ">Quitar</button></div>`
    :`<div class="form"><label class="ancho">Duración<select id="prD">${DUR_PRI.map(([t,h])=>`<option value="${h}">${t}</option>`).join('')}</select></label>
      <label class="ancho">Alcance<select id="prA"><option value="">Global (cualquier local)</option>${ls.map(r=>`<option value="${r.id}">Preferido de ${esc(r.local||nombre(r))}</option>`).join('')}</select></label>
      <label class="ancho">Motivo (obligatorio)<select id="prM">${MOTIVOS_PRI.map(m=>`<option>${m}</option>`).join('')}</select></label>
      <label class="ancho oculto" id="prOL">Cuéntalo en una frase<input id="prO" type="text"></label></div>
-     <p class="err" id="prE"></p><button class="btn" id="prOk" ${vig.length>=2?'disabled':''}>${vig.length>=2?'Ya hay 2 prioridades vigentes':'Dar prioridad'}</button>`}
+     <p class="err" id="prE"></p><button class="btn" id="prOk" ${vig.length>=PRI_MAX?'disabled':''}>${vig.length>=PRI_MAX?'Ya hay '+PRI_MAX+' prioridades vigentes':'Dar prioridad'}</button>`}
    ${hist.length?`<h3 style="margin:16px 0 4px">Anteriores</h3>${hist.map(p=>`<div class="sub">${diaTxt(p.desde)} · ${p.local?esc(p.local):'Global'} · ${esc(p.motivo)}${p.revocada?' · quitada':''}</div>`).join('')}`:''}`;
   if($('#prQ'))$('#prQ').onclick=async()=>{try{await rpc('admin_quitar_prioridad',{p_id:mia.id});aviso('Prioridad quitada');prioridadRep(x)}catch(e){aviso(e.message,1)}};
   if($('#prM'))$('#prM').onchange=()=>$('#prOL').classList.toggle('oculto',$('#prM').value!=='Otro');
