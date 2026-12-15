@@ -591,6 +591,31 @@ function pintarCurso(){
   });
 }
 const aLocal=d=>{const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
+/* Opción A (15 dic): ventana «Ya hay un pedido igual». Devuelve {motivo} si el admin elige «Crear igualmente» o null si cancela. */
+function avisoRepetido(er){
+  const m=/\(#(\d+), (\w+) hace (\d+) min, ([^)]*)\)/.exec(er.message||'')||[],id=+m[1]||+er.hint||0,estado=m[2]||'',hace=m[3]||'?',motivo=m[4]||'';
+  const NOM={solicitado:'Buscando repartidor',asignado:'Ofrecido a un repartidor',aceptado:'Aceptado, va al local',recogido:'En camino',entregado:'Entregado'};
+  return new Promise(res=>{
+    const d=$('#dlg');
+    d.innerHTML=`<span class="chapa">Posible repetido</span><h2 style="margin:8px 0">Ya hay un pedido igual</h2>
+     <table class="tab"><tr><td class="sub">Pedido</td><td><b>#${id}</b> · hace ${esc(hace)} min</td></tr><tr><td class="sub">Estado</td><td>${esc(NOM[estado]||estado)}</td></tr><tr><td class="sub">Coincide</td><td>${esc(motivo)}</td></tr></table>
+     <div id="rMot" class="oculto"><label class="ancho">Motivo para crearlo igualmente (obligatorio, queda en Actividad)<input id="rM" type="text" maxlength="120" placeholder="Por qué es un pedido distinto"></label></div>
+     <p class="err" id="rErr"></p>
+     <div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="rIgual">Crear igualmente…</button><button class="btn" id="rVer">Ver pedido #${id}</button></div>`;
+    let fin=false;
+    const alCancelar=()=>cerrar(null); /* Esc = cancelar («cancel» solo se dispara con Esc, no al cerrar por código) */
+    const cerrar=v=>{if(fin)return;fin=true;d.removeEventListener('cancel',alCancelar);d.close();res(v)};
+    d.addEventListener('cancel',alCancelar);
+    $('#rVer').onclick=()=>{cerrar(null);pedSel=id;qPed='';fPedRest='';fPedFecha='todos';ir('pedidos')};
+    $('#rIgual').onclick=()=>{
+      const caja=$('#rMot');
+      if(caja.classList.contains('oculto')){caja.classList.remove('oculto');$('#rIgual').textContent='Crear igualmente';$('#rM').focus();return}
+      const v=$('#rM').value.trim();if(v.length<3){$('#rErr').textContent='Escribe el motivo';return}
+      cerrar({motivo:v});
+    };
+    d.showModal();
+  });
+}
 function completarPedido(id,nom){
   const d=$('#dlg');
   d.innerHTML=`<h2 style="margin-top:0">Completar el pedido #${id} a mano</h2>
@@ -811,10 +836,21 @@ async function vCrear(){
     if(!confirm(`¿Enviar el pedido a reparto en nombre de ${nomR}?${dir?'\n\nEntrega: '+dir:''}`))return;
     b.disabled=true;
     try{
-      let ruta=null;
+      let ruta=null,hash=null;
       if(f){const blob=await comprimirFoto(f);ruta=`${rid}/${Date.now()}.jpg`;
-        const{error}=await sb.storage.from('tickets').upload(ruta,blob,{contentType:'image/jpeg'});if(error)throw new Error('No se pudo subir la foto: '+error.message)}
-      const id=await rpc('admin_crear_pedido',{p_restaurante:rid,p_foto:ruta,p_direccion:dir||null,p_listo:lf,p_antes:listo==='hora'?15:10,p_cliente_nombre:cn||null,p_cliente_telefono:ct||null,p_cliente_codigo:cc||null});
+        const{error}=await sb.storage.from('tickets').upload(ruta,blob,{contentType:'image/jpeg'});if(error)throw new Error('No se pudo subir la foto: '+error.message);
+        try{hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(_){}}
+      /* 1.47: clave única por envío (un reintento no crea otro) y huella de la foto. Si el servidor dice que ya existe (mismo ticket) se avisa con la ventana A. */
+      const clave=crypto.randomUUID();
+      const enviar=(forzar,motivo)=>sb.rpc('admin_crear_pedido',{p_restaurante:rid,p_foto:ruta,p_direccion:dir||null,p_listo:lf,p_antes:listo==='hora'?15:10,p_cliente_nombre:cn||null,p_cliente_telefono:ct||null,p_cliente_codigo:cc||null,p_clave:clave,p_foto_hash:hash,p_forzar:forzar,...(forzar?{p_motivo_forzar:motivo}:{})});
+      let r=await enviar(false);
+      if(r.error&&r.error.details==='DUPLICADO'){
+        const dec=await avisoRepetido(r.error);
+        if(!dec){b.disabled=false;return}
+        r=await enviar(true,dec.motivo);
+      }
+      if(r.error)throw new Error(r.error.message);
+      const id=r.data;
       if(tk){ /* si corriges lo que leyó la IA, se guarda como ejemplo para ese local (solo texto) */
         const V=x=>$(x).value.trim(),fin={nombre:cn,calle:V('#cCa'),numero:V('#cNu'),portal:V('#cPo'),piso:V('#cPi'),puerta:V('#cPu'),cp:V('#cCp'),localidad:V('#cCi'),telefono:ct,codigo:cc},lei={nombre:tk.nombre,calle:tk.calle,numero:tk.numero,portal:tk.portal,piso:tk.piso,puerta:tk.puerta,cp:tk.cp,localidad:tk.localidad,telefono:tk.telefono,codigo:tk.codigo};
         if(JSON.stringify(fin)!==JSON.stringify(lei)){try{await rpc('admin_guardar_correccion_ticket',{p_restaurante:rid,p_leido:lei,p_final:fin})}catch(e){}}
