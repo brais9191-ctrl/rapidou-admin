@@ -1255,7 +1255,7 @@ async function prioridadRep(x){
   if(selRep!==x.id||!$('#rlPri'))return;
   const vig=l.filter(p=>p.vigente),mia=vig.find(p=>p.repartidor_id===x.id);
   const hist=l.filter(p=>p.repartidor_id===x.id&&!p.vigente).slice(0,5);
-  c.innerHTML=`<div class="sub" style="margin-bottom:8px">Uso excepcional. Va primero al repartir ofertas entre los válidos y a menos de 1,5 km del local. No se salta ninguna regla (máximo 2 pedidos, rechazo, 45 s). Caduca siempre. El repartidor no lo ve. Hay ${vig.length} de ${PRI_MAX} prioridades vigentes.</div>
+  c.innerHTML=`<div class="sub" style="margin-bottom:8px">Uso excepcional. Va primero al repartir ofertas entre los válidos y a menos de 2 km del local. No se salta ninguna regla (máximo 2 pedidos, rechazo, 45 s). Caduca siempre. El repartidor no lo ve. Hay ${vig.length} de ${PRI_MAX} prioridades vigentes.</div>
    ${mia?`<div class="as-r on"><div style="flex:1"><b>Prioridad vigente</b><div class="sub">${mia.local?'Preferido de '+esc(mia.local):'Global'} · hasta ${hora(mia.hasta)} · ${esc(mia.motivo)}</div></div><button class="btn sec peq" id="prQ">Quitar</button></div>`
    :`<div class="form"><label class="ancho">Duración<select id="prD">${DUR_PRI.map(([t,h])=>`<option value="${h}">${t}</option>`).join('')}</select></label>
      <label class="ancho">Alcance<select id="prA"><option value="">Global (cualquier local)</option>${ls.map(r=>`<option value="${r.id}">Preferido de ${esc(r.local||nombre(r))}</option>`).join('')}</select></label>
