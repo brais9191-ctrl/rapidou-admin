@@ -442,7 +442,7 @@ async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new E
 /* Pantallas visibles según el rol (ayuda visual: la seguridad real está en la base de datos) */
 const ROL_OCULTO={coordinador:['finanzas','zonareparto','altas','permisos','equidad','zonas','salud','app','actividad'],atencion:['mapa','crear','curso','repartidores','grupos','restaurantes','altas','finanzas','zonareparto','zonas','actividad','salud','app','permisos','equidad']};
 const pantallaVisible=id=>id==='permisos'?!!perm.principal:!(ROL_OCULTO[perm.rol]||[]).includes(id);
-const GRUPOS=[['Operación',[['resumen','Resumen'],['mapa','Reparto en vivo'],['operaciones','Operaciones'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['cuentas','Cuentas'],['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes']]],['Dinero',[['finanzas','Finanzas'],['zonareparto','Zona de reparto']]],['Comunicación',[['comunicacion','Comunicación'],['avisos','Avisos']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+const GRUPOS=[['Operación',[['resumen','Resumen'],['mapa','Reparto en vivo'],['operaciones','Operaciones'],['crear','Crear pedido'],['pedidos','Pedidos']]],['Personas',[['cuentas','Cuentas'],['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes']]],['Dinero',[['finanzas','Finanzas'],['zonareparto','Zona de reparto']]],['Comunicación',[['comunicacion','Comunicación'],['avisos','Avisos']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 // Iconos del menú (diseño A, 15 dic)
 const ICONOS={resumen:'📊',curso:'🛵',operaciones:'🚨',mapa:'🗺️',crear:'➕',pedidos:'📋',incidencias:'⚠️',repartidores:'🧑‍🦱',grupos:'👥',restaurantes:'🍽️',cuentas:'🗂️',altas:'📄',finanzas:'💶',zonareparto:'📍',comunicacion:'💬',chat:'💬',contactos:'🌐',avisos:'📣',reportes:'🚩',feedback:'⭐',permisos:'🔐',equidad:'⚖️',zonas:'🧭',actividad:'🕑',salud:'❤️‍🩹',app:'📱'};
@@ -479,6 +479,7 @@ function pintarNav(){
 }
 function cerrarMenu(){document.body.classList.remove('menuabierto');$('#side').classList.remove('abierto');$('#velo').classList.remove('on')}
 function ir(id){
+  if(id==='incidencias'){opTab='incidencias';id='operaciones'} // 16 dic: Incidencias es una pestaña de Operaciones
   {const m={chat:'chat',contactos:'web',reportes:'reportes',feedback:'feedback'};if(m[id]){comF=m[id];id='comunicacion'}} // 16 dic: Chat, Contactos web, Reportes y Feedback son una sola bandeja: Comunicación
   if(id==='curso')id='mapa'; // 16 dic: «En curso» y «Mapa de reparto» son una sola pantalla: Reparto en vivo
   if(ALTAS.some(a=>a[0]===id)){gcFil={solicitudes:'solicitudes',documentos:'documentos',eliminadas:'bajas'}[id];gcQ='';id='cuentas'} // rutas antiguas de «Altas y documentos»
@@ -497,27 +498,48 @@ function ir(id){
 /* ---------- Operaciones (agente de operaciones, fase 1: alertas + informe del día) ---------- */
 let opFiltro='abiertas';
 const OP_TIPO={sin_repartidor:['Sin repartidor','min'],rechazos:['Rechazos en cadena','×'],sin_recoger:['Aceptado sin recoger','min'],sin_entregar:['Recogido sin entregar','min'],retraso_total:['Retraso total','min'],reasignado:['Reasignado por admin','×']};
+let opTab='alertas',opSel=null;
 async function vOperaciones(){
-  const [al,inf]=await Promise.all([rpc('admin_agente_alertas',{p_estado:opFiltro}),rpc('admin_agente_informe').catch(()=>null)]);
+  const tabs=[['alertas','Alertas'],['informe','Informe diario'],['incidencias','Incidencias']];
+  $('#main').innerHTML=`<h1>Operaciones</h1><div class="chips" style="margin:6px 0 12px">${tabs.map(([k,t])=>`<button class="chip ${k===opTab?'on':''}" data-opt="${k}">${t}</button>`).join('')}</div><div id="opCont"></div>`;
+  document.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>{opTab=b.dataset.opt;vOperaciones()});
+  if(opTab==='incidencias'){await vIncidencias();return}
+  if(opTab==='informe'){
+    const inf=await rpc('admin_agente_informe').catch(()=>null);
+    const d=inf&&inf.datos,t=d&&d.tiempos_min||{};
+    $('#opCont').innerHTML=inf?`<div class="card op-inf" style="max-width:760px"><h3 style="margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--gris)">Informe del ${esc(inf.dia)}</h3>
+     <p><b>${d.pedidos}</b> pedidos · ${d.entregados} entregados · ${d.cancelados} cancelados · ${d.reasignados} reasignados</p>
+     <p>Tiempo total: mediana ${t.total_mediana??'sin dato'} min · p90 ${t.total_p90??'sin dato'} min <span class="sub">(muestra ${t.muestra??0})</span></p>
+     ${inf.texto?`<div class="h">Lectura (redactada por IA)</div><p style="white-space:pre-line">${esc(inf.texto)}</p>`:'<p class="sub">Este día el informe solo lleva cifras.</p>'}
+     <p class="sub">Enviado ${inf.enviado_en?hora(inf.enviado_en):'no'} · cifras de la base de datos, lectura de IA.</p></div>`
+     :'<div class="card op-inf" style="max-width:760px"><p class="sub">Todavía no hay informes. Se genera cada noche a las 00:00 cuando el envío está activado.</p></div>';
+    return;
+  }
+  const al=await rpc('admin_agente_alertas',{p_estado:opFiltro});
   const [abiertas,urg]=opFiltro==='abiertas'?[al,al.filter(x=>x.gravedad==='urgente')]:await Promise.all([rpc('admin_agente_alertas',{p_estado:'abiertas'}),rpc('admin_agente_alertas',{p_estado:'urgentes'})]);
   const nU=urg.length,nA=abiertas.length-nU;
-  const fila=x=>{const [t,u]=OP_TIPO[x.tipo]||[x.tipo,''];const m=x.valor+(u==='min'?' min':'×');
-    return `<div class="op-al ${x.gravedad==='urgente'?'r':'a'}${x.vista_en&&!x.resuelta_en?' vista':''}"><div class="tx"><b>${esc(t)} · pedido ${x.pedido_id}</b><span>${esc(x.local||'')} · ${esc(x.estado)}${x.resuelta_en?' · cerrada '+hora(x.resuelta_en):x.vista_en?' · vista':''}</span></div><div class="m">${m}</div>${!x.vista_en&&!x.resuelta_en?`<button class="btn sec peq" data-vista="${x.id}">Marcar vista</button>`:''}</div>`};
-  const lista=(tit,l)=>l.length?`<div class="card" style="margin-bottom:10px"><h3 style="margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--gris)">${tit}</h3>${l.map(fila).join('')}</div>`:'';
-  const cuerpo=opFiltro==='cerradas'||opFiltro==='vistas'?lista(opFiltro==='cerradas'?'Cerradas en las últimas 24 h':'Vistas, aún abiertas',al):(lista('Urgente ahora',al.filter(x=>x.gravedad==='urgente'))+lista('Avisos',al.filter(x=>x.gravedad!=='urgente')));
-  const d=inf&&inf.datos,t=d&&d.tiempos_min||{};
-  const informe=inf?`<div class="card op-inf"><h3 style="margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--gris)">Informe del ${esc(inf.dia)}</h3>
-    <p><b>${d.pedidos}</b> pedidos · ${d.entregados} entregados · ${d.cancelados} cancelados · ${d.reasignados} reasignados</p>
-    <p>Tiempo total: mediana ${t.total_mediana??'sin dato'} min · p90 ${t.total_p90??'sin dato'} min <span class="sub">(muestra ${t.muestra??0})</span></p>
-    ${inf.texto?`<div class="h">Lectura (redactada por IA)</div><p style="white-space:pre-line">${esc(inf.texto)}</p>`:'<p class="sub">Este día el informe solo lleva cifras.</p>'}
-    <p class="sub">Enviado ${inf.enviado_en?hora(inf.enviado_en):'no'} · cifras de la base de datos, lectura de IA.</p></div>`
-    :`<div class="card op-inf"><h3 style="margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--gris)">Informe diario</h3><p class="sub">Todavía no hay informes. Se generará cada noche a las 23:30 cuando el envío esté activado.</p></div>`;
-  $('#main').innerHTML=`<h1>Operaciones</h1><div class="sub">Alertas automáticas de pedidos, cada minuto. Solo consulta: no cambian ningún pedido. Umbrales: sin repartidor 5 y 10 min, sin recoger 25 y 35, sin entregar 20 y 30, retraso total 45 y 60.</div>
-  <div class="op-k"><div class="k r"><b>${nU}</b><span>Urgentes</span></div><div class="k a"><b>${nA}</b><span>Avisos</span></div><div class="k v"><b>${abiertas.filter(x=>x.vista_en).length}</b><span>Ya vistas</span></div></div>
-  <div class="chips" style="margin-bottom:12px">${[['abiertas','Abiertas'],['urgentes','Urgentes'],['vistas','Vistas'],['cerradas','Cerradas 24 h']].map(([k,tx])=>`<button class="chip ${k===opFiltro?'on':''}" data-opf="${k}">${tx}</button>`).join('')}</div>
-  <div class="op-g"><div>${cuerpo||'<div class="vacio">Sin alertas. Todo en orden.</div>'}</div><div>${informe}</div></div>`;
-  document.querySelectorAll('[data-opf]').forEach(b=>b.onclick=()=>{opFiltro=b.dataset.opf;vOperaciones()});
-  document.querySelectorAll('[data-vista]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await rpc('admin_agente_marcar_vista',{p_id:+b.dataset.vista});vOperaciones()}catch(e){aviso(e.message,1);b.disabled=false}});
+  if(!al.some(x=>x.id===opSel))opSel=al.length?al[0].id:null;
+  const med=x=>{const u=(OP_TIPO[x.tipo]||[])[1];return x.valor+(u==='min'?' min':'×')};
+  const li=al.map(x=>{const [t]=OP_TIPO[x.tipo]||[x.tipo];return `<div class="pd-i ${x.id===opSel?'on':''}" data-oa="${x.id}"><span style="font-size:20px;flex:none">${x.resuelta_en?'✅':x.gravedad==='urgente'?'🔴':'🟠'}</span><div style="flex:1;min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t)} · pedido ${x.pedido_id}</b><div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.local||'')} · ${esc(x.estado)}${x.vista_en&&!x.resuelta_en?' · vista':''}</div></div><b style="white-space:nowrap;color:${x.gravedad==='urgente'?'var(--rojo)':'var(--naranja)'}">${med(x)}</b></div>`}).join('');
+  $('#opCont').innerHTML=`<div class="sub" style="margin-bottom:6px">Alertas automáticas de pedidos, cada minuto. Solo consulta: no cambian ningún pedido. Umbrales: sin repartidor 5 y 10 min, sin recoger 25 y 35, sin entregar 20 y 30, retraso total 45 y 60.</div>
+   <div class="op-k"><div class="k r"><b>${nU}</b><span>Urgentes</span></div><div class="k a"><b>${nA}</b><span>Avisos</span></div><div class="k v"><b>${abiertas.filter(x=>x.vista_en).length}</b><span>Ya vistas</span></div></div>
+   <div class="pd cm"><div class="card pd-l"><div class="chips">${[['abiertas','Abiertas'],['urgentes','Urgentes'],['vistas','Vistas'],['cerradas','Cerradas 24 h']].map(([k,tx])=>`<button class="chip ${k===opFiltro?'on':''}" data-opf="${k}">${tx}</button>`).join('')}</div><div class="pd-ls">${li||'<p class="sub" style="padding:10px">Sin alertas. Todo en orden. 🎉</p>'}</div></div><div class="card pd-d2 cm-f" id="opF"></div></div>`;
+  document.querySelectorAll('[data-opf]').forEach(b=>b.onclick=()=>{opFiltro=b.dataset.opf;opSel=null;vOperaciones()});
+  const ficha=()=>{
+    const x=al.find(y=>y.id===opSel),c=$('#opF');
+    if(!x){c.innerHTML='<p class="sub">Elige una alerta de la lista.</p>';return}
+    const [t]=OP_TIPO[x.tipo]||[x.tipo],enCurso=['solicitado','asignado','aceptado','recogido'].includes(x.estado);
+    c.innerHTML=`<button class="btn sec peq cm-atras" id="opAtras">← Volver a la lista</button><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:0"><div style="font-size:22px;font-weight:800">${esc(t)} · pedido ${x.pedido_id}</div><div class="sub">${esc(x.local||'')} · ${esc(x.estado)}</div></div><span class="chapa ${x.resuelta_en?'v':x.gravedad==='urgente'?'f':''}">${x.resuelta_en?'Cerrada':x.gravedad==='urgente'?'Urgente':'Aviso'}</span></div>
+     <div class="pd-c" style="margin-top:12px;font-size:15px"><div class="sub" style="margin-bottom:4px">Qué pasa</div><b>${esc(t)}: ${med(x)}</b><div class="sub" style="margin-top:4px">Detectada ${x.creada_en?hora(x.creada_en)+' · '+hace(x.creada_en):'—'}${x.resuelta_en?' · cerrada '+hora(x.resuelta_en):x.vista_en?' · vista '+hace(x.vista_en):''}</div></div>
+     <div class="acciones" style="margin-top:12px">${enCurso?'<button class="btn peq" id="opMapa">Abrir en Reparto en vivo</button>':'<button class="btn peq" id="opPed">Ver en Pedidos</button>'}${!x.vista_en&&!x.resuelta_en?'<button class="btn sec peq" id="opVista">Marcar vista</button>':''}</div>
+     <p class="sub" style="margin-top:12px">Para asignar o reasignar el pedido usa Reparto en vivo: la ficha del pedido tiene «Asignar» y los repartidores cercanos.</p>`;
+    $('#opAtras').onclick=()=>{opSel=null;document.querySelector('.cm').classList.remove('ficha');vOperaciones()};
+    const m=$('#opMapa');if(m)m.onclick=()=>{selPed=x.pedido_id;selRep=null;mFit=x.pedido_id;ir('mapa')};
+    const p=$('#opPed');if(p)p.onclick=()=>ir('pedidos');
+    const v=$('#opVista');if(v)v.onclick=async()=>{v.disabled=true;try{await rpc('admin_agente_marcar_vista',{p_id:x.id});vOperaciones()}catch(e){aviso(e.message,1);v.disabled=false}};
+  };
+  ficha();
+  document.querySelectorAll('[data-oa]').forEach(d=>d.onclick=()=>{opSel=+d.dataset.oa;document.querySelectorAll('[data-oa]').forEach(e=>e.classList.toggle('on',e===d));document.querySelector('.cm').classList.add('ficha');ficha()});
 }
 
 /* ---------- Resumen ---------- */
@@ -2099,7 +2121,7 @@ async function vIncidencias(){
   const vR=incTodosR?reps:reps.slice(0,6),vT=incTodosT?rests:rests.slice(0,5);
   const cardR=x=>{const t=tasaInc(x);return `<div class="inc"><span class="av" style="width:38px;height:38px;font-size:16px">${esc((x.nombre||'?').trim().charAt(0).toUpperCase())}</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.nombre)}</b><b style="color:${colInc(t)}">${t} %</b></div>${barraInc(x)}<div class="sub" style="margin-top:5px">${x.liberados} soltados · ${x.entregados} entregados${x.sin_respuesta?` · ${x.sin_respuesta} sin respuesta`:''}${x.sin_recoger?` · ${x.sin_recoger} sin recoger`:''}</div></div></div>`};
   const cardT=x=>{const p=x.pedidos?100*x.cancelados/x.pedidos:0;return `<div class="inc">${donutInc(p,colInc(p))}<div style="flex:1;min-width:0"><b>${esc(x.local)}</b><div class="sub">${x.cancelados} cancelados de ${x.pedidos} pedidos</div></div></div>`};
-  $('#main').innerHTML=`<h1>Incidencias</h1><div class="barra">${[7,30,90].map(d=>`<button class="chip ${d===incDias?'on':''}" data-d="${d}">Últimos ${d} días</button>`).join('')}</div>
+  ($('#opCont')||$('#main')).innerHTML=`<div class="barra">${[7,30,90].map(d=>`<button class="chip ${d===incDias?'on':''}" data-d="${d}">Últimos ${d} días</button>`).join('')}</div>
   ${rejilla(tarj('Pedidos',s.pedidos,'en el periodo')+tarj('Cancelados',s.cancelados,pc+'% de los pedidos')+tarj('Sin repartidor',s.sin_repartidor,'cancelados por falta de repartidor')+tarj('Pedidos soltados',s.liberados,'repartidor no respondió o no recogió'))}
   <div class="ing"><div class="card"><h2 style="margin-top:0">Repartidores que sueltan pedidos</h2><div class="sub" style="margin-bottom:6px">Tasa = soltados sobre soltados + entregados</div>
    <div class="inl"><span><b style="color:#fca5a5">■</b> sin respuesta</span><span><b style="color:#fbbf24">■</b> sin recoger</span><span><b style="color:#f59e0b99">■</b> otros motivos</span><span><b style="color:#86efac">■</b> entregados</span></div>
