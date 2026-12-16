@@ -324,6 +324,16 @@ details.fs>.fin{padding:0 16px 14px}
 #cwT small{color:var(--naranja)}
 
 /* Gestión de cuentas: bandeja «qué necesita mi atención» (etapa 1, solo lectura) */
+.gc-win{display:grid;grid-template-columns:210px minmax(0,1fr) 440px;border:1px solid var(--borde);border-radius:14px;overflow:hidden;min-height:calc(100vh - 190px);margin-top:12px}
+.gc-side{background:#0f0f0f;border-right:1px solid var(--borde);padding:12px}.gc-side input{width:100%;margin-bottom:6px}.gc-side h5{margin:12px 0 6px;color:var(--gris);font-size:11px;letter-spacing:.08em;font-weight:700}
+.gc-nv{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;border-radius:8px;padding:8px 10px;margin-bottom:2px;color:var(--claro);font-weight:600;cursor:pointer;text-align:left;font-size:14px}.gc-nv b{background:#2a2a2a;color:#fff;border-radius:9px;padding:0 8px;font-size:12px}.gc-nv.on{background:var(--naranja);color:#000}.gc-nv.on b{background:#000;color:var(--naranja)}
+.gc-mid{padding:12px;min-width:0}.gc-tb{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.gc-tb .btn{margin-left:auto}
+.gc-tb1{background:none;border:1px solid var(--borde);color:var(--claro);border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer}.gc-tb1.on{background:var(--naranja);border-color:var(--naranja);color:#000}
+.gc-row{display:flex;align-items:center;gap:12px;padding:10px;border-bottom:1px solid var(--borde);cursor:pointer;border-left:3px solid transparent}.gc-row:hover{background:#141414}.gc-row.sel{background:#1c1308;border-left-color:var(--naranja)}.gc-row .x{flex:1;min-width:0}.gc-row small{display:block;color:var(--gris)}
+.gc-tipo{border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;background:#2b1f12;color:var(--naranja)}.gc-tipo.repartidor{background:#12261a;color:var(--ok)}
+.gc-fic{border-left:1px solid var(--borde);background:#0f0f0f;padding:14px;overflow:auto;max-height:calc(100vh - 150px);position:sticky;top:0;align-self:start}.gc-vacio{color:var(--gris);padding:30px 10px;text-align:center}
+.gc-rv{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#1c1308;border:1px solid var(--naranja);border-radius:10px;padding:6px 10px;margin-bottom:10px}.gc-rv b{flex:1;min-width:120px;color:var(--naranja)}
+@media(max-width:999px){.gc-win{grid-template-columns:1fr;min-height:0}.gc-side{border-right:0;border-bottom:1px solid var(--borde)}.gc-side #gcSide{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.gc-side h5{display:none}.gc-nv{width:auto;white-space:nowrap;gap:8px;border:1px solid var(--borde);flex:none}.gc-fic{display:none}}
 .gc-tabs{display:flex;gap:6px;margin:12px 0}.gc-tabs button{background:none;border:1px solid var(--borde);color:var(--claro);border-radius:10px;padding:8px 16px;font-weight:700;cursor:pointer}.gc-tabs button.on{background:var(--naranja);border-color:var(--naranja);color:#000}
 .gc-kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.gc-kp div{background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;padding:10px 12px}.gc-kp b{font-size:22px;display:block}.gc-kp span{color:var(--gris);font-size:12px}
 .gc-g{margin-bottom:14px}.gc-g h3{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:8px}.gc-n{background:var(--naranja);color:#000;border-radius:9px;padding:0 8px;font-size:12px;font-weight:800}.gc-n.y{background:#ffc247}.gc-n.r{background:var(--rojo)}
@@ -341,6 +351,9 @@ details.fs>.fin{padding:0 16px 14px}
 .gc-op{display:block;background:#141414;border:1px solid var(--borde);border-radius:10px;padding:9px 12px;margin:6px 0;cursor:pointer}.gc-op:has(input:checked){border-color:var(--naranja)}.gc-op{display:flex!important;align-items:center;gap:10px;flex-direction:row}.gc-op input{width:auto!important;margin:0;padding:0;border:0;flex:none;accent-color:#FF7A1A}
 .gc-aviso{background:#2c1411;border:1px solid #5a2620;color:#ffb3aa;border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0}
 .gc-f input[type=text],.gc-f textarea{width:100%;background:var(--tarjeta);border:1px solid var(--borde);border-radius:10px;padding:9px 12px;color:#fff}
+
+.gc-rq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--borde)}.gc-rq:last-child{border:0}.gc-rq .x{flex:1;min-width:140px}.gc-rq small{display:block;color:var(--gris)}
+.gc-s{border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700;background:#2a2a2a;white-space:nowrap}.gc-s.aprobado{background:#12261a;color:var(--ok)}.gc-s.por_revisar,.gc-s.caduca_pronto{background:#2b2410;color:#ffc247}.gc-s.rechazado,.gc-s.caducado{background:#2c1411;color:var(--rojo)}.gc-s.enviada{background:#10202c;color:#7ab8ff}.gc-s.respondida{background:#2b2410;color:#ffc247}.gc-s.vencida{background:#2c1411;color:var(--rojo)}
 </style>
 </head>
 <body>
@@ -410,7 +423,7 @@ async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new E
 /* Pantallas visibles según el rol (ayuda visual: la seguridad real está en la base de datos) */
 const ROL_OCULTO={coordinador:['finanzas','zonareparto','altas','permisos','equidad','zonas','salud','app','actividad'],atencion:['mapa','crear','curso','repartidores','grupos','restaurantes','altas','finanzas','zonareparto','zonas','actividad','salud','app','permisos','equidad']};
 const pantallaVisible=id=>id==='permisos'?!!perm.principal:!(ROL_OCULTO[perm.rol]||[]).includes(id);
-const GRUPOS=[['Operación',[['resumen','Resumen'],['mapa','Reparto en vivo'],['operaciones','Operaciones'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['cuentas','Gestión de cuentas'],['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas'],['zonareparto','Zona de reparto']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+const GRUPOS=[['Operación',[['resumen','Resumen'],['mapa','Reparto en vivo'],['operaciones','Operaciones'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['cuentas','Cuentas'],['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes']]],['Dinero',[['finanzas','Finanzas'],['zonareparto','Zona de reparto']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 // Iconos del menú (diseño A, 15 dic)
 const ICONOS={resumen:'📊',curso:'🛵',operaciones:'🚨',mapa:'🗺️',crear:'➕',pedidos:'📋',incidencias:'⚠️',repartidores:'🧑‍🦱',grupos:'👥',restaurantes:'🍽️',cuentas:'🗂️',altas:'📄',finanzas:'💶',zonareparto:'📍',chat:'💬',contactos:'🌐',avisos:'📣',reportes:'🚩',feedback:'⭐',permisos:'🔐',equidad:'⚖️',zonas:'🧭',actividad:'🕑',salud:'❤️‍🩹',app:'📱'};
@@ -441,21 +454,22 @@ $('#salir').onclick=async()=>{await sb.auth.signOut();mostrarLogin()};
 
 function pintarNav(){
   $('#nav').innerHTML=GRUPOS.map(([g,l])=>`<div class="sg">${g}</div>`+l.filter(([id])=>pantallaVisible(id)).map(([id,t])=>`<button data-id="${id}" title="${t}" class="${id===actual?'on':''}"><i>${ICONOS[id]||'•'}</i><span class="tx">${t}</span><span class="n oculto" id="n-${id}"></span></button>`).join('')).join('');
-  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{cerrarMenu();ir(b.dataset.id==='altas'?sub:b.dataset.id)});
+  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{cerrarMenu();ir(b.dataset.id)});
   Object.keys(cnt).forEach(k=>badge(k,cnt[k]));
   document.querySelectorAll('#movbar [data-ir]').forEach(b=>b.classList.toggle('on',b.dataset.ir===actual));
 }
 function cerrarMenu(){document.body.classList.remove('menuabierto');$('#side').classList.remove('abierto');$('#velo').classList.remove('on')}
 function ir(id){
   if(id==='curso')id='mapa'; // 16 dic: «En curso» y «Mapa de reparto» son una sola pantalla: Reparto en vivo
-  if(ALTAS.some(a=>a[0]===id)){sub=id;id='altas'}
+  if(ALTAS.some(a=>a[0]===id)){gcFil={solicitudes:'solicitudes',documentos:'documentos',eliminadas:'bajas'}[id];gcQ='';id='cuentas'} // rutas antiguas de «Altas y documentos»
+  if(id==='altas'){gcFil='atencion';gcQ='';id='cuentas'}
   if(!PESTANAS.some(p=>p[0]===id)||!pantallaVisible(id))id='resumen';
-  actual=id;location.hash=id==='altas'?sub:id;pintarNav();if(typeof cwPintarGlobo==='function')cwPintarGlobo();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
+  actual=id;location.hash=id;pintarNav();if(typeof cwPintarGlobo==='function')cwPintarGlobo();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
   const f={resumen:vResumen,curso:vCurso,operaciones:vOperaciones,crear:vCrear,repartidores:vRepartidores,mapa:vMapaReparto,permisos:vPermisos,equidad:vEquidad,grupos:vGrupos,restaurantes:vRestaurantes,cuentas:vCuentas,altas:vAltas,finanzas:vFinanzas,zonareparto:vZonaReparto,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,chat:vChat,contactos:vContactos,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
   const run=async()=>{try{if(id==='repartidores'||id==='mapa'||id==='zonas'||id==='zonareparto')await cargarMapa();await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
-  const cada={altas:sub==='solicitudes'?15000:0,resumen:15000,curso:10000,operaciones:15000,mapa:5000,repartidores:30000,pedidos:15000,reportes:30000,chat:5000,contactos:30000}[id];
+  const cada={cuentas:30000,resumen:15000,curso:10000,operaciones:15000,mapa:5000,repartidores:30000,pedidos:15000,reportes:30000,chat:5000,contactos:30000}[id];
   if(cada)timer=setInterval(()=>{if(!document.hidden&&!$('#dlg').open)run()},cada);
 }
 
@@ -548,7 +562,7 @@ async function vResumen(){
   document.querySelectorAll('.rs-c[data-ir]').forEach(b=>b.onclick=()=>b.dataset.ir&&ir(b.dataset.ir));
   badge('reportes',r.reportes_abiertos);badge('mapa',r.pedidos_en_curso);
 }
-function badge(id,n){cnt[id]=n;const a=id==='solicitudes'||id==='documentos';const t=a?(cnt.solicitudes||0)+(cnt.documentos||0):n;const e=$('#n-'+(a?'altas':id));if(e){e.textContent=t;e.classList.toggle('oculto',!t)}const c=document.querySelector('[data-alta="'+id+'"] .n');if(c){c.textContent=n;c.classList.toggle('oculto',!n)}}
+function badge(id,n){cnt[id]=n;const a=id==='solicitudes'||id==='documentos';const t=a?(cnt.solicitudes||0)+(cnt.documentos||0):n;const e=$('#n-'+(a?'cuentas':id));if(e){e.textContent=t;e.classList.toggle('oculto',!t)}const c=document.querySelector('[data-alta="'+id+'"] .n');if(c){c.textContent=n;c.classList.toggle('oculto',!n)}}
 const EST={solicitado:['Esperando',''],asignado:['Asignado','f'],aceptado:['Aceptado','f'],recogido:['En reparto','f'],entregado:['Entregado','v'],cancelado:['Cancelado','r']};
 const chipZona=x=>x.fuera_zona?`<span class="chapa" style="background:#FF7A1A;color:#fff">FUERA DE ZONA +${eur(x.recargo_zona_cent||0)}</span>`:x.zona_localizada===false&&x.direccion_entrega?'<span class="chapa" style="background:#6b7686;color:#fff" title="No se ha podido situar la calle: se cobró la tarifa base. Revísalo.">CALLE SIN LOCALIZAR</span>':'';
 function tablaPedidos(p){
@@ -1390,55 +1404,75 @@ async function elegirDlg(titulo,opciones,vacio){
   });
 }
 
-/* ---------- Gestión de cuentas · etapa 1 (solo lectura; las acciones llegan en la etapa 2) ---------- */
-let gcL=[],gcTab='restaurante',gcQ='',gcEst='todos',gcTodas=false;
+/* ---------- Cuentas: Gestión de cuentas + Altas y documentos en una sola ventana (filtros · lista · ficha) ---------- */
+let gcL=[],gcTab='todos',gcQ='',gcFil='atencion',gcSel=null,gcRev=false;
 const GC_EST={pendiente:'Pendiente',en_revision:'En revisión',activa:'Activa',suspendida:'Suspendida',baja:'Baja'};
 const gcNom=x=>x.tipo==='restaurante'?(x.local||nombre(x)||x.email):(nombre(x)||x.email||'Sin nombre');
 const gcSin30=x=>x.estado==='activa'&&(!x.ultimo_acceso||Date.now()-new Date(x.ultimo_acceso)>30*864e5);
 const gcFecha=iso=>iso?new Date(iso).toLocaleDateString('es-ES'):'—';
 const gcAcc=x=>x.ultimo_acceso?hace(x.ultimo_acceso):'nunca ha entrado';
-// Lleva a la pantalla donde ya se resuelve cada cosa (no se duplican acciones)
-function gcIr(a,id){
-  if(a==='ficha'){gcFicha(id)}
-  else if(a==='solicitudes')ir('solicitudes');
-  else if(a==='documentos')ir('documentos')}
+const gcWide=()=>window.matchMedia('(min-width:1000px)').matches;
+const gcTienePet=x=>x.peticiones_enviadas>0||x.peticiones_respondidas>0||x.peticiones_vencidas>0;
+// Filtros de la columna izquierda: [id, texto, condición]. Una fila con un solo valor es un título.
+const GC_FIL=[['POR HACER'],
+  ['atencion','Atención',x=>x.estado==='pendiente'||x.estado==='en_revision'||x.peticiones_respondidas>0||x.peticiones_vencidas>0||x.docs_caducan>0],
+  ['solicitudes','Solicitudes de alta',x=>x.estado==='pendiente'],
+  ['documentos','Fotos y documentos',x=>x.estado==='en_revision'],
+  ['peticiones','Peticiones',gcTienePet],
+  ['caducan','Documentos que caducan',x=>x.docs_caducan>0],
+  ['TODAS'],
+  ['todas','Todas',()=>true],
+  ['activas','Activas',x=>x.estado==='activa'],
+  ['suspendidas','Suspendidas',x=>x.estado==='suspendida'],
+  ['bajas','Bajas',x=>x.estado==='baja'],
+  ['sin30','Sin entrar 30 días',gcSin30]];
+// Qué le pasa a la cuenta, en una línea (lo más urgente primero)
+function gcSub(x){
+  if(x.estado==='pendiente')return 'Quiere darse de alta · '+hace(x.creado_en);
+  if(x.peticiones_respondidas>0)return 'Ha respondido a tu petición';
+  if(x.estado==='en_revision')return x.motivo_revision==='foto'?'Foto de perfil por aprobar':'Documento subido sin verificar';
+  if(x.peticiones_vencidas>0)return 'Petición vencida: no ha respondido';
+  if(x.docs_caducan>0)return x.docs_caducan+(x.docs_caducan===1?' documento caduca pronto':' documentos caducan pronto');
+  if(x.estado==='suspendida'||x.estado==='baja')return (x.estado_motivo?'Motivo: '+x.estado_motivo+' · ':'')+gcFecha(x.estado_cambiado_en);
+  if(x.peticiones_enviadas>0)return 'Esperando respuesta a tu petición';
+  return 'Último acceso: '+gcAcc(x)}
+// Cola del modo «Revisar»: altas, respuestas a peticiones y fotos/documentos por validar
+const gcPrio=x=>x.estado==='pendiente'?0:x.peticiones_respondidas>0?1:2;
+const gcCola=()=>gcL.filter(x=>x.estado==='pendiente'||x.estado==='en_revision'||x.peticiones_respondidas>0).sort((a,b)=>gcPrio(a)-gcPrio(b));
+const gcVacia=()=>{const c=$('#gcFic');if(c)c.innerHTML='<div class="gc-vacio">Elige una cuenta de la lista para ver su ficha, aprobarla, revisar sus documentos o pedirle información.</div>'};
+function gcCerrarFicha(){gcSel=null;if(gcWide()){gcVacia()}else if($('#dlg').open)$('#dlg').close();gcPintar()}
 async function vCuentas(){
   gcL=await rpc('admin_gestion_cuentas');if(actual!=='cuentas')return;
-  if(!$('#gcCuerpo')){
-    $('#main').innerHTML=`<h1>Gestión de cuentas</h1><div class="sub">Lo que necesita tu atención y todas las cuentas. Toca «Ver ficha» para suspender, dar de baja, añadir notas o ver la actividad. Aprobar y validar siguen en sus pantallas.</div>
-    <div class="gc-tabs" id="gcTabs"></div><div class="gc-kp" id="gcKp"></div><div id="gcCuerpo"></div>`}
+  if(!$('#gcWin')){
+    $('#main').innerHTML=`<h1>Cuentas</h1><div class="sub">Altas, documentos y gestión de restaurantes y repartidores en una sola ventana. Elige una cuenta para ver su ficha.</div>
+    <div class="gc-win" id="gcWin"><div class="gc-side"><input id="gcQ" placeholder="Buscar nombre, correo o teléfono" value="${esc(gcQ)}"><div id="gcSide"></div></div>
+    <div class="gc-mid"><div class="gc-tb" id="gcTb"></div><div id="gcLista"></div></div><div class="gc-fic" id="gcFic"></div></div>`;
+    $('#gcQ').oninput=e=>{gcQ=e.target.value;gcPintar()};
+    gcVacia()}
   gcPintar()}
 function gcPintar(){
-  const mias=gcL.filter(x=>x.tipo===gcTab),n=e=>mias.filter(x=>x.estado===e).length;
-  $('#gcTabs').innerHTML=[['restaurante','Restaurantes'],['repartidor','Repartidores']].map(([k,t])=>`<button class="${gcTab===k?'on':''}" data-k="${k}">${t} ${gcL.filter(x=>x.tipo===k&&x.estado!=='baja').length}</button>`).join('');
-  $('#gcTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{gcTab=b.dataset.k;gcEst='todos';gcPintar()});
-  $('#gcKp').innerHTML=[[mias.length,'Total de cuentas'],[n('activa'),'Activas'],[n('pendiente')+n('en_revision'),'Pendientes o en revisión'],[n('suspendida'),'Suspendidas']].map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join('');
-  const fila=(x,txt,btns)=>`<div class="gc-it"><span class="gc-av">${inicial(gcNom(x))}</span><div class="x"><b>${esc(gcNom(x))}</b><small>${txt}</small></div>${btns}</div>`;
-  const bFicha=x=>`<button class="btn sec peq" data-gc="ficha" data-id="${esc(x.id)}">Ver ficha</button>`;
-  const grupos=[
-    ['Pendientes de aprobar','y',mias.filter(x=>x.estado==='pendiente'),x=>fila(x,`Solicitó el alta ${hace(x.creado_en)}`,`<button class="btn peq" data-gc="solicitudes">Revisar solicitud</button>`+bFicha(x))],
-    ['En revisión (foto o documento por validar)','y',mias.filter(x=>x.estado==='en_revision'),x=>fila(x,x.motivo_revision==='foto'?'Foto de perfil nueva por aprobar':'Documento subido sin verificar',`<button class="btn peq" data-gc="${x.motivo_revision==='foto'?'solicitudes':'documentos'}">Validar</button>`+bFicha(x))],
-    ['Suspendidas (deshabilitadas)','r',mias.filter(x=>x.estado==='suspendida'),x=>fila(x,`${x.estado_motivo?'Motivo: '+esc(x.estado_motivo)+' · ':''}Último acceso: ${gcAcc(x)}`,bFicha(x))],
-    ['Sin entrar en 30 días','',mias.filter(gcSin30),x=>fila(x,`Último acceso: ${gcAcc(x)}`,bFicha(x))]
-  ].filter(g=>g[2].length);
-  const hay=grupos.length;
-  const pend=mias.filter(x=>['pendiente','en_revision','suspendida'].includes(x.estado)||gcSin30(x)).length;
-  let h=hay?`<div class="sub" style="margin-bottom:10px">Hoy: ${pend} ${pend===1?'cuenta necesita':'cuentas necesitan'} una decisión</div>`+grupos.map(([t,c,l,f])=>`<div class="gc-g"><h3><span class="gc-n ${c}">${l.length}</span>${t}</h3>${l.map(f).join('')}</div>`).join(''):`<div class="gc-ok">✅ Todo al día: ninguna cuenta necesita atención.</div>`;
-  h+=`<div class="gc-bar"><input id="gcQ" placeholder="Buscar por nombre, correo o teléfono" value="${esc(gcQ)}"><button class="btn sec" id="gcVer">${gcTodas||gcQ?'Ocultar la lista':'Ver las '+mias.length+' cuentas'}</button></div><div id="gcTabla"></div>`;
-  $('#gcCuerpo').innerHTML=h;
-  $('#gcCuerpo').querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>gcIr(b.dataset.gc,b.dataset.id));
-  $('#gcQ').oninput=e=>{gcQ=e.target.value;gcTabla(mias)};
-  $('#gcVer').onclick=()=>{gcTodas=!(gcTodas||gcQ);if(!gcTodas)gcQ='';gcPintar()};
-  gcTabla(mias)}
-function gcTabla(mias){
-  const caja=$('#gcTabla');if(!caja)return;
-  if(!(gcTodas||gcQ.trim())){caja.innerHTML='';return}
-  const q=gcQ.trim().toLowerCase();
-  const l=mias.filter(x=>(gcEst==='todos'||x.estado===gcEst)&&(!q||[gcNom(x),x.email,x.telefono,nombre(x)].some(v=>String(v||'').toLowerCase().includes(q))));
-  const chips=['todos',...Object.keys(GC_EST)].map(k=>`<button class="chip${gcEst===k?' on':''}" data-e="${k}">${k==='todos'?'Todas':GC_EST[k]} ${k==='todos'?mias.length:mias.filter(x=>x.estado===k).length}</button>`).join('');
-  caja.innerHTML=`<div class="chips" style="margin:12px 0">${chips}</div>`+(l.length?`<table><thead><tr><th>Cuenta</th><th>Correo</th><th>Teléfono</th><th>Estado</th><th>Alta</th><th>Última actividad</th><th></th></tr></thead><tbody>${l.map(x=>`<tr><td><b>${esc(gcNom(x))}</b></td><td>${esc(x.email||'—')}</td><td>${esc(x.telefono||'—')}</td><td><span class="gc-et ${x.estado}">${GC_EST[x.estado]}</span>${x.en_linea?' <span class="gc-et activa">en línea</span>':''}</td><td>${gcFecha(x.creado_en)}</td><td>${gcAcc(x)}</td><td><button class="btn sec peq" data-gc="ficha" data-id="${esc(x.id)}">Ver ficha</button></td></tr>`).join('')}</tbody></table>`:'<div class="sub" style="padding:18px;text-align:center">Ninguna cuenta coincide.</div>');
-  caja.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{gcEst=b.dataset.e;gcTabla(mias)});
-  caja.querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>gcIr(b.dataset.gc,b.dataset.id))}
+  if(!$('#gcWin'))return;
+  const base=gcL.filter(x=>gcTab==='todos'||x.tipo===gcTab),q=gcQ.trim().toLowerCase();
+  badge('solicitudes',gcL.filter(x=>x.estado==='pendiente').length);badge('documentos',gcL.filter(x=>x.estado==='en_revision').length);
+  $('#gcSide').innerHTML=GC_FIL.map(f=>f.length===1?`<h5>${f[0]}</h5>`:`<button class="gc-nv${!q&&gcFil===f[0]?' on':''}" data-f="${f[0]}">${f[1]}<b>${base.filter(f[2]).length}</b></button>`).join('');
+  $('#gcSide').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{gcFil=b.dataset.f;gcQ='';$('#gcQ').value='';gcPintar()});
+  const cola=gcCola();
+  $('#gcTb').innerHTML=[['todos','Todos'],['restaurante','Restaurantes'],['repartidor','Repartidores']].map(([k,t])=>`<button class="gc-tb1${gcTab===k?' on':''}" data-k="${k}">${t}</button>`).join('')+(cola.length?`<button class="btn" id="gcRevBtn">Revisar (${cola.length})</button>`:'');
+  $('#gcTb').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{gcTab=b.dataset.k;gcPintar()});
+  if($('#gcRevBtn'))$('#gcRevBtn').onclick=()=>{gcRev=true;const p=gcCola()[0];gcSel=p.id;gcPintar();gcFicha(p.id)};
+  const def=GC_FIL.find(f=>f[0]===gcFil)||GC_FIL[1];
+  const l=q?base.filter(x=>[gcNom(x),x.email,x.telefono,nombre(x)].some(v=>String(v||'').toLowerCase().includes(q))):base.filter(def[2]);
+  const titulo=q?`${l.length} ${l.length===1?'resultado':'resultados'}`:`${def[1]} · ${l.length}`;
+  $('#gcLista').innerHTML=`<div class="sub" style="margin:2px 0 8px">${esc(titulo)}</div>`+(l.length?l.map(x=>`<div class="gc-row${x.id===gcSel?' sel':''}" data-id="${esc(x.id)}"><span class="gc-av">${inicial(gcNom(x))}</span><div class="x"><b>${esc(gcNom(x))}</b> <span class="gc-tipo ${x.tipo}">${x.tipo==='restaurante'?'Restaurante':'Repartidor'}</span><small>${esc(gcSub(x))}</small></div><span class="gc-et ${x.estado}">${GC_EST[x.estado]}</span></div>`).join(''):(!q&&gcFil==='atencion'?'<div class="gc-ok">✅ Todo al día: ninguna cuenta necesita atención.</div>':'<div class="sub" style="padding:14px 4px">No hay cuentas aquí.</div>'));
+  $('#gcLista').querySelectorAll('.gc-row').forEach(r=>r.onclick=()=>gcFicha(r.dataset.id))}
+// Tras una acción: recarga la lista y, en modo Revisar, pasa sola a la siguiente cuenta de la cola
+async function gcRefrescar(id){
+  const pos=gcRev?gcCola().findIndex(c=>c.id===id):-1;
+  await vCuentas();
+  if(gcRev){const q=gcCola();
+    if(!q.length){gcRev=false;aviso('Revisión terminada: no queda nada pendiente');gcCerrarFicha();return}
+    const n=q.find(c=>c.id===id)||q[Math.min(Math.max(pos,0),q.length-1)];gcSel=n.id;gcPintar();return gcFicha(n.id)}
+  return gcFicha(id)}
 
 /* Gestión de cuentas · etapa 2: ficha con acciones (SQL 1_77). Solo administrador y coordinador ven los botones; el servidor lo vuelve a comprobar. */
 const gcPuede=()=>['administrador','coordinador'].includes(perm.rol);
@@ -1447,26 +1481,33 @@ async function gcFicha(id){
   const x=gcL.find(c=>c.id===id);if(!x)return;
   const[tt]=[x.tipo==='repartidor'?'Repartidor':'Negocio'],puede=gcPuede();
   const f=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`;
-  const btns=[];
+  const btns=[],wide=gcWide()&&!!$('#gcFic'),cont=wide?$('#gcFic'):$('#dlg');
+  gcSel=id;document.querySelectorAll('.gc-row').forEach(r=>r.classList.toggle('sel',r.dataset.id===id));
+  const cola=gcRev?gcCola():[],pos=cola.findIndex(c=>c.id===id);
+  const barra=gcRev?`<div class="gc-rv"><b>Revisando ${pos>=0?(pos+1)+' de '+cola.length:cola.length+' pendientes'}</b><button class="btn sec peq" id="gcRvA">← Anterior</button><button class="btn sec peq" id="gcRvS">Siguiente →</button><button class="btn sec peq" id="gcRvX">Salir</button></div>`:'';
   if(puede){
     if(x.estado==='activa'||x.estado==='en_revision')btns.push(['suspender','Suspender…','btn'],['baja','Dar de baja…','btn mal']);
     else if(x.estado==='suspendida')btns.push(['reactivar','Reactivar','btn'],['baja','Dar de baja…','btn mal']);
     else if(x.estado==='baja'&&x.eliminada)btns.push(['recuperar','Recuperar cuenta','btn']);
   }
-  $('#dlg').innerHTML=`<div class="gc-f"><h2>${esc(gcNom(x))}</h2><span class="gc-et ${x.estado}">${GC_EST[x.estado]}</span> <span class="sub" style="margin-left:6px">${tt}${x.en_linea?' · en línea':''}</span>
+  cont.innerHTML=`<div class="gc-f">${barra}<h2>${esc(gcNom(x))}</h2><span class="gc-et ${x.estado}">${GC_EST[x.estado]}</span> <span class="sub" style="margin-left:6px">${tt}${x.en_linea?' · en línea':''}</span>
   ${x.estado_motivo?`<div class="sub" style="margin-top:4px">Motivo: ${esc(x.estado_motivo)}${x.estado_cambiado_en?' · '+gcFecha(x.estado_cambiado_en):''}</div>`:''}
   <div class="sec">Contacto</div><dl>${f('Correo',esc(x.email||'—'))}${f('Teléfono',esc(x.telefono||'—'))}${f('Alta',gcFecha(x.creado_en))}${f('Último acceso',gcAcc(x))}</dl>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">${btns.map(([a,t,c])=>`<button class="${c}" data-ac="${a}">${t}</button>`).join('')}<button class="btn sec" id="gcPant">Abrir su pantalla</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">${btns.map(([a,t,c])=>`<button class="${c}" data-ac="${a}">${t}</button>`).join('')}${x.estado==='baja'&&x.eliminada?'':'<button class="btn sec" id="gcPant">Abrir su pantalla</button>'}</div>
+  ${x.estado==='pendiente'?'<div class="sec">Solicitud de alta</div><div id="gcAlta" class="sub">Cargando…</div>':''}
+  <div class="sec">Requisitos</div><div id="gcReq" class="sub">Cargando…</div>
   <div class="sec">Notas internas</div><div id="gcNotas" class="sub">Cargando…</div>
   ${puede?`<div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="gcNt" placeholder="Añadir una nota interna" maxlength="1000"><button class="btn sec" id="gcNtOk">Añadir</button></div>`:''}
   <div class="sec">Actividad</div><div id="gcAct" class="sub">Cargando…</div>
   <div class="acciones" style="justify-content:flex-end;margin-top:14px"><button class="btn sec" id="gcCerrar">Cerrar</button></div></div>`;
-  if(!$('#dlg').open)$('#dlg').showModal();
-  $('#gcCerrar').onclick=()=>$('#dlg').close();
-  $('#gcPant').onclick=()=>{$('#dlg').close();if(x.estado==='baja'&&x.eliminada)ir('eliminadas');else if(x.tipo==='repartidor'){selRep=id;ir('repartidores')}else{selLoc=id;ir('restaurantes')}};
+  if(wide){if($('#dlg').open)$('#dlg').close();$('#dlg').innerHTML=''}else if(!$('#dlg').open)$('#dlg').showModal();
+  $('#gcCerrar').onclick=()=>{gcRev=false;gcCerrarFicha()};
+  if($('#gcRvA')){const nav=d=>{const q=gcCola();if(!q.length)return;const i=q.findIndex(c=>c.id===id);gcFicha(q[i<0?0:(i+d+q.length)%q.length].id)};$('#gcRvA').onclick=()=>nav(-1);$('#gcRvS').onclick=()=>nav(1);$('#gcRvX').onclick=()=>{gcRev=false;gcFicha(id)}}
+  if($('#gcPant'))$('#gcPant').onclick=()=>{$('#dlg').close();if(x.tipo==='repartidor'){selRep=id;ir('repartidores')}else{selLoc=id;ir('restaurantes')}};
+  if(x.estado==='pendiente')gcAlta(x);
   $('#dlg').querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>gcAccion(x,b.dataset.ac));
   const pintaNotas=async()=>{try{const n=await rpc('admin_cuenta_notas',{p_id:id});$('#gcNotas').innerHTML=n.length?n.map(y=>`<div class="gc-nt">${esc(y.texto)}<small>${esc(y.autor||'')} · ${hora(y.creada_en)}</small></div>`).join(''):'Sin notas.'}catch(e){$('#gcNotas').textContent='No disponible: '+e.message}};
-  pintaNotas();
+  pintaNotas();gcReq(x);
   const pintaAct=async()=>{try{const a=await rpc('admin_cuenta_actividad',{p_id:id});$('#gcAct').innerHTML=a.length?`<div class="gc-lg">${a.map(y=>`<div>${hora(y.en)} · ${esc(y.admin||'')} · ${esc(y.accion)}${y.motivo?' · motivo: '+esc(y.motivo):''}</div>`).join('')}</div>`:'Sin actividad registrada.'}catch(e){$('#gcAct').textContent='No disponible: '+e.message}};
   pintaAct();
   if($('#gcNtOk'))$('#gcNtOk').onclick=async()=>{const t=$('#gcNt').value.trim();if(!t)return;$('#gcNtOk').disabled=true;try{await rpc('admin_cuenta_nota_add',{p_id:id,p_texto:t});$('#gcNt').value='';await pintaNotas();pintaAct()}catch(e){aviso(e.message,1)}$('#gcNtOk').disabled=false}}
@@ -1479,6 +1520,7 @@ function gcAccion(x,a){
   ${a==='baja'?`<label class="gc-op"><input type="checkbox" id="gcEnt">Entiendo que no se borra nada y que puedo recuperarla</label>`:''}
   <p class="err" id="gcErr"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="gcNo">Cancelar</button><button class="btn ${a==='baja'||a==='suspender'?'mal':''}" id="gcSi" ${a==='baja'?'disabled':''}>${t}</button></div></div>`;
   if(a==='baja')$('#gcEnt').onchange=e=>{$('#gcSi').disabled=!e.target.checked};
+  if(!$('#dlg').open)$('#dlg').showModal();
   $('#gcNo').onclick=()=>gcFicha(x.id);
   $('#gcSi').onclick=async()=>{
     let motivo=null,det=null;
@@ -1486,8 +1528,92 @@ function gcAccion(x,a){
       if(sel==='Otro'&&!det){$('#gcErr').textContent='Escribe el detalle del motivo.';return}
       motivo=sel==='Otro'?det:sel}
     $('#gcSi').disabled=true;$('#gcErr').textContent='';
-    try{await rpc('admin_cuenta_estado',{p_id:x.id,p_accion:a,p_motivo:motivo,p_detalle:det});$('#dlg').close();aviso('Hecho: '+t.toLowerCase()+' · '+gcNom(x));await vCuentas()}
+    try{await rpc('admin_cuenta_estado',{p_id:x.id,p_accion:a,p_motivo:motivo,p_detalle:det});$('#dlg').close();aviso('Hecho: '+t.toLowerCase()+' · '+gcNom(x));await gcRefrescar(x.id)}
     catch(e){$('#gcErr').textContent=e.message;$('#gcSi').disabled=a==='baja'&&!$('#gcEnt').checked}}}
+
+/* Solicitud de alta dentro de la ficha (antes en «Solicitudes»). Aprobar/rechazar: solo administrador (así lo exige el servidor). */
+const GC_MOT_ALTA=['Datos incompletos o incorrectos','No trabajamos en esa zona','Cuenta duplicada','Otro'];
+async function gcAlta(x){
+  const c=$('#gcAlta');if(!c)return;
+  const admin=perm.rol==='administrador';
+  let d=null;if(admin){try{d=((await rpc('admin_pendientes'))||[]).find(p=>p.id===x.id)}catch(e){}}
+  if(!$('#gcAlta')||gcSel!==x.id)return;
+  const dato=(t,v)=>v?`<dt>${t}</dt><dd>${esc(v)}</dd>`:'';
+  c.className='';
+  c.innerHTML=(d?`<dl>${dato('Local',d.local)}${dato('Dirección',d.direccion)}${dato('CIF',d.cif)}${dato('DNI / NIE',d.dni)}${dato('Moto',d.moto)}${dato('Matrícula',d.matricula)}${dato('Documento',docTxt(d))}</dl>`:'')+
+   (admin?`<div class="sub" style="margin:8px 0">Hasta que la apruebes no puede usar la app. Al decidir se le envía un correo.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="gcAltaOk">Aprobar y avisar por correo</button><button class="btn sec" id="gcAltaNo">Rechazar…</button></div>`:'<div class="sub">Las solicitudes las aprueba un administrador.</div>');
+  if(!admin)return;
+  $('#gcAltaOk').onclick=async()=>{$('#gcAltaOk').disabled=true;
+    try{await rpc('admin_resolver_cuenta',{p_id:x.id,p_aprobar:true});
+      const r=await enviarCorreoCuenta(x.id);
+      aviso(r.enviado?'Cuenta aprobada y correo enviado':'Cuenta aprobada. El correo no se pudo enviar'+(r.error?': '+r.error:''),!r.enviado);
+      await gcRefrescar(x.id)}catch(e){aviso(e.message,1);$('#gcAltaOk').disabled=false}};
+  $('#gcAltaNo').onclick=()=>gcRechazarAlta(x)}
+function gcRechazarAlta(x){
+  $('#dlg').innerHTML=`<div class="gc-f"><h2>Rechazar solicitud: ${esc(gcNom(x))}</h2><div class="sub">Se enviará un correo a la persona. El motivo es opcional pero ayuda.</div>
+  <div class="sec">Motivo</div>${GC_MOT_ALTA.map((m,i)=>`<label class="gc-op"><input type="radio" name="gcA" value="${esc(m)}" ${i===0?'checked':''}>${esc(m)}</label>`).join('')}<input type="text" id="gcAd" placeholder="Detalle (obligatorio si eliges «Otro»)" maxlength="200" style="margin-top:6px">
+  <p class="err" id="gcAe"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="gcAn">Cancelar</button><button class="btn mal" id="gcAs">Rechazar y avisar</button></div></div>`;
+  if(!$('#dlg').open)$('#dlg').showModal();
+  $('#gcAn').onclick=()=>gcFicha(x.id);
+  $('#gcAs').onclick=async()=>{const sel=$('#dlg').querySelector('input[name=gcA]:checked').value,det=$('#gcAd').value.trim();
+    if(sel==='Otro'&&!det){$('#gcAe').textContent='Escribe el detalle del motivo.';return}
+    $('#gcAs').disabled=true;
+    try{await rpc('admin_resolver_cuenta',{p_id:x.id,p_aprobar:false,p_motivo:sel==='Otro'?det:(det?sel+': '+det:sel)});
+      const r=await enviarCorreoCuenta(x.id);
+      aviso(r.enviado?'Solicitud rechazada y correo enviado':'Solicitud rechazada. El correo no se pudo enviar'+(r.error?': '+r.error:''),!r.enviado);
+      await gcRefrescar(x.id)}catch(e){$('#gcAe').textContent=e.message;$('#gcAs').disabled=false}}}
+
+/* Gestión de cuentas · etapa 3: requisitos por cuenta y peticiones (SQL 1_78). Los documentos NO son obligatorios (es temporal): aquí solo se revisan y se piden. */
+const GC_SIT={falta:'Falta',por_revisar:'Por revisar',aprobado:'Aprobado',rechazado:'Rechazado',caducado:'Caducado',caduca_pronto:'Caduca pronto'};
+const GC_MOT_DOC=['Foto borrosa','Documento caducado','Falta el reverso','No coincide el nombre','Otro'];
+const GC_PET={enviada:'Esperando respuesta',respondida:'Respondió',vencida:'Vencida'};
+async function gcReq(x){
+  const caja=$('#gcReq');if(!caja)return;
+  let r;try{r=await rpc('admin_cuenta_requisitos',{p_id:x.id})}catch(e){caja.textContent='No disponible: '+e.message;return}
+  if(!$('#gcReq'))return;
+  const puede=gcPuede(),repart=x.tipo==='repartidor';
+  const filas=r.requisitos.map(q=>{
+    const b=[];
+    if(q.ruta)b.push(`<button class="btn sec peq" data-rv="${esc(q.ruta)}">Ver</button>`);
+    if(q.situacion==='por_revisar'&&q.doc_id)b.push(`<button class="btn peq" data-ok="${q.doc_id}">Aprobar</button><button class="btn mal peq" data-no="${q.doc_id}" data-nom="${esc(q.nombre)}">Rechazar…</button>`);
+    else if(q.situacion==='por_revisar'&&q.tipo==='documento')b.push(`<button class="btn peq" data-okres="1">Aprobar</button>`);
+    else if(q.situacion==='por_revisar'&&q.tipo==='foto'&&puede)b.push(`<button class="btn sec peq" data-fver="1">Ver</button><button class="btn peq" data-fapr="1">Aprobar</button><button class="btn mal peq" data-frec="1">Rechazar…</button>`);
+    if(puede&&q.tipo!=='condiciones'&&q.tipo!=='foto'&&['falta','rechazado','caducado','caduca_pronto'].includes(q.situacion)&&!r.peticiones.some(p=>p.tipo===q.tipo))b.push(`<button class="btn sec peq" data-pd="${q.tipo}" data-nom="${esc(q.nombre)}">Pedir…</button>`);
+    return `<div class="gc-rq"><span class="gc-s ${q.situacion}">${GC_SIT[q.situacion]||q.situacion}</span><div class="x"><b>${esc(q.nombre)}</b><small>${q.caduca?'Caduca '+gcFecha(q.caduca):''}${q.motivo&&q.situacion==='rechazado'?' · motivo: '+esc(q.motivo):''}${q.subido_en?(q.caduca?' · ':'')+'subido '+hace(q.subido_en):''}</small></div>${b.join('')}</div>`}).join('');
+  const pets=r.peticiones.map(p=>`<div class="gc-rq"><span class="gc-s ${p.estado}">${GC_PET[p.estado]||p.estado}</span><div class="x"><b>${esc(p.nombre)}</b><small>Plazo ${gcFecha(p.plazo)}${p.mensaje?' · '+esc(p.mensaje):''}</small></div>${puede?`<button class="btn sec peq" data-pc="${p.id}">Cerrar</button>`:''}</div>`).join('');
+  caja.className='';
+  caja.innerHTML=filas+(r.peticiones.length?`<div class="sub" style="margin:10px 0 2px">Peticiones abiertas</div>${pets}`:'')+(puede?`<div style="margin-top:10px"><button class="btn sec peq" data-pd="otra" data-nom="Información">Pedir otra información…</button></div>`:'');
+  const recarga=()=>gcRefrescar(x.id);
+  caja.querySelectorAll('[data-rv]').forEach(b=>b.onclick=async()=>{try{const{data,error}=await sb.storage.from('documentos').createSignedUrl(b.dataset.rv,120);if(error)throw error;window.open(data.signedUrl,'_blank')}catch(e){aviso('No se pudo abrir: '+e.message,1)}});
+  caja.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await rpc('admin_cuenta_doc_decidir',{p_doc:Number(b.dataset.ok),p_ok:true,p_motivo:null});aviso('Documento aprobado');await recarga()}catch(e){aviso(e.message,1);b.disabled=false}});
+  caja.querySelectorAll('[data-okres]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await rpc('admin_verificar_documento',{p_id:x.id,p_ok:true});aviso('Documento aprobado');await recarga()}catch(e){aviso(e.message,1);b.disabled=false}});
+  caja.querySelectorAll('[data-fver]').forEach(b=>b.onclick=async()=>{try{const f=((await rpc('admin_fotos_pendientes'))||[]).find(p=>p.perfil_id===x.id);const ruta=f&&(f.foto_pendiente_ruta||f.foto_ruta);if(!ruta)throw new Error('No hay foto pendiente');const{data,error}=await sb.storage.from('fotos').createSignedUrl(ruta,120);if(error)throw error;window.open(data.signedUrl,'_blank')}catch(e){aviso(e.message,1)}});
+  caja.querySelectorAll('[data-fapr]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await rpc('admin_resolver_foto',{p_perfil:x.id,p_aprobar:true,p_motivo:null});aviso('Foto aprobada');await recarga()}catch(e){aviso(e.message,1);b.disabled=false}});
+  caja.querySelectorAll('[data-frec]').forEach(b=>b.onclick=()=>gcRechazarDoc(x,null,'Foto de perfil',true));
+  caja.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>gcRechazarDoc(x,Number(b.dataset.no),b.dataset.nom));
+  caja.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>gcPedir(x,b.dataset.pd,b.dataset.nom));
+  caja.querySelectorAll('[data-pc]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await rpc('admin_cuenta_peticion_cerrar',{p_id:Number(b.dataset.pc)});aviso('Petición cerrada');await recarga()}catch(e){aviso(e.message,1);b.disabled=false}})}
+const GC_MOT_FOTO=['No se ve bien la cara','Foto borrosa o muy oscura','No es una foto suya','Otro'];
+function gcRechazarDoc(x,doc,nom,foto){
+  const mots=foto?GC_MOT_FOTO:GC_MOT_DOC;
+  $('#dlg').innerHTML=`<div class="gc-f"><h2>Rechazar: ${esc(nom)}</h2><div class="sub">La persona recibirá un aviso en la app con el motivo para que pueda corregirlo.</div>
+  <div class="sec">Motivo</div>${mots.map((m,i)=>`<label class="gc-op"><input type="radio" name="gcR" value="${esc(m)}" ${i===0?'checked':''}>${esc(m)}</label>`).join('')}<input type="text" id="gcRd" placeholder="Detalle (obligatorio si eliges «Otro»)" maxlength="200" style="margin-top:6px">
+  <p class="err" id="gcRe"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="gcRn">Cancelar</button><button class="btn mal" id="gcRs">Rechazar y avisar</button></div></div>`;
+  if(!$('#dlg').open)$('#dlg').showModal();
+  $('#gcRn').onclick=()=>gcFicha(x.id);
+  $('#gcRs').onclick=async()=>{const sel=$('#dlg').querySelector('input[name=gcR]:checked').value,det=$('#gcRd').value.trim();
+    if(sel==='Otro'&&!det){$('#gcRe').textContent='Escribe el detalle del motivo.';return}
+    $('#gcRs').disabled=true;try{{const mo=sel==='Otro'?det:(det?sel+': '+det:sel);if(foto)await rpc('admin_resolver_foto',{p_perfil:x.id,p_aprobar:false,p_motivo:mo});else await rpc('admin_cuenta_doc_decidir',{p_doc:doc,p_ok:false,p_motivo:mo})}aviso('Rechazado y avisado');await gcRefrescar(x.id)}catch(e){$('#gcRe').textContent=e.message;$('#gcRs').disabled=false}}}
+function gcPedir(x,tipo,nom){
+  const otra=tipo==='otra';
+  $('#dlg').innerHTML=`<div class="gc-f"><h2>Pedir: ${esc(nom)}</h2><div class="sub">Le llegará un aviso en la app. De momento subir documentos no es obligatorio para trabajar.</div>
+  <div class="sec">${otra?'Qué necesitas (obligatorio)':'Mensaje (opcional)'}</div><input type="text" id="gcPm" maxlength="300" placeholder="${otra?'Ej.: foto de la matrícula':'Si lo dejas vacío se envía el texto estándar'}">
+  <div class="sec">Plazo</div>${[[3,'3 días'],[7,'7 días'],[14,'14 días']].map(([d,t],i)=>`<label class="gc-op"><input type="radio" name="gcP" value="${d}" ${d===7?'checked':''}>${t}</label>`).join('')}
+  <p class="err" id="gcPe"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="gcPn">Cancelar</button><button class="btn" id="gcPs">Enviar petición</button></div></div>`;
+  if(!$('#dlg').open)$('#dlg').showModal();
+  $('#gcPn').onclick=()=>gcFicha(x.id);
+  $('#gcPs').onclick=async()=>{const m=$('#gcPm').value.trim();if(otra&&!m){$('#gcPe').textContent='Escribe qué información necesitas.';return}
+    $('#gcPs').disabled=true;try{await rpc('admin_cuenta_pedir',{p_id:x.id,p_tipo:tipo,p_mensaje:m||null,p_dias:Number($('#dlg').querySelector('input[name=gcP]:checked').value)});aviso('Petición enviada');await gcRefrescar(x.id)}catch(e){$('#gcPe').textContent=e.message;$('#gcPs').disabled=false}}}
 async function vGrupos(){
   $('#main').innerHTML=`<h1>Grupos de repartidores</h1><p class="sub cm" style="margin-bottom:12px">Un grupo reúne repartidores que atienden primero ciertos locales. Reciben antes la oferta (45 s, con las reglas de siempre) y siguen repartiendo para los demás. Solo lo ves tú; el repartidor no lo ve.</p><div id="grW"><p class="sub">Cargando…</p></div>`;
   await pintarGrupos();
