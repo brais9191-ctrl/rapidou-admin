@@ -335,19 +335,21 @@ details.fs>.fin{padding:0 16px 14px}
 .gc-fic{border-left:1px solid var(--borde);background:#0f0f0f;padding:14px;overflow:auto;max-height:calc(100vh - 150px);position:sticky;top:0;align-self:start}.gc-vacio{color:var(--gris);padding:30px 10px;text-align:center}
 .gc-rv{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#1c1308;border:1px solid var(--naranja);border-radius:10px;padding:6px 10px;margin-bottom:10px}.gc-rv b{flex:1;min-width:120px;color:var(--naranja)}
 @media(max-width:999px){.gc-win{grid-template-columns:1fr;min-height:0}.gc-side{border-right:0;border-bottom:1px solid var(--borde)}.gc-side #gcSide{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.gc-side h5{display:none}.gc-nv{width:auto;white-space:nowrap;gap:8px;border:1px solid var(--borde);flex:none}.gc-fic{display:none}}
-.pv{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;align-items:start;margin-top:12px}
-.pv-l{background:var(--tarjeta);border:1px solid var(--borde);border-radius:16px;padding:12px;position:sticky;top:12px}.pv-l input[type=search]{width:100%;box-sizing:border-box}
-.pv-lista{max-height:calc(100vh - 360px);min-height:180px;overflow:auto;margin:6px 0 10px}
-.pv-i{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;cursor:pointer;border-left:3px solid transparent}.pv-i:hover{background:#141414}.pv-i.on{background:#1c1308;border-left-color:var(--naranja)}.pv-i .x{flex:1;min-width:0}.pv-i b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pv-i small{display:block;color:var(--gris);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv{display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px;align-items:stretch;margin-top:12px}
+.pv-l{background:var(--tarjeta);border:1px solid var(--borde);border-radius:16px;padding:12px;display:flex;flex-direction:column;min-height:460px}.pv-l input[type=search]{width:100%;box-sizing:border-box;flex:none}
+.pv-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0;flex:none}.pv-seg button{display:flex;justify-content:center;align-items:center;gap:4px;background:none;border:1px solid var(--borde);color:var(--claro);border-radius:10px;padding:8px 2px;font-weight:600;font-size:12.5px;cursor:pointer;white-space:nowrap;overflow:hidden;min-width:0}.pv-seg button b{background:#2a2a2a;color:#fff;border-radius:9px;padding:0 7px;font-size:12px}.pv-seg button.on{background:var(--naranja);border-color:var(--naranja);color:#000}.pv-seg button.on b{background:#000;color:var(--naranja)}.pv-seg button:last-child:nth-child(odd){grid-column:1/-1}
+.pv-lista{flex:1;min-height:0;max-height:640px;overflow:auto;margin:2px 0 10px}.pv-l>.btn{flex:none}
+.pv-i{display:flex;gap:10px;align-items:center;height:56px;box-sizing:border-box;padding:0 10px;border-radius:10px;cursor:pointer;border-left:3px solid transparent}.pv-i:hover{background:#141414}.pv-i.on{background:#1c1308;border-left-color:var(--naranja)}.pv-i .x{flex:1;min-width:0}.pv-i b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pv-i small{display:block;color:var(--gris);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pv .av{width:40px;height:40px;border-radius:20px;background:#2A1A0D;color:var(--naranja);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;background-size:cover;background-position:center}.pv .av.g{width:56px;height:56px;border-radius:28px;font-size:18px}
 .pv-dot{width:10px;height:10px;border-radius:50%;background:#555;flex:none}.pv-dot.on{background:var(--ok)}.pv-dot.off{background:var(--rojo)}
 .pv-f{background:var(--tarjeta);border:1px solid var(--borde);border-radius:16px;padding:16px;min-width:0}
+.pv-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}.pv-card{background:#101010;border:1px solid var(--borde);border-radius:12px;padding:12px 14px;min-width:0}.pv-card .pv-s{margin:0 0 6px}.pv-ancho{grid-column:1/-1}
 .pv-h{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.pv-h h2{margin:0}.pv-ac{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 .pv-k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.pv-k div{background:#101010;border:1px solid var(--borde);border-radius:12px;padding:10px 12px}.pv-k b{font-size:22px;display:block}.pv-k span{color:var(--gris);font-size:13px}
 .pv-tabs{display:flex;gap:2px;border-bottom:1px solid var(--borde);overflow-x:auto;margin:6px 0 14px}.pv-tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--claro);padding:10px 14px;font-weight:700;cursor:pointer;white-space:nowrap;font-size:15px}.pv-tabs button.on{color:var(--naranja);border-bottom-color:var(--naranja)}
 .pv-pane{display:none}.pv-pane.on{display:block}.pv-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}.pv-s{color:var(--gris);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:14px 0 4px}.pv-2>div>.pv-s:first-child{margin-top:0}
 .pv-back{display:none}.pv-per{grid-template-columns:repeat(3,1fr)!important}
-@media(max-width:999px){.pv{grid-template-columns:1fr}.pv-l{position:static}.pv-lista{max-height:none}.pv:not(.abierta) .pv-f{display:none}.pv.abierta .pv-l{display:none}.pv.abierta .pv-back{display:inline-flex;margin-bottom:10px}.pv-k{grid-template-columns:repeat(2,1fr)}.pv-2{grid-template-columns:1fr}.pv-per{grid-template-columns:1fr!important}}
+@media(max-width:999px){.pv{grid-template-columns:1fr}.pv-l{min-height:0}.pv-lista{max-height:none}.pv-cards{grid-template-columns:1fr}.pv-ancho{grid-column:auto}.pv:not(.abierta) .pv-f{display:none}.pv.abierta .pv-l{display:none}.pv.abierta .pv-back{display:inline-flex;margin-bottom:10px}.pv-k{grid-template-columns:repeat(2,1fr)}.pv-2{grid-template-columns:1fr}.pv-per{grid-template-columns:1fr!important}}
 .gc-tabs{display:flex;gap:6px;margin:12px 0}.gc-tabs button{background:none;border:1px solid var(--borde);color:var(--claro);border-radius:10px;padding:8px 16px;font-weight:700;cursor:pointer}.gc-tabs button.on{background:var(--naranja);border-color:var(--naranja);color:#000}
 .gc-kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.gc-kp div{background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;padding:10px 12px}.gc-kp b{font-size:22px;display:block}.gc-kp span{color:var(--gris);font-size:12px}
 .gc-g{margin-bottom:14px}.gc-g h3{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:8px}.gc-n{background:var(--naranja);color:#000;border-radius:9px;padding:0 8px;font-size:12px;font-weight:800}.gc-n.y{background:#ffc247}.gc-n.r{background:var(--rojo)}
@@ -1295,6 +1297,7 @@ const pvKpi=a=>`<div class="pv-k">${a.map(([v,t])=>`<div><b>${v}</b><span>${t}</
 const pvTabs=(l,on)=>`<div class="pv-tabs">${l.map(([k,t])=>`<button type="button" data-pt="${k}" class="${k===on?'on':''}">${t}</button>`).join('')}</div>`;
 const pvPane=(k,on,h)=>`<div class="pv-pane${k===on?' on':''}" data-p="${k}">${h}</div>`;
 const pvSec=(t,h)=>`<div class="pv-s">${t}</div>${h}`;
+const pvCard=(t,h,ancho)=>`<div class="pv-card${ancho?' pv-ancho':''}"><div class="pv-s">${t}</div>${h}</div>`; // tarjetas del Resumen: todas del mismo tamaño
 // Enlaza las pestañas de una ficha; alAbrir(k) carga lo que haga falta (pedidos, actividad…)
 function pvTabsOn(c,alAbrir){c.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{c.querySelectorAll('[data-pt]').forEach(y=>y.classList.toggle('on',y===b));c.querySelectorAll('.pv-pane').forEach(p=>p.classList.toggle('on',p.dataset.p===b.dataset.pt));alAbrir(b.dataset.pt)})}
 // Pestaña Pedidos (hoy, semana, mes y últimos pedidos): la misma información de la antigua «Ficha completa»
@@ -1316,7 +1319,7 @@ const pvDots=(activo,on)=>`<span class="pv-dot ${!activo?'off':on?'on':''}"></sp
 
 /* ---------- Repartidores ---------- */
 let repTab='resumen',repFil='todos',repNuevaBD=true,rlAbierta=false,rlFirma='';
-const REP_FILTROS=[['todos','Todos'],['on','Conectados'],['sinap','Sin aprobar'],['docs','Documentos pendientes'],['off','Deshabilitados']];
+const REP_FILTROS=[['todos','Todos'],['on','Conectados'],['sinap','Sin aprobar'],['docs','Docs'],['off','Deshabilitados']];
 const estCuenta=x=>x.estado_cuenta==null?'':x.estado_cuenta==='aprobada'?'<span class="chapa v">Aprobada</span>':x.estado_cuenta==='rechazada'?'<span class="chapa r">Rechazada</span>':'<span class="chapa" style="background:rgba(251,191,36,.18);color:#FBBF24">Sin aprobar</span>';
 const estConex=x=>!x.activo?'<span class="chapa r">Deshabilitado</span>':x.en_linea?(x.pedidos_en_curso>0?'<span class="chapa f">En reparto</span>':'<span class="chapa v">Libre</span>'):'<span class="chapa">Desconectado</span>';
 async function vRepartidores(){
@@ -1326,7 +1329,7 @@ async function vRepartidores(){
   if(!$('#rlLista')){
     rlAbierta=!!selRep&&!gcWide();rlFirma='';
     $('#main').innerHTML=`<h1>Repartidores</h1><div class="sub" id="rlSub"></div><div id="rlAviso"></div><div id="rlKpi"></div>
-    <div class="pv${rlAbierta?' abierta':''}" id="pvR"><div class="pv-l"><input id="rlBus" type="search" placeholder="Buscar nombre, teléfono, correo o matrícula…" value="${esc(filtroRep)}" autocomplete="off"><div class="chips" id="rlF" style="margin:8px 0"></div><div class="pv-lista" id="rlLista"></div><button class="btn" id="rlNuevo" style="width:100%">+ Nueva cuenta</button></div><div class="pv-f" id="rlFicha"></div></div>`;
+    <div class="pv${rlAbierta?' abierta':''}" id="pvR"><div class="pv-l"><input id="rlBus" type="search" placeholder="Buscar…" title="Nombre, teléfono, correo o matrícula" value="${esc(filtroRep)}" autocomplete="off"><div class="pv-seg" id="rlF"></div><div class="pv-lista" id="rlLista"></div><button class="btn" id="rlNuevo" style="width:100%">+ Nueva cuenta</button></div><div class="pv-f" id="rlFicha"></div></div>`;
     $('#rlNuevo').onclick=()=>nuevaCuenta('repartidor');
     $('#rlBus').oninput=e=>{filtroRep=e.target.value;pintarLista()};
   }
@@ -1342,7 +1345,7 @@ function pintarLista(){
   $('#rlSub').textContent=`${reps.length} registrados · ${cuenta('on')} conectados ahora · ${cuenta('docs')} con documentos pendientes`;
   $('#rlAviso').innerHTML=repNuevaBD?'':'<div class="rl-nota">Faltan datos nuevos (estado de cuenta, alta, 30 días, rechazos, versión de la app). Hay que aplicar la actualización 1.42a en Supabase; mientras tanto se muestran solo los datos de siempre.</div>';
   $('#rlKpi').innerHTML=pvKpi([[reps.length,'Registrados'],[cuenta('on'),'Conectados ahora'],[cuenta('docs'),'Con documentos por revisar'],[cuenta('off'),'Deshabilitados']]);
-  $('#rlF').innerHTML=REP_FILTROS.map(([k,t])=>`<button class="chip ${k===repFil?'on':''}" data-rf="${k}">${t} · ${cuenta(k)}</button>`).join('');
+  $('#rlF').innerHTML=REP_FILTROS.map(([k,t])=>`<button type="button" class="${k===repFil?'on':''}" data-rf="${k}">${t} <b>${cuenta(k)}</b></button>`).join('');
   if(!l.some(r=>r.id===selRep))selRep=l.length?l[0].id:null;
   const caja=$('#rlLista'),sc=caja.scrollTop;
   caja.innerHTML=l.length?l.map(r=>`<div class="pv-i${r.id===selRep?' on':''}" data-id="${esc(r.id)}"><span class="av"${fotoAttr(r.foto_ruta)}>${inicial(nombre(r))}</span><div class="x"><b>${esc(nombre(r)||'Sin nombre')}</b><small>${esc(subRep(r))}</small></div>${pvDots(r.activo,r.en_linea)}</div>`).join(''):'<p class="sub">No hay repartidores con ese filtro.</p>';
@@ -1365,11 +1368,11 @@ function pintarFichaRep(){
   const puedeGest=!!(perm.asignar_oferta||perm.imponer);
   const tabs=[['resumen','Resumen'],['pedidos','Pedidos'],...(puedeGest?[['gestion','Gestión de pedidos']]:[]),...(perm.prioridad_fijos?[['prioridad','Prioridad']]:[]),['actividad','Actividad']];
   const on=tabs.some(t=>t[0]===repTab)?repTab:'resumen';
-  const resumen=`<div class="pv-2"><div>${pvSec('Contacto',fr('Teléfono',oj(x.telefono,'••• ••• •••',true,{p:x.id,c:'telefono'}))+fr('Correo',oj(x.email,'•••••@•••••',false,{p:x.id,c:'email'}))+fr('Alta',x.creado_en?diaTxt(x.creado_en):'—')+fr('App',x.app_version?esc(x.app_version+(x.app_plataforma?' · '+x.app_plataforma:'')):'—'))}
-   ${pvSec('Vehículo',fr('Vehículo',esc(x.moto||'Sin moto registrada'))+fr('Matrícula',oj(x.matricula,'•••• •••',false,{p:x.id,c:'matricula'})))}</div>
-   <div>${pvSec('Documentación',fr('Pendientes de revisar',(x.docs_pendientes||0)>0?`<span class="chapa" style="${amar}">${x.docs_pendientes} por revisar</span>`:(x.docs_pendientes==null?'—':'<span class="chapa v">Al día</span>'))+fr('Caducidad',cad==null?'Sin fecha':cad<0?'<span class="chapa r">Caducado</span>':cad<=30?`<span class="chapa" style="${amar}">Caduca en ${cad} días</span>`:`${diaTxt(x.docs_caducan)}`)+'<div class="acciones" style="margin-top:10px"><button class="btn sec peq" id="rlDocs">Revisar documentos en Cuentas</button></div>')}
-   ${pvSec('Cuenta y conexión',fr('Cuenta',estCuenta(x)||'—')+fr('Conexión',estConex(x))+fr('Último GPS',hace(x.ubicacion_en)))}
-   ${pvSec('Rendimiento',fr('Entregas hoy',x.entregados_hoy)+fr('Entregas 30 días',nd(x.entregados_30d))+fr('Rechazos 30 días',x.rechazos_30d==null?'—':`${x.rechazos_30d} <span class="sub">(rechazados o sin respuesta)</span>`))}</div></div>`;
+  const resumen=`<div class="pv-cards">${pvCard('Contacto',fr('Teléfono',oj(x.telefono,'••• ••• •••',true,{p:x.id,c:'telefono'}))+fr('Correo',oj(x.email,'•••••@•••••',false,{p:x.id,c:'email'}))+fr('Alta',x.creado_en?diaTxt(x.creado_en):'—')+fr('App',x.app_version?esc(x.app_version+(x.app_plataforma?' · '+x.app_plataforma:'')):'—'))}
+   ${pvCard('Vehículo',fr('Vehículo',esc(x.moto||'Sin moto registrada'))+fr('Matrícula',oj(x.matricula,'•••• •••',false,{p:x.id,c:'matricula'})))}
+   ${pvCard('Documentación',fr('Pendientes de revisar',(x.docs_pendientes||0)>0?`<span class="chapa" style="${amar}">${x.docs_pendientes} por revisar</span>`:(x.docs_pendientes==null?'—':'<span class="chapa v">Al día</span>'))+fr('Caducidad',cad==null?'Sin fecha':cad<0?'<span class="chapa r">Caducado</span>':cad<=30?`<span class="chapa" style="${amar}">Caduca en ${cad} días</span>`:`${diaTxt(x.docs_caducan)}`)+'<div class="acciones" style="margin-top:10px"><button class="btn sec peq" id="rlDocs">Revisar documentos en Cuentas</button></div>')}
+   ${pvCard('Cuenta y conexión',fr('Cuenta',estCuenta(x)||'—')+fr('Conexión',estConex(x))+fr('Último GPS',hace(x.ubicacion_en)))}
+   ${pvCard('Rendimiento',fr('Entregas hoy',x.entregados_hoy)+fr('Entregas 30 días',nd(x.entregados_30d))+fr('Rechazos 30 días',x.rechazos_30d==null?'—':`${x.rechazos_30d} <span class="sub">(rechazados o sin respuesta)</span>`),1)}</div>`;
   d.innerHTML=`<button class="btn sec peq pv-back" id="rlVolver">← Volver a la lista</button>
   <div class="pv-h"><span class="av g"${fotoAttr(x.foto_ruta)}>${inicial(nombre(x))}</span><div style="flex:1;min-width:0"><h2>${esc(nombre(x)||'Sin nombre')}</h2><div class="sub">Repartidor · ${esc(hace(x.ubicacion_en))}</div><div style="margin-top:4px">${estConex(x)} ${estCuenta(x)}</div></div><div class="pv-ac"><button class="btn sec peq" data-ed="${x.id}">Editar datos</button>${botonActivo(x)}</div></div>
   ${pvKpi([[x.entregados_hoy??0,'Entregas hoy'],[x.pedidos_en_curso||0,'Pedidos en curso'],[x.entregados_30d??'—','Entregas 30 días'],[x.rechazos_30d??'—','Rechazos 30 días']])}
@@ -1887,7 +1890,7 @@ async function vRestaurantes(){
   if(!$('#reLista')){
     locAbierta=!!selLoc&&!gcWide();locFirma='';
     $('#main').innerHTML=`<h1>Restaurantes</h1><div class="sub">Elige un local de la lista para ver y gestionar todo desde la misma pantalla.</div><div id="reKpi"></div>
-    <div class="pv${locAbierta?' abierta':''}" id="pvL"><div class="pv-l"><input id="buscar" type="search" autocomplete="off" placeholder="Buscar nombre, dirección, teléfono o correo…" value="${esc(filtroLoc)}"><div class="chips" id="reF" style="margin:8px 0"></div><div class="pv-lista" id="reLista"></div><button class="btn" id="nuevo" style="width:100%">+ Nueva cuenta</button></div><div class="pv-f" id="reDet"></div></div>`;
+    <div class="pv${locAbierta?' abierta':''}" id="pvL"><div class="pv-l"><input id="buscar" type="search" autocomplete="off" placeholder="Buscar…" title="Nombre, dirección, teléfono o correo" value="${esc(filtroLoc)}"><div class="pv-seg" id="reF"></div><div class="pv-lista" id="reLista"></div><button class="btn" id="nuevo" style="width:100%">+ Nueva cuenta</button></div><div class="pv-f" id="reDet"></div></div>`;
     $('#nuevo').onclick=()=>nuevaCuenta('restaurante');
     $('#buscar').oninput=e=>{filtroLoc=e.target.value;pintarLoc()};
     $('#reF').onclick=e=>{const b=e.target.closest('[data-f]');if(b){fLoc=b.dataset.f;pintarLoc()}};
@@ -1901,7 +1904,7 @@ function pintarLoc(){
   const base=locs.filter(x=>!q||[x.local,nombre(x),x.direccion,x.telefono,x.telefono_local,x.email].join(' ').toLowerCase().includes(q));
   const sinU=base.filter(x=>x.lat==null).length,des=base.filter(x=>!x.activo).length;
   $('#reKpi').innerHTML=pvKpi([[locs.length,'Locales'],[locs.filter(x=>x.activo).length,'Habilitados'],[locs.filter(x=>x.lat==null).length,'Sin ubicación'],[eur(locs.reduce((a,x)=>a+Number(x.importe_mes||0),0)),'Importe de pedidos este mes']]);
-  $('#reF').innerHTML=[['todos','Todos',base.length],['sinubi','Sin ubicación',sinU],['off','Deshabilitados',des]].map(([k,t,n])=>`<button type="button" class="chip ${fLoc===k?'on':''}" data-f="${k}">${t} <span style="opacity:.7">${n}</span></button>`).join('');
+  $('#reF').innerHTML=[['todos','Todos',base.length],['sinubi','Sin ubicación',sinU],['off','Deshabilitados',des]].map(([k,t,n])=>`<button type="button" class="${fLoc===k?'on':''}" data-f="${k}">${t} <b>${n}</b></button>`).join('');
   const l=base.filter(x=>fLoc==='sinubi'?x.lat==null:fLoc==='off'?!x.activo:true);
   if(!l.find(x=>x.id===selLoc))selLoc=l.length?l[0].id:null;
   const caja=$('#reLista'),sc=caja.scrollTop;
@@ -1922,10 +1925,10 @@ async function pintarDet(){
   const fr=(t,v)=>`<div class="fr2"><span>${t}</span><span>${v}</span></div>`,fo=(t,v,m,tl,k)=>fr(t,pend(v)?'<span class="sub">Pendiente de rellenar</span>':oj(v,m,tl,{p:x.id,c:k}));
   const tabs=[['resumen','Resumen'],['pedidos','Pedidos'],['fijos','Repartidores fijos'],['actividad','Actividad']];
   const on=tabs.some(t=>t[0]===locTab)?locTab:'resumen';
-  const resumen=`<div class="pv-2"><div>${pvSec('Tarifa por reparto',`<span style="display:inline-flex;align-items:center;gap:8px"><input class="tarin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}" style="font-size:20px;font-weight:800;color:var(--naranja);width:130px"><b>€</b></span><div class="sub" style="margin-top:4px">Escribe el nuevo importe y pulsa Enter para guardar</div>`)}
-   ${pvSec('Contacto',fo('Correo',x.email,'•••••@•••••',0,'email')+fo('Teléfono',x.telefono,'••• ••• •••',1,'telefono')+fo('Teléfono del local',x.telefono_local,'••• ••• •••',1,'telefono_local'))}
-   ${pvSec('Datos fiscales y dirección',fo('CIF',x.cif,'•••••••••',0,'cif')+fo('Dirección de recogida',x.direccion,'•••••• ••••••• ••',0,'direccion'))}</div>
-   <div>${pvSec('Ubicación de recogida',x.lat!=null?'<div id="dMapa" class="re-m"></div>':`<div class="re-m sin"><b>Sin ubicación fijada</b><span class="sub">Sin ella no se puede calcular la distancia al cliente. Pulsa Editar datos para colocarla.</span></div>`)}</div></div>`;
+  const resumen=`<div class="pv-cards">${pvCard('Tarifa por reparto',`<span style="display:inline-flex;align-items:center;gap:8px"><input class="tarin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}" style="font-size:20px;font-weight:800;color:var(--naranja);width:130px"><b>€</b></span><div class="sub" style="margin-top:4px">Escribe el nuevo importe y pulsa Enter para guardar</div>`)}
+   ${pvCard('Contacto',fo('Correo',x.email,'•••••@•••••',0,'email')+fo('Teléfono',x.telefono,'••• ••• •••',1,'telefono')+fo('Teléfono del local',x.telefono_local,'••• ••• •••',1,'telefono_local'))}
+   ${pvCard('Datos fiscales y dirección',fo('CIF',x.cif,'•••••••••',0,'cif')+fo('Dirección de recogida',x.direccion,'•••••• ••••••• ••',0,'direccion'))}
+   ${pvCard('Ubicación de recogida',x.lat!=null?'<div id="dMapa" class="re-m"></div>':`<div class="re-m sin"><b>Sin ubicación fijada</b><span class="sub">Sin ella no se puede calcular la distancia al cliente. Pulsa Editar datos para colocarla.</span></div>`)}</div>`;
   c.innerHTML=`<button class="btn sec peq pv-back" id="reVolver">← Volver a la lista</button>
   <div class="pv-h"><span class="av g">${esc(iniciales(n))}</span><div style="flex:1;min-width:0"><h2>${esc(n)}</h2><div class="sub">Restaurante · titular ${esc(nombre(x)||'—')}</div><div style="margin-top:4px">${x.activo?'<span class="chapa v">Habilitado</span>':'<span class="chapa r">Deshabilitado</span>'}</div></div><div class="pv-ac"><button class="btn sec peq" data-ed="${x.id}">Editar datos</button>${botonActivo(x)}</div></div>
   ${pvKpi([[x.pedidos_mes||0,'Pedidos este mes'],[eur(x.importe_mes),'Importe del mes'],[x.tarifa_cent!=null?eur(x.tarifa_cent):'Sin fijar','Tarifa por reparto'],[x.lat!=null?'Fijada':'Falta','Ubicación']])}
