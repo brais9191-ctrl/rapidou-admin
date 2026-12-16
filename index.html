@@ -319,6 +319,9 @@ details.fs>.fin{padding:0 16px 14px}
 .gc-op{display:block;background:#141414;border:1px solid var(--borde);border-radius:10px;padding:9px 12px;margin:6px 0;cursor:pointer}.gc-op:has(input:checked){border-color:var(--naranja)}.gc-op{display:flex!important;align-items:center;gap:10px;flex-direction:row}.gc-op input{width:auto!important;margin:0;padding:0;border:0;flex:none;accent-color:#FF7A1A}
 .gc-aviso{background:#2c1411;border:1px solid #5a2620;color:#ffb3aa;border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0}
 .gc-f input[type=text],.gc-f textarea{width:100%;background:var(--tarjeta);border:1px solid var(--borde);border-radius:10px;padding:9px 12px;color:#fff}
+
+.gc-rq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--borde)}.gc-rq:last-child{border:0}.gc-rq .x{flex:1;min-width:140px}.gc-rq small{display:block;color:var(--gris)}
+.gc-s{border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700;background:#2a2a2a;white-space:nowrap}.gc-s.aprobado{background:#12261a;color:var(--ok)}.gc-s.por_revisar,.gc-s.caduca_pronto{background:#2b2410;color:#ffc247}.gc-s.rechazado,.gc-s.caducado{background:#2c1411;color:var(--rojo)}.gc-s.enviada{background:#10202c;color:#7ab8ff}.gc-s.respondida{background:#2b2410;color:#ffc247}.gc-s.vencida{background:#2c1411;color:var(--rojo)}
 </style>
 </head>
 <body>
@@ -1246,10 +1249,14 @@ function gcPintar(){
     ['Pendientes de aprobar','y',mias.filter(x=>x.estado==='pendiente'),x=>fila(x,`Solicitó el alta ${hace(x.creado_en)}`,`<button class="btn peq" data-gc="solicitudes">Revisar solicitud</button>`+bFicha(x))],
     ['En revisión (foto o documento por validar)','y',mias.filter(x=>x.estado==='en_revision'),x=>fila(x,x.motivo_revision==='foto'?'Foto de perfil nueva por aprobar':'Documento subido sin verificar',`<button class="btn peq" data-gc="${x.motivo_revision==='foto'?'solicitudes':'documentos'}">Validar</button>`+bFicha(x))],
     ['Suspendidas (deshabilitadas)','r',mias.filter(x=>x.estado==='suspendida'),x=>fila(x,`${x.estado_motivo?'Motivo: '+esc(x.estado_motivo)+' · ':''}Último acceso: ${gcAcc(x)}`,bFicha(x))],
+    ['Han respondido a tu petición (revísalo)','y',mias.filter(x=>x.peticiones_respondidas>0),x=>fila(x,'Ha subido lo que le pediste',bFicha(x))],
+    ['Peticiones vencidas','r',mias.filter(x=>x.peticiones_vencidas>0),x=>fila(x,'Pasó el plazo y no ha respondido',bFicha(x))],
+    ['Esperando respuesta','',mias.filter(x=>x.peticiones_enviadas>0),x=>fila(x,'Le pediste información y aún está dentro de plazo',bFicha(x))],
+    ['Documentos que caducan (30 días)','y',mias.filter(x=>x.docs_caducan>0),x=>fila(x,`${x.docs_caducan} ${x.docs_caducan===1?'documento caduca':'documentos caducan'} pronto`,bFicha(x))],
     ['Sin entrar en 30 días','',mias.filter(gcSin30),x=>fila(x,`Último acceso: ${gcAcc(x)}`,bFicha(x))]
   ].filter(g=>g[2].length);
   const hay=grupos.length;
-  const pend=mias.filter(x=>['pendiente','en_revision','suspendida'].includes(x.estado)||gcSin30(x)).length;
+  const pend=mias.filter(x=>['pendiente','en_revision','suspendida'].includes(x.estado)||gcSin30(x)||x.peticiones_respondidas>0||x.peticiones_vencidas>0||x.peticiones_enviadas>0||x.docs_caducan>0).length;
   let h=hay?`<div class="sub" style="margin-bottom:10px">Hoy: ${pend} ${pend===1?'cuenta necesita':'cuentas necesitan'} una decisión</div>`+grupos.map(([t,c,l,f])=>`<div class="gc-g"><h3><span class="gc-n ${c}">${l.length}</span>${t}</h3>${l.map(f).join('')}</div>`).join(''):`<div class="gc-ok">✅ Todo al día: ninguna cuenta necesita atención.</div>`;
   h+=`<div class="gc-bar"><input id="gcQ" placeholder="Buscar por nombre, correo o teléfono" value="${esc(gcQ)}"><button class="btn sec" id="gcVer">${gcTodas||gcQ?'Ocultar la lista':'Ver las '+mias.length+' cuentas'}</button></div><div id="gcTabla"></div>`;
   $('#gcCuerpo').innerHTML=h;
@@ -1284,6 +1291,7 @@ async function gcFicha(id){
   ${x.estado_motivo?`<div class="sub" style="margin-top:4px">Motivo: ${esc(x.estado_motivo)}${x.estado_cambiado_en?' · '+gcFecha(x.estado_cambiado_en):''}</div>`:''}
   <div class="sec">Contacto</div><dl>${f('Correo',esc(x.email||'—'))}${f('Teléfono',esc(x.telefono||'—'))}${f('Alta',gcFecha(x.creado_en))}${f('Último acceso',gcAcc(x))}</dl>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">${btns.map(([a,t,c])=>`<button class="${c}" data-ac="${a}">${t}</button>`).join('')}<button class="btn sec" id="gcPant">Abrir su pantalla</button></div>
+  <div class="sec">Requisitos</div><div id="gcReq" class="sub">Cargando…</div>
   <div class="sec">Notas internas</div><div id="gcNotas" class="sub">Cargando…</div>
   ${puede?`<div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="gcNt" placeholder="Añadir una nota interna" maxlength="1000"><button class="btn sec" id="gcNtOk">Añadir</button></div>`:''}
   <div class="sec">Actividad</div><div id="gcAct" class="sub">Cargando…</div>
@@ -1293,7 +1301,7 @@ async function gcFicha(id){
   $('#gcPant').onclick=()=>{$('#dlg').close();if(x.estado==='baja'&&x.eliminada)ir('eliminadas');else if(x.tipo==='repartidor'){selRep=id;ir('repartidores')}else{selLoc=id;ir('restaurantes')}};
   $('#dlg').querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>gcAccion(x,b.dataset.ac));
   const pintaNotas=async()=>{try{const n=await rpc('admin_cuenta_notas',{p_id:id});$('#gcNotas').innerHTML=n.length?n.map(y=>`<div class="gc-nt">${esc(y.texto)}<small>${esc(y.autor||'')} · ${hora(y.creada_en)}</small></div>`).join(''):'Sin notas.'}catch(e){$('#gcNotas').textContent='No disponible: '+e.message}};
-  pintaNotas();
+  pintaNotas();gcReq(x);
   const pintaAct=async()=>{try{const a=await rpc('admin_cuenta_actividad',{p_id:id});$('#gcAct').innerHTML=a.length?`<div class="gc-lg">${a.map(y=>`<div>${hora(y.en)} · ${esc(y.admin||'')} · ${esc(y.accion)}${y.motivo?' · motivo: '+esc(y.motivo):''}</div>`).join('')}</div>`:'Sin actividad registrada.'}catch(e){$('#gcAct').textContent='No disponible: '+e.message}};
   pintaAct();
   if($('#gcNtOk'))$('#gcNtOk').onclick=async()=>{const t=$('#gcNt').value.trim();if(!t)return;$('#gcNtOk').disabled=true;try{await rpc('admin_cuenta_nota_add',{p_id:id,p_texto:t});$('#gcNt').value='';await pintaNotas();pintaAct()}catch(e){aviso(e.message,1)}$('#gcNtOk').disabled=false}}
@@ -1315,6 +1323,52 @@ function gcAccion(x,a){
     $('#gcSi').disabled=true;$('#gcErr').textContent='';
     try{await rpc('admin_cuenta_estado',{p_id:x.id,p_accion:a,p_motivo:motivo,p_detalle:det});$('#dlg').close();aviso('Hecho: '+t.toLowerCase()+' · '+gcNom(x));await vCuentas()}
     catch(e){$('#gcErr').textContent=e.message;$('#gcSi').disabled=a==='baja'&&!$('#gcEnt').checked}}}
+
+/* Gestión de cuentas · etapa 3: requisitos por cuenta y peticiones (SQL 1_78). Los documentos NO son obligatorios (es temporal): aquí solo se revisan y se piden. */
+const GC_SIT={falta:'Falta',por_revisar:'Por revisar',aprobado:'Aprobado',rechazado:'Rechazado',caducado:'Caducado',caduca_pronto:'Caduca pronto'};
+const GC_MOT_DOC=['Foto borrosa','Documento caducado','Falta el reverso','No coincide el nombre','Otro'];
+const GC_PET={enviada:'Esperando respuesta',respondida:'Respondió',vencida:'Vencida'};
+async function gcReq(x){
+  const caja=$('#gcReq');if(!caja)return;
+  let r;try{r=await rpc('admin_cuenta_requisitos',{p_id:x.id})}catch(e){caja.textContent='No disponible: '+e.message;return}
+  if(!$('#gcReq'))return;
+  const puede=gcPuede(),repart=x.tipo==='repartidor';
+  const filas=r.requisitos.map(q=>{
+    const b=[];
+    if(q.ruta)b.push(`<button class="btn sec peq" data-rv="${esc(q.ruta)}">Ver</button>`);
+    if(q.situacion==='por_revisar'&&q.doc_id)b.push(`<button class="btn peq" data-ok="${q.doc_id}">Aprobar</button><button class="btn mal peq" data-no="${q.doc_id}" data-nom="${esc(q.nombre)}">Rechazar…</button>`);
+    else if(q.situacion==='por_revisar'&&q.tipo==='documento')b.push(`<button class="btn peq" data-okres="1">Aprobar</button>`);
+    else if(q.situacion==='por_revisar'&&q.tipo==='foto')b.push(`<button class="btn sec peq" data-irfoto="1">Revisar</button>`);
+    if(puede&&q.tipo!=='condiciones'&&q.tipo!=='foto'&&['falta','rechazado','caducado','caduca_pronto'].includes(q.situacion)&&!r.peticiones.some(p=>p.tipo===q.tipo))b.push(`<button class="btn sec peq" data-pd="${q.tipo}" data-nom="${esc(q.nombre)}">Pedir…</button>`);
+    return `<div class="gc-rq"><span class="gc-s ${q.situacion}">${GC_SIT[q.situacion]||q.situacion}</span><div class="x"><b>${esc(q.nombre)}</b><small>${q.caduca?'Caduca '+gcFecha(q.caduca):''}${q.motivo&&q.situacion==='rechazado'?' · motivo: '+esc(q.motivo):''}${q.subido_en?(q.caduca?' · ':'')+'subido '+hace(q.subido_en):''}</small></div>${b.join('')}</div>`}).join('');
+  const pets=r.peticiones.map(p=>`<div class="gc-rq"><span class="gc-s ${p.estado}">${GC_PET[p.estado]||p.estado}</span><div class="x"><b>${esc(p.nombre)}</b><small>Plazo ${gcFecha(p.plazo)}${p.mensaje?' · '+esc(p.mensaje):''}</small></div>${puede?`<button class="btn sec peq" data-pc="${p.id}">Cerrar</button>`:''}</div>`).join('');
+  caja.className='';
+  caja.innerHTML=filas+(r.peticiones.length?`<div class="sub" style="margin:10px 0 2px">Peticiones abiertas</div>${pets}`:'')+(puede?`<div style="margin-top:10px"><button class="btn sec peq" data-pd="otra" data-nom="Información">Pedir otra información…</button></div>`:'');
+  const recarga=async()=>{await vCuentas();gcFicha(x.id)};
+  caja.querySelectorAll('[data-rv]').forEach(b=>b.onclick=async()=>{try{const{data,error}=await sb.storage.from('documentos').createSignedUrl(b.dataset.rv,120);if(error)throw error;window.open(data.signedUrl,'_blank')}catch(e){aviso('No se pudo abrir: '+e.message,1)}});
+  caja.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await rpc('admin_cuenta_doc_decidir',{p_doc:Number(b.dataset.ok),p_ok:true,p_motivo:null});aviso('Documento aprobado');await recarga()}catch(e){aviso(e.message,1);b.disabled=false}});
+  caja.querySelectorAll('[data-okres]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await rpc('admin_verificar_documento',{p_id:x.id,p_ok:true});aviso('Documento aprobado');await recarga()}catch(e){aviso(e.message,1);b.disabled=false}});
+  caja.querySelectorAll('[data-irfoto]').forEach(b=>b.onclick=()=>{$('#dlg').close();ir('solicitudes')});
+  caja.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>gcRechazarDoc(x,Number(b.dataset.no),b.dataset.nom));
+  caja.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>gcPedir(x,b.dataset.pd,b.dataset.nom));
+  caja.querySelectorAll('[data-pc]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await rpc('admin_cuenta_peticion_cerrar',{p_id:Number(b.dataset.pc)});aviso('Petición cerrada');await recarga()}catch(e){aviso(e.message,1);b.disabled=false}})}
+function gcRechazarDoc(x,doc,nom){
+  $('#dlg').innerHTML=`<div class="gc-f"><h2>Rechazar: ${esc(nom)}</h2><div class="sub">La persona recibirá un aviso en la app con el motivo para que pueda corregirlo.</div>
+  <div class="sec">Motivo</div>${GC_MOT_DOC.map((m,i)=>`<label class="gc-op"><input type="radio" name="gcR" value="${esc(m)}" ${i===0?'checked':''}>${esc(m)}</label>`).join('')}<input type="text" id="gcRd" placeholder="Detalle (obligatorio si eliges «Otro»)" maxlength="200" style="margin-top:6px">
+  <p class="err" id="gcRe"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="gcRn">Cancelar</button><button class="btn mal" id="gcRs">Rechazar y avisar</button></div></div>`;
+  $('#gcRn').onclick=()=>gcFicha(x.id);
+  $('#gcRs').onclick=async()=>{const sel=$('#dlg').querySelector('input[name=gcR]:checked').value,det=$('#gcRd').value.trim();
+    if(sel==='Otro'&&!det){$('#gcRe').textContent='Escribe el detalle del motivo.';return}
+    $('#gcRs').disabled=true;try{await rpc('admin_cuenta_doc_decidir',{p_doc:doc,p_ok:false,p_motivo:sel==='Otro'?det:(det?sel+': '+det:sel)});aviso('Rechazado y avisado');await vCuentas();gcFicha(x.id)}catch(e){$('#gcRe').textContent=e.message;$('#gcRs').disabled=false}}}
+function gcPedir(x,tipo,nom){
+  const otra=tipo==='otra';
+  $('#dlg').innerHTML=`<div class="gc-f"><h2>Pedir: ${esc(nom)}</h2><div class="sub">Le llegará un aviso en la app. De momento subir documentos no es obligatorio para trabajar.</div>
+  <div class="sec">${otra?'Qué necesitas (obligatorio)':'Mensaje (opcional)'}</div><input type="text" id="gcPm" maxlength="300" placeholder="${otra?'Ej.: foto de la matrícula':'Si lo dejas vacío se envía el texto estándar'}">
+  <div class="sec">Plazo</div>${[[3,'3 días'],[7,'7 días'],[14,'14 días']].map(([d,t],i)=>`<label class="gc-op"><input type="radio" name="gcP" value="${d}" ${d===7?'checked':''}>${t}</label>`).join('')}
+  <p class="err" id="gcPe"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="gcPn">Cancelar</button><button class="btn" id="gcPs">Enviar petición</button></div></div>`;
+  $('#gcPn').onclick=()=>gcFicha(x.id);
+  $('#gcPs').onclick=async()=>{const m=$('#gcPm').value.trim();if(otra&&!m){$('#gcPe').textContent='Escribe qué información necesitas.';return}
+    $('#gcPs').disabled=true;try{await rpc('admin_cuenta_pedir',{p_id:x.id,p_tipo:tipo,p_mensaje:m||null,p_dias:Number($('#dlg').querySelector('input[name=gcP]:checked').value)});aviso('Petición enviada');await vCuentas();gcFicha(x.id)}catch(e){$('#gcPe').textContent=e.message;$('#gcPs').disabled=false}}}
 async function vGrupos(){
   $('#main').innerHTML=`<h1>Grupos de repartidores</h1><p class="sub cm" style="margin-bottom:12px">Un grupo reúne repartidores que atienden primero ciertos locales. Reciben antes la oferta (45 s, con las reglas de siempre) y siguen repartiendo para los demás. Solo lo ves tú; el repartidor no lo ve.</p><div id="grW"><p class="sub">Cargando…</p></div>`;
   await pintarGrupos();
