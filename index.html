@@ -266,6 +266,7 @@ dialog{padding:16px}
 .rl-f{padding:18px}.rl-f h2{margin:0;font-size:22px}
 .rl-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.rl-tab{background:none;border:1px solid #3a3a3a;color:var(--claro);border-radius:999px;padding:8px 16px;font-size:15px;font-weight:600;cursor:pointer}.rl-tab.on{background:rgba(255,122,26,.16);color:var(--naranja);border-color:var(--naranja)}
 .rl-kv{display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px 14px;font-size:16px}.rl-kv b{color:var(--gris);font-weight:600}
+.eq-f{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #2a2a2a;flex-wrap:wrap}.eq-f select,.eq-f input{font-size:15px;padding:6px 8px;border-radius:8px}
 .rl-nota{background:#1d1708;border:1px solid #5A4A1A;color:#FBBF24;border-radius:12px;padding:10px 14px;font-size:14px;margin:12px 0}
 .rl-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}.rl-bar input{flex:1;min-width:220px;max-width:420px;padding:11px 14px;font-size:16px}
 .rl-bar .chips .chip{height:42px;font-size:15px}
@@ -1396,7 +1397,9 @@ async function vEquidad(){
   const meses=Array.from({length:12},(_,i)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);return mesClave(d)});
   $('#main').innerHTML=`<h1>Equidad en el reparto</h1><p class="sub cm" style="margin-bottom:12px">Cómo se reparten las entregas entre los repartidores. Sirve para vigilar que los fijos y las prioridades no concentren los pedidos en pocas personas.</p>
    <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap"><select id="eqM" style="font-size:16px;padding:10px;border-radius:10px;width:auto;min-width:220px">${meses.map(k=>{const[yy,mm]=k.split('-').map(Number);return `<option value="${k}" ${k===eqMes?'selected':''}>${MESES_ES[mm-1][0].toUpperCase()+MESES_ES[mm-1].slice(1)} ${yy}</option>`}).join('')}</select>${perm.exportar_csv?'<button class="btn sec peq" id="eqCsv">Exportar CSV</button>':''}</div><div id="eqC"><p class="sub">Cargando…</p></div>`;
+  $('#main').insertAdjacentHTML('afterbegin','<div id="eqT"></div>');
   $('#eqM').onchange=e=>{eqMes=e.target.value;vEquidad()};
+  eqTurnos();
   let r;try{r=await rpc('admin_informe_equidad',{p_mes:eqMes+'-01'})}catch(e){if(actual==='equidad'&&$('#eqC'))$('#eqC').innerHTML=`<p class="err">${esc(e.message)}</p>`;return}
   if(actual!=='equidad'||!$('#eqC'))return;
   const kpi=(t,v)=>`<div class="card" style="padding:12px 14px"><div class="sub">${t}</div><div style="font-size:26px;font-weight:800">${v}</div></div>`;
@@ -1407,6 +1410,39 @@ async function vEquidad(){
    <p class="sub" style="margin-top:8px">Solo cuenta pedidos entregados. «Rechazos» incluye los pedidos sin respuesta y no cuenta los reasignados por el administrador. Los minutos van desde que se pide hasta que se entrega.</p>`
    :'<p class="sub">Este mes no hay entregas todavía.</p>';
   const b=$('#eqCsv');if(b)b.onclick=()=>csv(`equidad-${eqMes}.csv`,['Repartidor','Entregas','% del total','Minutos medios','Rechazos','Locales fijos','Prioridad'],r.filas.map(f=>[f.nombre,f.entregas,f.pct,f.min_medios,f.rechazos,f.fijos,f.prioridad?'sí':'no']));
+}
+
+/* ---------- Reparto por turnos (SQL 1_80): modo según carga, cola de turnos y parámetros ---------- */
+const EQ_MODOS={tranquilo:['Tranquilo','ok','Hay poca carga: se respeta el turno aunque el repartidor esté algo más lejos.'],normal:['Normal','','Carga media: mezcla de turno y cercanía.'],punta:['Punta','r','Mucha carga: manda la cercanía y la preferencia de prioridad caduca enseguida.']};
+const EQ_PARAMS=[
+ ['Cuándo cambia el modo',[['umbral_normal','Pasa a Normal desde','pedidos por repartidor',0.1],['umbral_punta','Pasa a Punta desde','pedidos por repartidor',0.1]]],
+ ['Distancia que se tolera para respetar el turno',[['margen_tranquilo','En Tranquilo','m',50],['margen_normal','En Normal','m',50],['margen_punta','En Punta','m',50]]],
+ ['Cómo se cuenta el reparto justo',[['cuenta_por_turno','Cuenta por','',0],['comida_inicio','Turno de comida empieza a las','h',1],['cena_inicio','Turno de cena empieza a las','h',1]]],
+ ['Ajustes finos',[['punta_caduca_s','En Punta, la preferencia caduca a los','s',5],['cuota_nuevo_pct','Recién conectado cuenta ya con el','% de la media',5]]]];
+async function eqTurnos(){
+  const c=$('#eqT');if(!c)return;
+  let e;try{e=await rpc('admin_equidad_estado')}catch(er){c.innerHTML='';return} // sin SQL 1_80: no se muestra
+  if(actual!=='equidad'||!$('#eqT'))return;
+  const [mt,mc,mx]=EQ_MODOS[e.modo]||EQ_MODOS.normal;
+  const p=e.parametros||{};const v=k=>p[k]?+p[k].valor:'';
+  const nivel=f=>f.fijo?'<span class="chapa f">Fijo</span>':f.nivel===1?'<span class="chapa" style="background:rgba(251,191,36,.18);color:#FBBF24">Prioridad</span>':'<span class="sub">Normal</span>';
+  const cola=(e.cola||[]).map((f,i)=>`<div class="as-r"><div style="width:26px;font-weight:800;font-size:18px">${i+1}</div><div style="flex:1;min-width:0"><b>${esc(f.nombre||'Repartidor')}</b> ${nivel(f)}<div class="sub">${f.ultima?'Última oferta '+hace(f.ultima):'Sin ofertas aún'}${f.carga?' · ahora lleva '+f.carga+(f.carga===1?' pedido':' pedidos'):''}</div></div><span class="chapa">${f.en_turno} en el turno</span></div>`).join('')||'<p class="sub">No hay repartidores conectados con GPS ahora mismo.</p>';
+  const campo=([k,t,u,paso])=>k==='cuenta_por_turno'
+    ?`<label class="eq-f"><span>${t}</span><select data-eq="${k}"><option value="1" ${v(k)===1?'selected':''}>Turno (comida / cena)</option><option value="0" ${v(k)===0?'selected':''}>Día entero</option></select></label>`
+    :`<label class="eq-f"><span>${t}</span><span><input type="number" step="${paso}" data-eq="${k}" value="${v(k)}" style="width:90px;text-align:right"> <span class="sub">${u}</span></span></label>`;
+  c.innerHTML=`<div class="card" style="padding:16px;margin-bottom:14px">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:18px">Reparto por turnos</b>
+    <span><span class="chapa ${mc}" style="font-size:14px">Ahora: ${mt}</span> <span class="sub">${e.presion} pedidos por repartidor conectado · margen ${Math.round(e.margen_m)} m</span></span></div>
+   <div class="sub" style="margin:6px 0 10px">${mx} Entre fijos y prioritarios se turnan: primero quien menos pedidos lleva en el turno y más tiempo lleva sin recibir uno. Rechazar o no responder no hace perder el turno.</div>
+   <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">${[['0','Automático'],['1','Siempre justo'],['2','Siempre rápido']].map(([k,t])=>`<button class="btn ${+v('modo')===+k?'':'sec'} peq" data-eqmodo="${k}">${t}</button>`).join('')}</div>
+   <b>Cola de turnos</b> <span class="sub">(quién sería el siguiente, de arriba abajo; el pedido real también tiene en cuenta cercanía y carga)</span>
+   <div style="margin-top:6px">${cola}</div>
+   <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Parámetros</summary>
+    ${EQ_PARAMS.map(([t,cs])=>`<div style="margin:12px 0 4px;font-weight:700">${t}</div>${cs.map(campo).join('')}`).join('')}
+    <p class="sub" style="margin-top:10px">Los cambios se guardan al salir de cada casilla. Solo el rol Administrador puede cambiarlos.</p></details></div>`;
+  const guarda=async(k,val,el)=>{try{await rpc('admin_equidad_set',{p_clave:k,p_valor:val});aviso('Guardado');eqTurnos()}catch(er){aviso(er.message,1);eqTurnos()}};
+  c.querySelectorAll('[data-eqmodo]').forEach(b=>b.onclick=()=>guarda('modo',+b.dataset.eqmodo));
+  c.querySelectorAll('[data-eq]').forEach(i=>i.onchange=()=>{if(i.value==='')return;guarda(i.dataset.eq,+i.value)});
 }
 /* ---------- Fase 3: repartidores fijos por local y prioridad de recogida (SQL 1_42f) ---------- */
 const MOTIVOS_PRI=['Refuerzo de zona','Antigüedad / buen servicio','Compensación por incidencia','Otro'];

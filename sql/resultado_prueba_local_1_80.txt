@@ -1,0 +1,11 @@
+Prueba local 16 dic 2026, PostgreSQL 16 con esquema simplificado (no producción). Restaurante en un punto; prioritarios Ana (300 m, 2 pedidos en el turno), Beto (600 m, 0), Carla (1.400 m, 1); Dani sin prioridad (100 m).
+OK  Tranquilo, margen 1000 m -> Beto (el turno gana a 300 m extra)
+OK  margen 500 m -> Beto (300+500 >= 600)
+OK  margen 250 m -> Ana (Beto queda fuera del margen: gana la cercanía)
+OK  modo Punta forzado (150 m) -> Ana
+OK  Punta y pedido con 60 s de espera -> Dani (la preferencia de prioridad caduca; entra el no prioritario más cercano)
+OK  cola de turnos ordenada: Beto, Carla, Ana, Dani
+OK  validaciones (parámetro desconocido; umbral Punta <= Normal)
+OK  vuelta atrás restaura asignar_pedido desde la copia y borra las funciones nuevas; reaplicar funciona
+NO probado: producción, móviles, pedidos reales, carga concurrente, grupos y fijos con datos reales (stubs).
+Nota: el pedido que se está asignando cuenta en la presión (1 pedido ÷ conectados).
