@@ -24,7 +24,7 @@ button,input,select{font:inherit}
 #nav button{min-height:44px;padding:0 12px}
 #cierraMenu{display:none}
 #nav button .n{background:var(--naranja);color:#000;border-radius:9px;padding:0 6px;font-size:12px;margin-left:auto}
-#nav button #n-repartidores,#nav button #n-mapa{background:var(--ok)}
+#nav button #n-repartidores{background:var(--ok)}
 .pie{border-top:1px solid var(--borde);padding-top:10px;display:grid;gap:8px}
 .top{display:flex;align-items:center;gap:10px;padding:12px 24px;border-bottom:1px solid var(--borde);position:sticky;top:0;background:var(--negro);z-index:1000}
 .bus{position:relative;flex:1;max-width:520px}
@@ -371,7 +371,7 @@ details.fs>.fin{padding:0 16px 14px}
     </div>
     <main id="main"></main>
   </div>
-  <div id="movbar"><button data-ir="curso"><i>🛵</i>En curso</button><button data-ir="pedidos"><i>📋</i>Pedidos</button><button data-ir="crear"><i>➕</i>Crear</button><button data-ir="repartidores"><i>🧑‍🦱</i>Repartidores</button><button id="movMenu"><i>☰</i>Más</button></div>
+  <div id="movbar"><button data-ir="mapa"><i>🛵</i>Reparto</button><button data-ir="pedidos"><i>📋</i>Pedidos</button><button data-ir="crear"><i>➕</i>Crear</button><button data-ir="repartidores"><i>🧑‍🦱</i>Repartidores</button><button id="movMenu"><i>☰</i>Más</button></div>
 </div>
 
 <dialog id="dlg"></dialog>
@@ -410,7 +410,7 @@ async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new E
 /* Pantallas visibles según el rol (ayuda visual: la seguridad real está en la base de datos) */
 const ROL_OCULTO={coordinador:['finanzas','zonareparto','altas','permisos','equidad','zonas','salud','app','actividad'],atencion:['mapa','crear','curso','repartidores','grupos','restaurantes','altas','finanzas','zonareparto','zonas','actividad','salud','app','permisos','equidad']};
 const pantallaVisible=id=>id==='permisos'?!!perm.principal:!(ROL_OCULTO[perm.rol]||[]).includes(id);
-const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['operaciones','Operaciones'],['mapa','Mapa de reparto'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['cuentas','Gestión de cuentas'],['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas'],['zonareparto','Zona de reparto']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+const GRUPOS=[['Operación',[['resumen','Resumen'],['mapa','Reparto en vivo'],['operaciones','Operaciones'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['cuentas','Gestión de cuentas'],['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas'],['zonareparto','Zona de reparto']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 // Iconos del menú (diseño A, 15 dic)
 const ICONOS={resumen:'📊',curso:'🛵',operaciones:'🚨',mapa:'🗺️',crear:'➕',pedidos:'📋',incidencias:'⚠️',repartidores:'🧑‍🦱',grupos:'👥',restaurantes:'🍽️',cuentas:'🗂️',altas:'📄',finanzas:'💶',zonareparto:'📍',chat:'💬',contactos:'🌐',avisos:'📣',reportes:'🚩',feedback:'⭐',permisos:'🔐',equidad:'⚖️',zonas:'🧭',actividad:'🕑',salud:'❤️‍🩹',app:'📱'};
@@ -447,6 +447,7 @@ function pintarNav(){
 }
 function cerrarMenu(){document.body.classList.remove('menuabierto');$('#side').classList.remove('abierto');$('#velo').classList.remove('on')}
 function ir(id){
+  if(id==='curso')id='mapa'; // 16 dic: «En curso» y «Mapa de reparto» son una sola pantalla: Reparto en vivo
   if(ALTAS.some(a=>a[0]===id)){sub=id;id='altas'}
   if(!PESTANAS.some(p=>p[0]===id)||!pantallaVisible(id))id='resumen';
   actual=id;location.hash=id==='altas'?sub:id;pintarNav();if(typeof cwPintarGlobo==='function')cwPintarGlobo();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
@@ -545,7 +546,7 @@ async function vResumen(){
   $('#rdFecha').onchange=e=>irDia(e.target.value);
   if($('#rdVolver'))$('#rdVolver').onclick=e=>{e.preventDefault();irDia(null)};
   document.querySelectorAll('.rs-c[data-ir]').forEach(b=>b.onclick=()=>b.dataset.ir&&ir(b.dataset.ir));
-  badge('reportes',r.reportes_abiertos);badge('curso',r.pedidos_en_curso);badge('mapa',r.repartidores_en_linea);
+  badge('reportes',r.reportes_abiertos);badge('mapa',r.pedidos_en_curso);
 }
 function badge(id,n){cnt[id]=n;const a=id==='solicitudes'||id==='documentos';const t=a?(cnt.solicitudes||0)+(cnt.documentos||0):n;const e=$('#n-'+(a?'altas':id));if(e){e.textContent=t;e.classList.toggle('oculto',!t)}const c=document.querySelector('[data-alta="'+id+'"] .n');if(c){c.textContent=n;c.classList.toggle('oculto',!n)}}
 const EST={solicitado:['Esperando',''],asignado:['Asignado','f'],aceptado:['Aceptado','f'],recogido:['En reparto','f'],entregado:['Entregado','v'],cancelado:['Cancelado','r']};
@@ -1054,7 +1055,7 @@ const mEstadoRep=r=>{const viejo=!r.ubicacion_en||(Date.now()-new Date(r.ubicaci
 const mMin=(a,b)=>Math.max(0,Math.round((new Date(b)-new Date(a))/60000));
 async function vMapaReparto(){
   const[a,b]=await Promise.all([rpc('admin_repartidores'),rpc('admin_pedidos_en_curso').catch(()=>[])]);
-  reps=a;mCurso=b;mUlt=Date.now();
+  reps=a;mCurso=b;mUlt=Date.now();badge('mapa',b.length);
   if(actual!=='mapa')return;
   if(!$('#mapa')||!capa){
     if(mapa){try{mapa.remove()}catch(e){}mapa=null;capa=null;mTrazo=null}
@@ -2279,7 +2280,7 @@ async function vReportes(){
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const[i,e]=b.dataset.r.split('|');b.disabled=true;try{await rpc('admin_estado_reporte',{p_id:+i,p_estado:e});vReportes()}catch(er){aviso(er.message,1);b.disabled=false}});
 }
 
-async function pendientesBadge(){try{const r=await rpc('admin_resumen');badge('mapa',r.repartidores_en_linea)}catch(e){}try{const h=await rpc('admin_chat_hilos');badge('chat',h.reduce((a,x)=>a+(x.no_leidos||0),0))}catch(e){}try{const cw=await rpc('admin_contactos');badge('contactos',cw.filter(x=>!x.atendido).length)}catch(e){}try{const l=await rpc('admin_pendientes');badge('solicitudes',l.length);return l}catch(e){return []}}
+async function pendientesBadge(){try{const r=await rpc('admin_resumen');badge('mapa',r.pedidos_en_curso)}catch(e){}try{const h=await rpc('admin_chat_hilos');badge('chat',h.reduce((a,x)=>a+(x.no_leidos||0),0))}catch(e){}try{const cw=await rpc('admin_contactos');badge('contactos',cw.filter(x=>!x.atendido).length)}catch(e){}try{const l=await rpc('admin_pendientes');badge('solicitudes',l.length);return l}catch(e){return []}}
 async function enviarCorreoCuenta(id){
   try{const{data,error}=await sb.functions.invoke('correo-cuenta',{body:{id}});if(error)throw error;return data||{}}
   catch(e){return{enviado:false,error:'el servicio de correo no responde'}}
@@ -2426,7 +2427,7 @@ function detallePedido(x){
    <dl class="kv"><dt>Restaurante</dt><dd>${esc(x.restaurante)}</dd><dt>Repartidor</dt><dd>${esc(x.repartidor||'—')}</dd><dt>Pedido</dt><dd>${hora(x.solicitado_en)}</dd><dt>Importe</dt><dd>${x.importe_cent!=null?eur(x.importe_cent):'—'}</dd></dl>
    <div class="acciones" style="justify-content:flex-end;margin-top:14px"><button class="btn sec" id="dCan">Cerrar</button><button class="btn" id="dVer">${['solicitado','asignado','aceptado','recogido'].includes(x.estado)?'Ver en pedidos en curso':'Ver en pedidos'}</button></div>`;
   d.showModal();$('#dCan').onclick=()=>d.close();
-  $('#dVer').onclick=()=>{d.close();ir(['solicitado','asignado','aceptado','recogido'].includes(x.estado)?'curso':'pedidos')};
+  $('#dVer').onclick=()=>{d.close();if(['solicitado','asignado','aceptado','recogido'].includes(x.estado)){selPed=x.id;selRep=null;mFit=x.id}ir(['solicitado','asignado','aceptado','recogido'].includes(x.estado)?'curso':'pedidos')};
 }
 $('#busca').addEventListener('input',()=>{clearTimeout(busT);busT=setTimeout(buscar,200)});
 $('#busca').addEventListener('keydown',e=>{if(e.key==='Escape'){$('#res').classList.add('oculto');e.target.blur()}});
