@@ -640,9 +640,12 @@ function escucharPedidos(){
 /* Lectura del ticket en segundo plano (SQL 1_64, banda B): estado por pedido; si la función aún no existe, no se muestra nada */
 let lecturas={};
 async function cargarLecturas(){try{const l=await rpc('admin_lectura_ticket');lecturas={};(l||[]).forEach(x=>lecturas[x.id]=x)}catch(e){lecturas={}}}
+/* 1_72: frase clara para cada código de duda que anota el servidor en pedidos.lectura_dudas */
+function motivoDuda(c){const m={sin_numero:'falta el número',sin_cp:'falta el código postal',cp_deducido:'código postal deducido de la calle',cp_distinto:'el código postal no coincide con la calle',calle_no_encontrada:'calle no encontrada en el callejero',calle_parecida:'la calle puede ser otra parecida',calle_del_local:'parece la dirección del propio local'};return m[c]||String(c).replace(/^ia:/,'')}
 function bandaLec(id){
   const l=lecturas[id];if(!l)return'';
   if(l.lectura_ia==='pendiente')return'<div class="bl p">La IA está leyendo el ticket. La dirección aparecerá aquí en unos segundos.</div>';
+  if(l.lectura_ia==='ok'&&Array.isArray(l.dudas)&&l.dudas.length)return'<div class="bl f">⚠ Dirección por revisar: '+esc(l.dudas.map(motivoDuda).join('; '))+'. Compruébala con la foto del ticket.</div>';
   if(l.lectura_ia==='ok')return l.lectura_en&&(Date.now()-new Date(l.lectura_en))<600000?'<div class="bl o">Datos leídos del ticket por la IA. Compruébalos.</div>':'';
   return'<div class="bl f" title="'+esc(l.error||'')+'">No se pudo leer el ticket. Usa la foto para ver la dirección.</div>';
 }
