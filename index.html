@@ -76,7 +76,6 @@ input:focus{outline:2px solid var(--naranja);border-color:transparent}
 dialog{background:var(--tarjeta);color:#fff;border:1px solid var(--borde);border-radius:16px;padding:22px;width:min(560px,94vw)}
 dialog::backdrop{background:rgba(0,0,0,.7)}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form .ancho{grid-column:1/-1}
-.tmask{-webkit-text-security:disc;text-security:disc}
 /* Selector simple (Restaurantes y Repartidores): selector del sistema + flechas anterior/siguiente */
 .dd1{grid-template-columns:1fr!important;gap:14px}.dd1 .re-l{max-width:680px}.sel-w{display:flex;gap:8px;align-items:stretch;max-width:680px}
 .sel-s{flex:1;min-width:0;font:inherit;font-weight:800;font-size:16px;color:#fff;background:#141417;border:1px solid var(--naranja);border-radius:14px;padding:0 14px;min-height:52px;cursor:pointer;color-scheme:dark}
@@ -254,7 +253,7 @@ dialog{padding:16px}
 .pm td,.pm th{padding:14px 12px;font-size:15px}.pm td.c,.pm th.c{text-align:center}
 .as-r{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--borde);border-radius:12px;margin:8px 0;background:#141417;cursor:pointer;font-size:15px}.as-r.on{border-color:var(--naranja);background:rgba(255,122,26,.10)}.as-r.no{opacity:.5;cursor:default}.as-r input{width:auto;margin:0;accent-color:#FF7A1A}
 #dlg .as-m{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
-/* Fichas (opción C, 15 dic): secciones plegables y datos ocultos con ojito */
+/* Fichas (opción C, 15 dic): secciones plegables y datos visibles (ojitos quitados el 16 dic) */
 .fnota{font-size:13px;color:var(--gris);background:#1a1a1a;border-radius:12px;padding:8px 12px;margin:12px 0}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;align-items:start;margin-top:12px}
 .fgrid.cn{grid-template-columns:minmax(0,1fr)}
@@ -265,9 +264,7 @@ details.fs>.fin{padding:0 16px 14px}
 .fr2{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--borde);min-height:46px}.fr2:last-child{border-bottom:0}
 .fr2>span:first-child{color:var(--gris);font-size:14px;flex:none}.fr2>span:last-child{text-align:right;font-weight:600;min-width:0;word-break:break-word}
 .oj{display:inline-flex;align-items:center;gap:8px;max-width:100%}.ojv{letter-spacing:2px;word-break:break-all}.oj.on .ojv{letter-spacing:0}
-.ojb{width:40px;height:40px;border-radius:50%;border:1px solid var(--borde);background:#222;color:#fff;font-size:18px;line-height:1;flex:none;cursor:pointer}.oj.on .ojb{border-color:var(--naranja);background:rgba(255,122,26,.18)}
-.fidx{display:none}.ojb.ojt{width:36px;height:36px;margin-top:6px}
-.ru .ojb{width:32px;height:32px;font-size:15px}.pd-r .ojb{width:32px;height:32px;font-size:15px}
+.fidx{display:none}
 @media(min-width:1700px){.fwrap{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;align-items:start}.fidx{display:grid;gap:4px;position:sticky;top:84px}.fidx a{padding:9px 12px;border-radius:10px;color:var(--gris);text-decoration:none;font-weight:700;font-size:15px}.fidx a:hover{background:#1b1b1b;color:#fff}}
 /* Monitor grande (>=1700 px): aprovechar el ancho (fase 5) */
 @media(min-width:1700px){
@@ -596,38 +593,26 @@ function pintarDetallePedido(base){
 
 /* ---------- Pedidos en curso ---------- */
 const minDesde=iso=>iso?Math.max(0,Math.floor((Date.now()-new Date(iso))/60000)):null;
-/* Dato oculto con ojito. Al pulsarlo pide el dato real a la función del servidor (SQL 1_56), que comprueba el permiso
-   y lo anota en «Actividad». ref = {p:id de cuenta, c:campo} o {ped:nº de pedido, c:campo}.
-   Si el SQL 1_56 aún no está aplicado, usa el dato que ya trae la lista (y no queda anotado). */
-const OJ_M='••• ••• •••';
-const ojAttr=ref=>ref?(ref.p?` data-p="${esc(ref.p)}"`:` data-ped="${esc(ref.ped)}"`)+` data-c="${esc(ref.c)}"`:'';
-const oj=(v,mask,esTel,ref)=>(v||ref)?`<span class="oj" data-v="${esc(v||'')}" data-m="${mask||OJ_M}"${esTel?' data-tel="1"':''}${ojAttr(ref)}><span class="ojv">${mask||OJ_M}</span><button type="button" class="ojb" aria-label="Mostrar u ocultar" title="Mostrar / ocultar">👁</button></span>`:'—';
+/* Datos de contacto visibles (16 dic: se quitaron los ojitos, a petición de Brais).
+   Lo que la lista ya trae se muestra tal cual. Lo que el servidor no envía en la lista (nombre y teléfono del cliente
+   del pedido) se pide al abrir el pedido con admin_ver_dato_pedido, que sigue anotando en «Actividad» (SQL 1_56). */
+const oj=(v,mask,esTel,ref)=>v?(esTel?`<a href="tel:${esc(v)}" style="color:var(--naranja,#FF7A1A)">${esc(v)}</a>`:esc(v)):(ref&&ref.ped?`<span class="ojauto" data-ped="${esc(ref.ped)}" data-c="${esc(ref.c)}"${esTel?' data-tel="1"':''}>…</span>`:'—');
 const ojs=(mask,esTel,ref)=>oj('',mask,esTel,ref);
-async function datoReal(s){
-  if(!s.dataset.c)return s.dataset.v;
+let ojBusy=false;
+async function cargarAuto(){
+  if(ojBusy)return;ojBusy=true;
   try{
-    const v=s.dataset.p?await rpc('admin_ver_dato',{p_perfil:s.dataset.p,p_campo:s.dataset.c}):await rpc('admin_ver_dato_pedido',{p_pedido:Number(s.dataset.ped),p_campo:s.dataset.c});
-    return v==null?'Sin dato':v;
-  }catch(e){
-    if(/function|schema cache|does not exist/i.test(e.message)&&s.dataset.v)return s.dataset.v; // SQL 1_56 sin aplicar
-    if(/function|schema cache|does not exist/i.test(e.message))throw new Error('Falta aplicar el SQL 1_56 para ver este dato');
-    throw e;
-  }
+    for(const s of document.querySelectorAll('.ojauto:not([data-ok])')){
+      s.dataset.ok='1';
+      try{
+        const v=await rpc('admin_ver_dato_pedido',{p_pedido:Number(s.dataset.ped),p_campo:s.dataset.c});
+        if(!v){s.textContent='Sin dato';continue}
+        if(s.dataset.tel){s.innerHTML=`<a href="tel:${esc(v)}" style="color:var(--naranja,#FF7A1A)">${esc(v)}</a>`}else s.textContent=v;
+      }catch(er){s.textContent='No disponible'}
+    }
+  }finally{ojBusy=false}
 }
-document.addEventListener('click',async e=>{
-  const b=e.target.closest('.ojb:not(.ojt)');if(!b)return;e.stopPropagation();
-  const s=b.closest('.oj'),v=s.querySelector('.ojv'),on=!s.classList.contains('on');
-  clearTimeout(s._t);
-  if(!on){s.classList.remove('on');v.textContent=s.dataset.m;return}
-  b.disabled=true;
-  try{
-    const dato=await datoReal(s);
-    s.classList.add('on');v.textContent='';
-    if(s.dataset.tel&&dato!=='Sin dato'){const a=document.createElement('a');a.href='tel:'+dato;a.textContent=dato;a.style.color='var(--naranja)';v.appendChild(a)}else v.textContent=dato;
-    s._t=setTimeout(()=>{if(s.isConnected){s.classList.remove('on');v.textContent=s.dataset.m}},30000);
-  }catch(er){aviso(er.message,1)}
-  b.disabled=false;
-},true);
+new MutationObserver(()=>{if(document.querySelector('.ojauto:not([data-ok])'))cargarAuto()}).observe(document.body,{childList:true,subtree:true});
 const tel=t=>t?`<a href="tel:${esc(t)}" style="color:var(--naranja,#FF7A1A)">${esc(t)}</a>`:'—';
 const hh=iso=>iso?new Date(iso).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'';
 function metros(a,b,c,d){if([a,b,c,d].some(v=>v==null))return null;const R=6371000,t=Math.PI/180,x=(c-a)*t,y=(d-b)*t;const q=Math.sin(x/2)**2+Math.cos(a*t)*Math.cos(c*t)*Math.sin(y/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(q)))}
@@ -1129,7 +1114,6 @@ function pintarFichaRep(){
   ];
   d.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap"><div style="display:flex;gap:12px;align-items:center;min-width:0"><span class="av"${fotoAttr(x.foto_ruta)}>${inicial(nombre(x))}</span><div style="min-width:0"><h2>${esc(nombre(x)||'Sin nombre')}</h2><div class="sub">Repartidor · ${esc(hace(x.ubicacion_en))}</div></div></div><div>${estConex(x)}</div></div>
   <div class="acciones" style="margin-top:14px"><button class="btn" data-ficha="${x.id}">Ficha completa</button><button class="btn sec" data-ed="${x.id}">Editar datos</button>${botonActivo(x)}</div>
-  <div class="fnota">🔒 Los datos con ojito 👁 están ocultos; púlsalo para verlos (se vuelven a ocultar a los 30 s).</div>
   <div class="fwrap"><nav class="fidx">${S.map(([k,t])=>`<a href="#" data-fi="${k}">${t}</a>`).join('')}</nav>
   <div class="fgrid">${S.map(([k,t,h,ab])=>`<details class="fs" id="fs-${k}" data-k="${k}" ${ab?'open':''}><summary>${t}</summary><div class="fin">${h}</div></details>`).join('')}</div></div>`;
   d.querySelectorAll('.fidx [data-fi]').forEach(a=>a.onclick=e=>{e.preventDefault();const t=$('#fs-'+a.dataset.fi);if(t){t.open=true;t.scrollIntoView({behavior:'smooth',block:'start'})}});
@@ -1426,10 +1410,9 @@ async function pintarDet(){
   const n=x.local||nombre(x),dato=(t,v)=>`<div><div class="sub">${t}</div><div style="font-weight:700;margin-top:2px">${pendiente(v)?'<span class="sub">Pendiente de rellenar</span>':esc(v)}</div></div>`;
   const fr=(t,v)=>`<div class="fr2"><span>${t}</span><span>${v}</span></div>`,fo=(t,v,m,tl,c)=>fr(t,pendiente(v)?'<span class="sub">Pendiente de rellenar</span>':oj(v,m,tl,{p:x.id,c}));
   c.innerHTML=`<div class="re-h"><span class="rav g">${esc(iniciales(n))}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(n)}</h2><div class="sub">Restaurante</div></div>${x.activo?'<span class="chapa v">Habilitado</span>':'<span class="chapa r">Deshabilitado</span>'}</div>
-  <div class="fnota">🔒 Los datos con ojito 👁 están ocultos; púlsalo para verlos (se vuelven a ocultar a los 30 s).</div>
   <div class="fgrid">
   <details class="fs" open style="grid-column:1/-1"><summary>Resumen y tarifa</summary><div class="fin">
-  <div class="re-k" style="margin:0"><div><div class="sub">Este mes</div><div class="re-v">${x.pedidos_mes} pedidos</div><div class="sub">${eur(x.importe_mes)}</div></div><div><div class="sub">Tarifa por reparto (€)</div><span style="display:inline-flex;align-items:center;gap:8px"><input class="tarin tmask" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}" style="margin-top:6px;font-size:20px;font-weight:800;color:var(--naranja);width:130px"><button type="button" class="ojb ojt" aria-label="Mostrar u ocultar la tarifa" title="Mostrar / ocultar">👁</button></span><div class="sub" style="margin-top:4px">Pulsa el ojito para ver o cambiar · Enter para guardar</div></div><div><div class="sub">Contacto</div><div class="re-v" style="font-size:16px">${esc(nombre(x))}</div><div class="sub">${oj(x.telefono||x.telefono_local,'••• ••• •••',true,{p:x.id,c:x.telefono?'telefono':'telefono_local'})}</div></div></div>
+  <div class="re-k" style="margin:0"><div><div class="sub">Este mes</div><div class="re-v">${x.pedidos_mes} pedidos</div><div class="sub">${eur(x.importe_mes)}</div></div><div><div class="sub">Tarifa por reparto (€)</div><span style="display:inline-flex;align-items:center;gap:8px"><input class="tarin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}" style="margin-top:6px;font-size:20px;font-weight:800;color:var(--naranja);width:130px"></span><div class="sub" style="margin-top:4px">Escribe el nuevo importe y pulsa Enter para guardar</div></div><div><div class="sub">Contacto</div><div class="re-v" style="font-size:16px">${esc(nombre(x))}</div><div class="sub">${oj(x.telefono||x.telefono_local,'••• ••• •••',true,{p:x.id,c:x.telefono?'telefono':'telefono_local'})}</div></div></div>
   </div></details>
   <details class="fs" open><summary>Contacto</summary><div class="fin">${fo('Correo',x.email,'•••••@•••••',0,'email')}${fo('Teléfono',x.telefono,'••• ••• •••',1,'telefono')}${fo('Teléfono del local',x.telefono_local,'••• ••• •••',1,'telefono_local')}</div></details>
   <details class="fs" open><summary>Datos fiscales y dirección</summary><div class="fin">${fo('CIF',x.cif,'•••••••••',0,'cif')}${fo('Dirección de recogida',x.direccion,'•••••• ••••••• ••',0,'direccion')}</div></details>
@@ -1442,13 +1425,6 @@ async function pintarDet(){
   enlazarAcciones('restaurante');
   fijosLocal(x);
   const ti=c.querySelector('[data-tar]');
-  const bt=c.querySelector('.ojt');
-  if(bt)bt.onclick=async()=>{
-    // Se oculta con CSS (no con type=password) para que el navegador no lo tome por un formulario de acceso y rellene el buscador con el correo guardado
-    if(!ti.classList.contains('tmask')){ti.classList.add('tmask');return}
-    ti.classList.remove('tmask');clearTimeout(ti._t);ti._t=setTimeout(()=>{if(ti.isConnected)ti.classList.add('tmask')},30000);
-    try{await rpc('admin_ver_dato',{p_perfil:x.id,p_campo:'tarifa'})}catch(e){} // solo deja constancia en Actividad (SQL 1_56)
-  };
   ti.addEventListener('keydown',e=>{if(e.key==='Enter')ti.blur()});
   ti.addEventListener('change',async()=>{
     const v=ti.value.trim()===''?null:Number(ti.value.replace(',','.'));
