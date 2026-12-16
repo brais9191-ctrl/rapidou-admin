@@ -311,6 +311,14 @@ details.fs>.fin{padding:0 16px 14px}
 .gc-et{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700;background:#2a2a2a}.gc-et.activa{background:#12261a;color:var(--ok)}.gc-et.pendiente,.gc-et.en_revision{background:#2b2410;color:#ffc247}.gc-et.suspendida{background:#2c1411;color:var(--rojo)}.gc-et.baja{background:#222;color:var(--gris)}
 .gc-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--borde);padding-top:14px;margin-top:6px}.gc-bar input{flex:1;min-width:220px;background:var(--tarjeta);border:1px solid var(--borde);border-radius:10px;padding:9px 12px;color:#fff}
 @media(max-width:800px){.gc-kp{grid-template-columns:repeat(2,1fr)}}
+
+.gc-f h2{margin:0 0 4px}.gc-f .sec{margin:14px 0 4px;color:var(--naranja);font-weight:700;font-size:12px;text-transform:uppercase}
+.gc-f dl{margin:0;display:grid;grid-template-columns:120px 1fr;gap:4px 8px;font-size:14px}.gc-f dt{color:var(--gris)}.gc-f dd{margin:0;word-break:break-word}
+.gc-nt{background:#101010;border:1px solid var(--borde);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13px}.gc-nt small{color:var(--gris);display:block}
+.gc-lg{font-size:12px;color:var(--claro);border-left:2px solid var(--borde);padding-left:10px}.gc-lg div{margin-bottom:5px}
+.gc-op{display:block;background:#141414;border:1px solid var(--borde);border-radius:10px;padding:9px 12px;margin:6px 0;cursor:pointer}.gc-op:has(input:checked){border-color:var(--naranja)}.gc-op{display:flex!important;align-items:center;gap:10px;flex-direction:row}.gc-op input{width:auto!important;margin:0;padding:0;border:0;flex:none;accent-color:#FF7A1A}
+.gc-aviso{background:#2c1411;border:1px solid #5a2620;color:#ffb3aa;border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0}
+.gc-f input[type=text],.gc-f textarea{width:100%;background:var(--tarjeta);border:1px solid var(--borde);border-radius:10px;padding:9px 12px;color:#fff}
 </style>
 </head>
 <body>
@@ -1218,15 +1226,13 @@ const gcFecha=iso=>iso?new Date(iso).toLocaleDateString('es-ES'):'—';
 const gcAcc=x=>x.ultimo_acceso?hace(x.ultimo_acceso):'nunca ha entrado';
 // Lleva a la pantalla donde ya se resuelve cada cosa (no se duplican acciones)
 function gcIr(a,id){
-  if(a==='ficha'){const x=gcL.find(c=>c.id===id);if(!x)return;
-    if(x.estado==='baja'){ir('eliminadas');return}
-    if(x.tipo==='repartidor'){selRep=id;ir('repartidores')}else{selLoc=id;ir('restaurantes')}}
+  if(a==='ficha'){gcFicha(id)}
   else if(a==='solicitudes')ir('solicitudes');
   else if(a==='documentos')ir('documentos')}
 async function vCuentas(){
   gcL=await rpc('admin_gestion_cuentas');if(actual!=='cuentas')return;
   if(!$('#gcCuerpo')){
-    $('#main').innerHTML=`<h1>Gestión de cuentas</h1><div class="sub">Lo que necesita tu atención y todas las cuentas. De momento solo lectura: aprobar, validar y deshabilitar se hacen en sus pantallas.</div>
+    $('#main').innerHTML=`<h1>Gestión de cuentas</h1><div class="sub">Lo que necesita tu atención y todas las cuentas. Toca «Ver ficha» para suspender, dar de baja, añadir notas o ver la actividad. Aprobar y validar siguen en sus pantallas.</div>
     <div class="gc-tabs" id="gcTabs"></div><div class="gc-kp" id="gcKp"></div><div id="gcCuerpo"></div>`}
   gcPintar()}
 function gcPintar(){
@@ -1239,7 +1245,7 @@ function gcPintar(){
   const grupos=[
     ['Pendientes de aprobar','y',mias.filter(x=>x.estado==='pendiente'),x=>fila(x,`Solicitó el alta ${hace(x.creado_en)}`,`<button class="btn peq" data-gc="solicitudes">Revisar solicitud</button>`+bFicha(x))],
     ['En revisión (foto o documento por validar)','y',mias.filter(x=>x.estado==='en_revision'),x=>fila(x,x.motivo_revision==='foto'?'Foto de perfil nueva por aprobar':'Documento subido sin verificar',`<button class="btn peq" data-gc="${x.motivo_revision==='foto'?'solicitudes':'documentos'}">Validar</button>`+bFicha(x))],
-    ['Suspendidas (deshabilitadas)','r',mias.filter(x=>x.estado==='suspendida'),x=>fila(x,`Último acceso: ${gcAcc(x)}`,bFicha(x))],
+    ['Suspendidas (deshabilitadas)','r',mias.filter(x=>x.estado==='suspendida'),x=>fila(x,`${x.estado_motivo?'Motivo: '+esc(x.estado_motivo)+' · ':''}Último acceso: ${gcAcc(x)}`,bFicha(x))],
     ['Sin entrar en 30 días','',mias.filter(gcSin30),x=>fila(x,`Último acceso: ${gcAcc(x)}`,bFicha(x))]
   ].filter(g=>g[2].length);
   const hay=grupos.length;
@@ -1260,6 +1266,55 @@ function gcTabla(mias){
   caja.innerHTML=`<div class="chips" style="margin:12px 0">${chips}</div>`+(l.length?`<table><thead><tr><th>Cuenta</th><th>Correo</th><th>Teléfono</th><th>Estado</th><th>Alta</th><th>Última actividad</th><th></th></tr></thead><tbody>${l.map(x=>`<tr><td><b>${esc(gcNom(x))}</b></td><td>${esc(x.email||'—')}</td><td>${esc(x.telefono||'—')}</td><td><span class="gc-et ${x.estado}">${GC_EST[x.estado]}</span>${x.en_linea?' <span class="gc-et activa">en línea</span>':''}</td><td>${gcFecha(x.creado_en)}</td><td>${gcAcc(x)}</td><td><button class="btn sec peq" data-gc="ficha" data-id="${esc(x.id)}">Ver ficha</button></td></tr>`).join('')}</tbody></table>`:'<div class="sub" style="padding:18px;text-align:center">Ninguna cuenta coincide.</div>');
   caja.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{gcEst=b.dataset.e;gcTabla(mias)});
   caja.querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>gcIr(b.dataset.gc,b.dataset.id))}
+
+/* Gestión de cuentas · etapa 2: ficha con acciones (SQL 1_77). Solo administrador y coordinador ven los botones; el servidor lo vuelve a comprobar. */
+const gcPuede=()=>['administrador','coordinador'].includes(perm.rol);
+const GC_MOT={suspender:['Impago','Incidencia con un cliente','Incumplimiento de normas','A petición suya','Otro'],baja:['Cierre del negocio o cese de actividad','Impago reiterado','A petición suya','Otro']};
+async function gcFicha(id){
+  const x=gcL.find(c=>c.id===id);if(!x)return;
+  const[tt]=[x.tipo==='repartidor'?'Repartidor':'Negocio'],puede=gcPuede();
+  const f=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`;
+  const btns=[];
+  if(puede){
+    if(x.estado==='activa'||x.estado==='en_revision')btns.push(['suspender','Suspender…','btn'],['baja','Dar de baja…','btn mal']);
+    else if(x.estado==='suspendida')btns.push(['reactivar','Reactivar','btn'],['baja','Dar de baja…','btn mal']);
+    else if(x.estado==='baja'&&x.eliminada)btns.push(['recuperar','Recuperar cuenta','btn']);
+  }
+  $('#dlg').innerHTML=`<div class="gc-f"><h2>${esc(gcNom(x))}</h2><span class="gc-et ${x.estado}">${GC_EST[x.estado]}</span> <span class="sub" style="margin-left:6px">${tt}${x.en_linea?' · en línea':''}</span>
+  ${x.estado_motivo?`<div class="sub" style="margin-top:4px">Motivo: ${esc(x.estado_motivo)}${x.estado_cambiado_en?' · '+gcFecha(x.estado_cambiado_en):''}</div>`:''}
+  <div class="sec">Contacto</div><dl>${f('Correo',esc(x.email||'—'))}${f('Teléfono',esc(x.telefono||'—'))}${f('Alta',gcFecha(x.creado_en))}${f('Último acceso',gcAcc(x))}</dl>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">${btns.map(([a,t,c])=>`<button class="${c}" data-ac="${a}">${t}</button>`).join('')}<button class="btn sec" id="gcPant">Abrir su pantalla</button></div>
+  <div class="sec">Notas internas</div><div id="gcNotas" class="sub">Cargando…</div>
+  ${puede?`<div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="gcNt" placeholder="Añadir una nota interna" maxlength="1000"><button class="btn sec" id="gcNtOk">Añadir</button></div>`:''}
+  <div class="sec">Actividad</div><div id="gcAct" class="sub">Cargando…</div>
+  <div class="acciones" style="justify-content:flex-end;margin-top:14px"><button class="btn sec" id="gcCerrar">Cerrar</button></div></div>`;
+  if(!$('#dlg').open)$('#dlg').showModal();
+  $('#gcCerrar').onclick=()=>$('#dlg').close();
+  $('#gcPant').onclick=()=>{$('#dlg').close();if(x.estado==='baja'&&x.eliminada)ir('eliminadas');else if(x.tipo==='repartidor'){selRep=id;ir('repartidores')}else{selLoc=id;ir('restaurantes')}};
+  $('#dlg').querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>gcAccion(x,b.dataset.ac));
+  const pintaNotas=async()=>{try{const n=await rpc('admin_cuenta_notas',{p_id:id});$('#gcNotas').innerHTML=n.length?n.map(y=>`<div class="gc-nt">${esc(y.texto)}<small>${esc(y.autor||'')} · ${hora(y.creada_en)}</small></div>`).join(''):'Sin notas.'}catch(e){$('#gcNotas').textContent='No disponible: '+e.message}};
+  pintaNotas();
+  const pintaAct=async()=>{try{const a=await rpc('admin_cuenta_actividad',{p_id:id});$('#gcAct').innerHTML=a.length?`<div class="gc-lg">${a.map(y=>`<div>${hora(y.en)} · ${esc(y.admin||'')} · ${esc(y.accion)}${y.motivo?' · motivo: '+esc(y.motivo):''}</div>`).join('')}</div>`:'Sin actividad registrada.'}catch(e){$('#gcAct').textContent='No disponible: '+e.message}};
+  pintaAct();
+  if($('#gcNtOk'))$('#gcNtOk').onclick=async()=>{const t=$('#gcNt').value.trim();if(!t)return;$('#gcNtOk').disabled=true;try{await rpc('admin_cuenta_nota_add',{p_id:id,p_texto:t});$('#gcNt').value='';await pintaNotas();pintaAct()}catch(e){aviso(e.message,1)}$('#gcNtOk').disabled=false}}
+function gcAccion(x,a){
+  const t={suspender:'Suspender',reactivar:'Reactivar',baja:'Dar de baja',recuperar:'Recuperar'}[a],nom=esc(gcNom(x));
+  const aviso_={suspender:'No podrá usar la app y se le quitarán los pedidos asignados o aceptados. Podrás reactivarla cuando quieras.',baja:'La cuenta deja de funcionar. Los pedidos y datos se conservan y se puede recuperar.',reactivar:'Podrá volver a usar la app.',recuperar:'La cuenta vuelve a estar activa.'}[a];
+  const mot=GC_MOT[a];
+  $('#dlg').innerHTML=`<div class="gc-f"><h2>${t} a ${nom}</h2><div class="${a==='baja'||a==='suspender'?'gc-aviso':'sub'}">${aviso_}</div>
+  ${mot?`<div class="sec">Motivo</div>${mot.map((m,i)=>`<label class="gc-op"><input type="radio" name="gcM" value="${esc(m)}" ${i===0?'checked':''}>${esc(m)}</label>`).join('')}<input type="text" id="gcDet" placeholder="Detalle (obligatorio si eliges «Otro»)" maxlength="300" style="margin-top:6px">`:''}
+  ${a==='baja'?`<label class="gc-op"><input type="checkbox" id="gcEnt">Entiendo que no se borra nada y que puedo recuperarla</label>`:''}
+  <p class="err" id="gcErr"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="gcNo">Cancelar</button><button class="btn ${a==='baja'||a==='suspender'?'mal':''}" id="gcSi" ${a==='baja'?'disabled':''}>${t}</button></div></div>`;
+  if(a==='baja')$('#gcEnt').onchange=e=>{$('#gcSi').disabled=!e.target.checked};
+  $('#gcNo').onclick=()=>gcFicha(x.id);
+  $('#gcSi').onclick=async()=>{
+    let motivo=null,det=null;
+    if(mot){const sel=$('#dlg').querySelector('input[name=gcM]:checked').value;det=$('#gcDet').value.trim()||null;
+      if(sel==='Otro'&&!det){$('#gcErr').textContent='Escribe el detalle del motivo.';return}
+      motivo=sel==='Otro'?det:sel}
+    $('#gcSi').disabled=true;$('#gcErr').textContent='';
+    try{await rpc('admin_cuenta_estado',{p_id:x.id,p_accion:a,p_motivo:motivo,p_detalle:det});$('#dlg').close();aviso('Hecho: '+t.toLowerCase()+' · '+gcNom(x));await vCuentas()}
+    catch(e){$('#gcErr').textContent=e.message;$('#gcSi').disabled=a==='baja'&&!$('#gcEnt').checked}}}
 async function vGrupos(){
   $('#main').innerHTML=`<h1>Grupos de repartidores</h1><p class="sub cm" style="margin-bottom:12px">Un grupo reúne repartidores que atienden primero ciertos locales. Reciben antes la oferta (45 s, con las reglas de siempre) y siguen repartiendo para los demás. Solo lo ves tú; el repartidor no lo ve.</p><div id="grW"><p class="sub">Cargando…</p></div>`;
   await pintarGrupos();
@@ -1883,7 +1938,7 @@ async function eliminarCuenta(tipo,x){
 }
 async function vEliminadas(){
   const l=await rpc('admin_eliminadas');badge('eliminadas',l.length);
-  $('#main').innerHTML=`<h1>Cuentas eliminadas</h1><div class="sub" style="margin-bottom:14px">Se borran definitivamente a los 30 días. Hasta entonces puedes recuperarlas con sus datos.</div>`+(l.length?`<div style="overflow:auto"><table><tr><th>Cuenta</th><th>Tipo</th><th>Contacto</th><th>Eliminada</th><th>Días para recuperarla</th><th></th></tr>${l.map(x=>`<tr><td><b>${esc(x.tipo==='restaurante'?(x.local||nombre(x)):nombre(x))}</b></td><td>${x.tipo==='restaurante'?'Restaurante':'Repartidor'}</td><td>${esc(x.email||'')}<br><span class="sub">${esc(x.telefono||'')}</span></td><td>${hora(x.eliminado_en)}</td><td><span class="chapa ${x.dias_restantes<=5?'r':'v'}">${x.dias_restantes} días</span></td><td><button class="btn ok peq" data-rec="${x.id}">Recuperar</button></td></tr>`).join('')}</table></div>`:'<p class="sub">No hay cuentas eliminadas.</p>');
+  $('#main').innerHTML=`<h1>Cuentas eliminadas</h1><div class="sub" style="margin-bottom:14px">Las bajas se conservan con su historial (ya no se borran solas). Puedes recuperarlas cuando quieras.</div>`+(l.length?`<div style="overflow:auto"><table><tr><th>Cuenta</th><th>Tipo</th><th>Contacto</th><th>Eliminada</th><th>Días para recuperarla</th><th></th></tr>${l.map(x=>`<tr><td><b>${esc(x.tipo==='restaurante'?(x.local||nombre(x)):nombre(x))}</b></td><td>${x.tipo==='restaurante'?'Restaurante':'Repartidor'}</td><td>${esc(x.email||'')}<br><span class="sub">${esc(x.telefono||'')}</span></td><td>${hora(x.eliminado_en)}</td><td><span class="chapa ${x.dias_restantes<=5?'r':'v'}">${x.dias_restantes} días</span></td><td><button class="btn ok peq" data-rec="${x.id}">Recuperar</button></td></tr>`).join('')}</table></div>`:'<p class="sub">No hay cuentas eliminadas.</p>');
   document.querySelectorAll('[data-rec]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await rpc('admin_recuperar_cuenta',{p_id:b.dataset.rec});aviso('Cuenta recuperada y habilitada');await vEliminadas()}catch(e){aviso(e.message,1);b.disabled=false}});
 }
 
