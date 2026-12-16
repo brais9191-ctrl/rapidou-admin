@@ -24,7 +24,7 @@ button,input,select{font:inherit}
 #nav button{min-height:44px;padding:0 12px}
 #cierraMenu{display:none}
 #nav button .n{background:var(--naranja);color:#000;border-radius:9px;padding:0 6px;font-size:12px;margin-left:auto}
-#nav button #n-repartidores,#nav button #n-mapa{background:var(--ok)}
+#nav button #n-repartidores{background:var(--ok)}
 .pie{border-top:1px solid var(--borde);padding-top:10px;display:grid;gap:8px}
 .top{display:flex;align-items:center;gap:10px;padding:12px 24px;border-bottom:1px solid var(--borde);position:sticky;top:0;background:var(--negro);z-index:1000}
 .bus{position:relative;flex:1;max-width:520px}
@@ -172,7 +172,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .rt-mas{padding:10px 12px;font-size:13px;font-weight:800;color:var(--naranja);cursor:pointer}.rt-d{background:#141417;border:1px solid var(--borde);border-radius:14px;padding:12px}.rt-d .rep{display:flex;gap:10px;align-items:center}
 @media(max-width:900px){.rt{grid-template-columns:1fr}.rt-l{height:auto;max-height:none}.rt-l #lista{max-height:340px}}
 /* Mapa de reparto, opción B (16 dic) */
-.mb{position:relative}.mb #mapa{height:calc(100vh - 110px)!important;min-height:480px;border-radius:14px;margin:0}
+.mb{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.mb.lis-open{grid-template-columns:minmax(0,1fr) 360px}.mm{position:relative;min-width:0}.mb #mapa{height:calc(100vh - 110px)!important;min-height:480px;border-radius:14px;margin:0}
 .mfl{position:absolute;z-index:5;background:rgba(23,23,23,.96);border:1px solid var(--borde);border-radius:14px;box-shadow:0 8px 30px #000a}
 #mBar{left:12px;top:12px;max-width:calc(100% - 200px);padding:8px 10px;display:flex;gap:8px;align-items:center;overflow-x:auto}#mBar .chip{white-space:nowrap;height:38px;flex:none}
 .mp{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:#aaa}.mp.v{background:var(--ok)}.mp.n{background:var(--naranja)}.mp.g{background:#777}.mp.r{background:var(--rojo)}
@@ -185,6 +185,13 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .mLoc{width:28px;height:28px;border-radius:8px;background:#fff;display:grid;place-items:center;font-size:15px;box-shadow:0 2px 6px #0008}.mLoc.on{outline:3px solid var(--naranja)}
 .mEnt{width:22px;height:22px;border-radius:50%;background:var(--naranja);border:3px solid #fff;box-sizing:border-box;box-shadow:0 2px 6px #0008}.mEnt.sin{background:var(--rojo)}.mEnt.on{outline:3px solid #fff;outline-offset:2px}
 .pinC.libre .pinC-f{border-color:var(--ok)}.pinC.libre:after{background:var(--ok)}
+#mLis{display:none;height:calc(100vh - 110px);min-height:480px;padding:12px;flex-direction:column;gap:8px;overflow:hidden}.mb.lis-open #mLis{display:flex}
+.ml-h{display:flex;align-items:center;gap:8px}.ml-h b{flex:1;font-size:17px}.ml-h .mc-x{display:none}
+.ml-f{display:flex;gap:6px;flex-wrap:wrap}.ml-f .chip{height:36px;font-size:13px}
+.ml-l{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.ml-i{background:#141417;border:1px solid var(--borde);border-radius:12px;padding:10px 12px;cursor:pointer}.ml-i:hover{background:#1b1c21}.ml-i.on{border-color:var(--naranja);background:rgba(255,122,26,.10)}.ml-i.al{border-color:#7a2c25}.ml-i.al.on{border-color:var(--naranja)}
+.ml-t{display:flex;justify-content:space-between;gap:8px;align-items:center}.ml-t b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ml-a{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+@media(max-width:900px){.mb.lis-open{grid-template-columns:minmax(0,1fr)}#mLis{position:absolute;left:6px;right:6px;bottom:6px;z-index:8;height:auto;max-height:62%;min-height:0;box-shadow:0 -8px 30px #000b}.ml-h .mc-x{display:block}.mb.lis-open #mCard{display:none}}
 @media(max-width:768px){.mb #mapa{height:calc(100vh - 150px)!important}#mBar{max-width:calc(100% - 96px)}#mCap{padding:8px 10px}#mCard{left:6px;bottom:6px;width:calc(100% - 12px)}.mc-h b{white-space:normal}}
 .fin-k{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}.fin-g{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
 .fh{margin:0 0 8px;font-size:15px}.fhh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.fhh .fh{margin:0}
@@ -364,7 +371,7 @@ details.fs>.fin{padding:0 16px 14px}
     </div>
     <main id="main"></main>
   </div>
-  <div id="movbar"><button data-ir="curso"><i>🛵</i>En curso</button><button data-ir="pedidos"><i>📋</i>Pedidos</button><button data-ir="crear"><i>➕</i>Crear</button><button data-ir="repartidores"><i>🧑‍🦱</i>Repartidores</button><button id="movMenu"><i>☰</i>Más</button></div>
+  <div id="movbar"><button data-ir="mapa"><i>🛵</i>Reparto</button><button data-ir="pedidos"><i>📋</i>Pedidos</button><button data-ir="crear"><i>➕</i>Crear</button><button data-ir="repartidores"><i>🧑‍🦱</i>Repartidores</button><button id="movMenu"><i>☰</i>Más</button></div>
 </div>
 
 <dialog id="dlg"></dialog>
@@ -403,7 +410,7 @@ async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new E
 /* Pantallas visibles según el rol (ayuda visual: la seguridad real está en la base de datos) */
 const ROL_OCULTO={coordinador:['finanzas','zonareparto','altas','permisos','equidad','zonas','salud','app','actividad'],atencion:['mapa','crear','curso','repartidores','grupos','restaurantes','altas','finanzas','zonareparto','zonas','actividad','salud','app','permisos','equidad']};
 const pantallaVisible=id=>id==='permisos'?!!perm.principal:!(ROL_OCULTO[perm.rol]||[]).includes(id);
-const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['operaciones','Operaciones'],['mapa','Mapa de reparto'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['cuentas','Gestión de cuentas'],['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas'],['zonareparto','Zona de reparto']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+const GRUPOS=[['Operación',[['resumen','Resumen'],['mapa','Reparto en vivo'],['operaciones','Operaciones'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['cuentas','Gestión de cuentas'],['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas'],['zonareparto','Zona de reparto']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 // Iconos del menú (diseño A, 15 dic)
 const ICONOS={resumen:'📊',curso:'🛵',operaciones:'🚨',mapa:'🗺️',crear:'➕',pedidos:'📋',incidencias:'⚠️',repartidores:'🧑‍🦱',grupos:'👥',restaurantes:'🍽️',cuentas:'🗂️',altas:'📄',finanzas:'💶',zonareparto:'📍',chat:'💬',contactos:'🌐',avisos:'📣',reportes:'🚩',feedback:'⭐',permisos:'🔐',equidad:'⚖️',zonas:'🧭',actividad:'🕑',salud:'❤️‍🩹',app:'📱'};
@@ -440,6 +447,7 @@ function pintarNav(){
 }
 function cerrarMenu(){document.body.classList.remove('menuabierto');$('#side').classList.remove('abierto');$('#velo').classList.remove('on')}
 function ir(id){
+  if(id==='curso')id='mapa'; // 16 dic: «En curso» y «Mapa de reparto» son una sola pantalla: Reparto en vivo
   if(ALTAS.some(a=>a[0]===id)){sub=id;id='altas'}
   if(!PESTANAS.some(p=>p[0]===id)||!pantallaVisible(id))id='resumen';
   actual=id;location.hash=id==='altas'?sub:id;pintarNav();if(typeof cwPintarGlobo==='function')cwPintarGlobo();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
@@ -538,7 +546,7 @@ async function vResumen(){
   $('#rdFecha').onchange=e=>irDia(e.target.value);
   if($('#rdVolver'))$('#rdVolver').onclick=e=>{e.preventDefault();irDia(null)};
   document.querySelectorAll('.rs-c[data-ir]').forEach(b=>b.onclick=()=>b.dataset.ir&&ir(b.dataset.ir));
-  badge('reportes',r.reportes_abiertos);badge('curso',r.pedidos_en_curso);badge('mapa',r.repartidores_en_linea);
+  badge('reportes',r.reportes_abiertos);badge('mapa',r.pedidos_en_curso);
 }
 function badge(id,n){cnt[id]=n;const a=id==='solicitudes'||id==='documentos';const t=a?(cnt.solicitudes||0)+(cnt.documentos||0):n;const e=$('#n-'+(a?'altas':id));if(e){e.textContent=t;e.classList.toggle('oculto',!t)}const c=document.querySelector('[data-alta="'+id+'"] .n');if(c){c.textContent=n;c.classList.toggle('oculto',!n)}}
 const EST={solicitado:['Esperando',''],asignado:['Asignado','f'],aceptado:['Aceptado','f'],recogido:['En reparto','f'],entregado:['Entregado','v'],cancelado:['Cancelado','r']};
@@ -1042,16 +1050,17 @@ async function vCrear(){
    Pinta repartidores, locales y entregas (aproximadas) de los pedidos en curso, y la ruta real del pedido elegido.
    Solo lectura salvo los botones de asignar/reasignar, que usan las mismas funciones que En curso.
    No hay SQL ni Edge nuevos: usa admin_repartidores, admin_pedidos_en_curso, entrega_aproximada (1_60) y ruta-pedido (1.49). */
-let mCurso=[],mF='todos',mCapas={rep:true,loc:true,ruta:true},selPed=null,mDest={},mRuta={},mTrazo=null,mUlt=0;
+let mLista=null,mLF='todos',mCurso=[],mF='todos',mCapas={rep:true,loc:true,ruta:true},selPed=null,mDest={},mRuta={},mTrazo=null,mUlt=0;
 const mEstadoRep=r=>{const viejo=!r.ubicacion_en||(Date.now()-new Date(r.ubicacion_en))>180000;return viejo?'senal':(r.pedidos_en_curso||0)>0?'ocupado':'libre'};
 const mMin=(a,b)=>Math.max(0,Math.round((new Date(b)-new Date(a))/60000));
 async function vMapaReparto(){
   const[a,b]=await Promise.all([rpc('admin_repartidores'),rpc('admin_pedidos_en_curso').catch(()=>[])]);
-  reps=a;mCurso=b;mUlt=Date.now();
+  reps=a;mCurso=b;mUlt=Date.now();badge('mapa',b.length);
   if(actual!=='mapa')return;
   if(!$('#mapa')||!capa){
     if(mapa){try{mapa.remove()}catch(e){}mapa=null;capa=null;mTrazo=null}
-    $('#main').innerHTML=`<div class="mb"><div id="mapa"></div><div id="mBar" class="mfl"></div><details id="mCap" class="mfl"><summary>Capas</summary><label><input type="checkbox" data-c="rep" ${mCapas.rep?'checked':''}> Repartidores</label><label><input type="checkbox" data-c="loc" ${mCapas.loc?'checked':''}> Locales y entregas</label><label><input type="checkbox" data-c="ruta" ${mCapas.ruta?'checked':''}> Ruta del pedido elegido</label></details><div id="mCard" class="mfl oculto"></div></div>`;
+    if(mLista===null)mLista=window.innerWidth>900; // en móvil la lista empieza cerrada
+    $('#main').innerHTML=`<div class="mb ${mLista?'lis-open':''}"><div class="mm"><div id="mapa"></div><div id="mBar" class="mfl"></div><details id="mCap" class="mfl"><summary>Capas</summary><label><input type="checkbox" data-c="rep" ${mCapas.rep?'checked':''}> Repartidores</label><label><input type="checkbox" data-c="loc" ${mCapas.loc?'checked':''}> Locales y entregas</label><label><input type="checkbox" data-c="ruta" ${mCapas.ruta?'checked':''}> Ruta del pedido elegido</label></details><div id="mCard" class="mfl oculto"></div></div><aside id="mLis" class="card"></aside></div>`;
     if(typeof L==='undefined'){$('#mapa').innerHTML='<p class="sub" style="padding:20px">No se pudo cargar el mapa (revisa tu conexión o desactiva el bloqueador de contenido). Puedes seguir usando En curso y Repartidores.</p>';return}
     try{
       mapa=L.map('mapa',{zoomControl:false}).setView([42.3358,-7.8639],13);
@@ -1061,7 +1070,10 @@ async function vMapaReparto(){
       setTimeout(()=>{try{mapa&&mapa.invalidateSize()}catch(e){}},200);
     }catch(e){mapa=null;capa=null;return}
     mapa.on('click',()=>{if(selPed||selRep){selPed=null;selRep=null;pintarMapaB();pintarTrazo()}});
-    $('#mBar').onclick=e=>{const c=e.target.closest('[data-mf]');if(!c)return;mF=c.dataset.mf;pintarMapaB()};
+    $('#mBar').onclick=e=>{
+      if(e.target.closest('[data-mlis]')){mLista=!mLista;$('.mb').classList.toggle('lis-open',mLista);setTimeout(()=>{try{mapa.invalidateSize()}catch(x){}},60);pintarMapaB();return}
+      const c=e.target.closest('[data-mf]');if(!c)return;mF=c.dataset.mf;pintarMapaB()};
+    $('#mLis').onclick=mListaClick;
     $('#mCap').onchange=e=>{const k=e.target.dataset.c;if(!k)return;mCapas[k]=e.target.checked;pintarMapaB();pintarTrazo()};
     $('#mCard').onclick=mCardClick;
   }
@@ -1118,7 +1130,7 @@ function pintarMapaB(){
   en.forEach(r=>cnt[mEstadoRep(r)]++);
   const sinRep=mCurso.filter(x=>!x.repartidor);
   const ch=(k,t,n,c)=>`<button class="chip ${mF===k?'on':''}" data-mf="${k}"><i class="mp ${c}"></i>${t} <span style="opacity:.75">${n}</span></button>`;
-  $('#mBar').innerHTML=`${ch('todos','Todos',en.length,'')}${ch('libres','Libres',cnt.libre,'v')}${ch('ocupados','Ocupados',cnt.ocupado,'n')}${ch('senal','Sin señal',cnt.senal,'g')}${ch('sinrep','Pedidos sin repartidor',sinRep.length,'r')}<span class="sub" style="white-space:nowrap">· actualizado ${new Date(mUlt).toLocaleTimeString('es-ES')}</span>`;
+  $('#mBar').innerHTML=`<button class="chip ${mLista?'on':''}" data-mlis>📋 En curso <span style="opacity:.75">${mCurso.length}</span></button>${ch('todos','Todos',en.length,'')}${ch('libres','Libres',cnt.libre,'v')}${ch('ocupados','Ocupados',cnt.ocupado,'n')}${ch('senal','Sin señal',cnt.senal,'g')}${ch('sinrep','Pedidos sin repartidor',sinRep.length,'r')}<span class="sub" style="white-space:nowrap">· actualizado ${new Date(mUlt).toLocaleTimeString('es-ES')}</span>`;
   capa.clearLayers();repMk={};const pts=[];
   if(mCapas.loc){
     const vistos={};
@@ -1139,7 +1151,39 @@ function pintarMapaB(){
   }
   cargarFotos($('#mapa'));
   if(!centrado&&pts.length){mapa.fitBounds(pts,{padding:[60,60],maxZoom:15});centrado=true}
-  pintarCardB();
+  pintarListaB();pintarCardB();
+}
+// Alertas de un pedido en curso (mismos umbrales que la pantalla En curso).
+function mAlertas(x){
+  const hoy=new Date(),d=x.repartidor,prog=x.asignar_desde&&new Date(x.asignar_desde)>hoy,faltan=x.listo_en?Math.round((new Date(x.listo_en)-hoy)/60000):null;
+  const gpsFresco=!!(d&&d.ubicacion_en&&(hoy-new Date(d.ubicacion_en))<10*60000);
+  const a={retrasoListo:x.estado!=='recogido'&&faltan!=null&&faltan<-5,sinRep:!d&&!['aceptado','recogido'].includes(x.estado)&&!!x.asignar_desde&&!prog&&minDesde(x.asignar_desde)>=5,sinEntrega:x.estado==='recogido'&&!!d&&minDesde(x.recogido_en)>=20,sinGps:!!d&&!gpsFresco,reas:(x.n_intentos||0)>0,prog};
+  a.alerta=a.retrasoListo||a.sinRep||a.sinEntrega;return a;
+}
+// Lista lateral «En curso» (opción A): filtros, tarjetas y aviso de retraso; al pulsar una se elige en el mapa.
+function pintarListaB(){
+  const c=$('#mLis');if(!c)return;
+  const info=mCurso.map(x=>({x,a:mAlertas(x)})).sort((p,q)=>(q.a.alerta-p.a.alerta)||(new Date(p.x.solicitado_en)-new Date(q.x.solicitado_en)));
+  const cnt={todos:info.length,retraso:info.filter(i=>i.a.alerta).length,gps:info.filter(i=>i.a.sinGps).length,reas:info.filter(i=>i.a.reas).length};
+  if(!cnt[mLF]&&mLF!=='todos')mLF='todos';
+  const vis=info.filter(i=>mLF==='todos'||(mLF==='retraso'&&i.a.alerta)||(mLF==='gps'&&i.a.sinGps)||(mLF==='reas'&&i.a.reas));
+  const FIL=[['todos','Todos'],['retraso','Con retraso'],['gps','Sin GPS'],['reas','Reasignados']];
+  const sc=c.querySelector('.ml-l')?c.querySelector('.ml-l').scrollTop:0;
+  c.innerHTML=`<div class="ml-h"><b>En curso</b>${cnt.retraso?`<span class="chapa r">${cnt.retraso} con retraso</span>`:''}<button class="mc-x" data-mlx aria-label="Cerrar lista">✕</button></div>
+   <div class="ml-f">${FIL.map(([k,t])=>`<button class="chip ${k===mLF?'on':''}" data-mlf="${k}">${t} · ${cnt[k]}</button>`).join('')}</div>
+   <div class="ml-l">${vis.length?vis.map(({x,a})=>{
+    const[t,k]=EST[x.estado]||[x.estado,''],d=x.repartidor,r=x.restaurante||{};
+    const al=[a.sinRep?`Sin repartidor ${minDesde(x.asignar_desde)} min`:'',a.sinEntrega?`Recogido hace ${minDesde(x.recogido_en)} min`:'',a.retrasoListo?'Listo hace rato':'',a.sinGps?'Sin GPS':'',a.reas?`Reasignado ${x.n_intentos}×`:'',a.prog?'Programado':''].filter(Boolean);
+    return `<div class="ml-i ${x.id===selPed?'on':''} ${a.alerta?'al':''}" data-mp="${x.id}"><div class="ml-t"><b>#${x.id} · ${esc(r.local||'Local')}</b><span class="chapa ${k}">${t}</span></div><div class="sub">${esc(x.direccion_entrega||'sin dirección')}${d?' · '+esc(d.nombre):''} · hace ${minDesde(x.solicitado_en)} min</div>${al.length?`<div class="ml-a">${al.map(z=>`<span class="chapa ${/Sin repartidor|Recogido hace|Listo/.test(z)?'r':''}">${z}</span>`).join('')}</div>`:''}</div>`}).join(''):'<p class="sub" style="padding:10px">No hay pedidos con ese filtro.</p>'}</div>`;
+  c.querySelector('.ml-l').scrollTop=sc;
+}
+function mListaClick(e){
+  if(e.target.closest('[data-mlx]')){mLista=false;$('.mb').classList.remove('lis-open');setTimeout(()=>{try{mapa.invalidateSize()}catch(x){}},60);pintarMapaB();return}
+  const f=e.target.closest('[data-mlf]');if(f){mLF=f.dataset.mlf;pintarListaB();return}
+  const i=e.target.closest('[data-mp]');if(!i)return;
+  selRep=null;selPed=+i.dataset.mp;mFit=selPed;
+  if(window.innerWidth<=900){mLista=false;$('.mb').classList.remove('lis-open')} // en móvil la lista se cierra para ver mapa y ruta
+  pintarMapaB();pintarTrazo();
 }
 // Tarjeta inferior: pedido elegido (tiempos, ruta, botones) o repartidor elegido.
 function pintarCardB(){
@@ -1159,9 +1203,10 @@ function pintarCardB(){
     if(eta)cron.push(eta);
     const info=tr.length?(real?`ruta ${dist(Math.round(km))}`:'ruta aproximada (línea recta)'):(mDestDe(x)?'':'destino sin localizar');
     const puedeAsignar=(perm.asignar_oferta||perm.imponer)&&['solicitado','asignado'].includes(x.estado),puedeReasignar=['solicitado','asignado','aceptado'].includes(x.estado);
+    const asumido=!d&&['aceptado','recogido'].includes(x.estado),puedeAsumir=!!d&&x.estado==='aceptado',puedeCompletar=(!!d||asumido)&&['asignado','aceptado','recogido'].includes(x.estado),tarde=x.estado==='recogido'&&!!d&&minDesde(x.recogido_en)>=20;
     c.innerHTML=`<div class="mc-h"><b>#${x.id} · ${esc(rl.local||'Local')} → ${esc(x.direccion_entrega||'sin dirección')}</b><span class="chapa ${k}">${t}${d?' · '+esc(d.nombre):''}</span><button class="mc-x" data-mx aria-label="Cerrar">✕</button></div>
       <div class="mc-t">${cron.join(' → ')}${info?' · '+info:''}</div>
-      <div class="acciones">${puedeAsignar?`<button class="btn peq" data-masig="${x.id}">Asignar a…</button>`:''}${puedeReasignar?`<button class="btn sec peq" data-mreas="${x.id}" data-rep="${d?1:0}" data-est="${x.estado}" data-nom="${esc(d?d.nombre:'')}">Reasignar</button>`:''}<button class="btn sec peq" data-mcur>Ver en En curso</button>${d&&d.id?`<button class="btn sec peq" data-mfic="${d.id}">Ficha</button>`:''}${d&&d.telefono?`<a class="btn sec peq" href="tel:${esc(d.telefono)}">Llamar</a>`:''}</div>`;
+      <div class="acciones">${puedeAsignar?`<button class="btn peq" data-masig="${x.id}">Asignar a…</button>`:''}${puedeCompletar?`<button class="btn ok peq" data-mcom="${x.id}" data-nom="${esc(d?d.nombre:'admin')}">${tarde?'Dar por entregado':'Completar'}</button>`:''}${puedeReasignar?`<button class="btn sec peq" data-mreas="${x.id}" data-rep="${d?1:0}" data-est="${x.estado}" data-nom="${esc(d?d.nombre:'')}">Reasignar</button>`:''}${puedeAsumir?`<button class="btn sec peq" data-masu="${x.id}" data-nom="${esc(d.nombre)}">Recoger yo en su nombre</button>`:''}${x.foto_ruta?`<button class="btn sec peq" data-mfoto="${esc(x.foto_ruta)}">Ver foto</button>`:''}${d&&d.id?`<button class="btn sec peq" data-mfic="${d.id}">Ficha</button>`:''}${d&&d.telefono?`<a class="btn sec peq" href="tel:${esc(d.telefono)}">Llamar</a>`:''}<button class="btn mal peq" data-mcan="${x.id}">Cancelar pedido</button></div>`;
     c.classList.remove('oculto');
   }else if(r){
     const e=mEstadoRep(r),txt={libre:'Libre',ocupado:'Ocupado',senal:'Sin señal reciente'}[e];
@@ -1177,7 +1222,24 @@ async function mCardClick(e){
   if('mx' in b.dataset){selPed=null;selRep=null;pintarMapaB();pintarTrazo();return}
   if(b.dataset.masig)return asignarPedido(+b.dataset.masig,b.dataset.mrep||undefined);
   if(b.dataset.mfic){selRep=b.dataset.mfic;return ir('repartidores')}
-  if('mcur' in b.dataset)return ir('curso');
+  if(b.dataset.mcom)return completarPedido(+b.dataset.mcom,b.dataset.nom);
+  if(b.dataset.masu){
+    const id=+b.dataset.masu;
+    if(!confirm(`¿Marcar el pedido #${id} como recogido en nombre de ${b.dataset.nom}?\n\nPasa a «Recogido» en su app y lo sigue llevando ${b.dataset.nom}. No se comprueba el GPS y queda anotado en Actividad.`))return;
+    b.disabled=true;
+    try{await rpc('admin_recoger_pedido',{p_id:id});aviso(`Pedido #${id} marcado como recogido`);await vMapaReparto()}catch(er){aviso(er.message,1);b.disabled=false}
+    return}
+  if(b.dataset.mfoto){
+    const{data,error}=await sb.storage.from('tickets').createSignedUrl(b.dataset.mfoto,300);
+    if(error||!data){aviso('No se pudo abrir la foto (puede haber caducado: se borran a las 24 h)',1);return}
+    const f=$('#fi');f.innerHTML=`<img src="${esc(data.signedUrl)}" alt="Foto del ticket" style="max-width:100%;border-radius:10px"><div class="acciones" style="justify-content:flex-end;margin-top:10px"><button class="btn sec" id="fiC">Cerrar</button></div>`;
+    f.showModal();$('#fiC').onclick=()=>f.close();return}
+  if(b.dataset.mcan){
+    const id=+b.dataset.mcan;
+    if(!confirm(`¿Cancelar el pedido #${id}?\n\nSe cancelará y, si tiene repartidor, quedará libre. No se puede deshacer.`))return;
+    b.disabled=true;
+    try{await rpc('admin_cancelar_pedido',{p_id:id});aviso('Pedido cancelado');selPed=null;await vMapaReparto()}catch(er){aviso(er.message,1);b.disabled=false}
+    return}
   if(b.dataset.mreas){
     const id=+b.dataset.mreas,msg=b.dataset.rep==='1'?`¿Reasignar el pedido #${id}? Se le quitará a su repartidor (le aparecerá un aviso) y se ofrecerá a otro. Puedes repetirlo las veces que haga falta.`+(b.dataset.est==='aceptado'?`\n\n⚠ Antes de reasignar: ${b.dataset.nom} podría haber recogido ya el pedido en el local sin pulsar "Recogido". Si es así, el nuevo repartidor llegará y no habrá nada. Llámale primero para confirmarlo.`:''):`¿Reasignar el pedido #${id}? Volverá a buscar repartidor ahora mismo.`;
     if(!confirm(msg))return;
@@ -2218,7 +2280,7 @@ async function vReportes(){
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const[i,e]=b.dataset.r.split('|');b.disabled=true;try{await rpc('admin_estado_reporte',{p_id:+i,p_estado:e});vReportes()}catch(er){aviso(er.message,1);b.disabled=false}});
 }
 
-async function pendientesBadge(){try{const r=await rpc('admin_resumen');badge('mapa',r.repartidores_en_linea)}catch(e){}try{const h=await rpc('admin_chat_hilos');badge('chat',h.reduce((a,x)=>a+(x.no_leidos||0),0))}catch(e){}try{const cw=await rpc('admin_contactos');badge('contactos',cw.filter(x=>!x.atendido).length)}catch(e){}try{const l=await rpc('admin_pendientes');badge('solicitudes',l.length);return l}catch(e){return []}}
+async function pendientesBadge(){try{const r=await rpc('admin_resumen');badge('mapa',r.pedidos_en_curso)}catch(e){}try{const h=await rpc('admin_chat_hilos');badge('chat',h.reduce((a,x)=>a+(x.no_leidos||0),0))}catch(e){}try{const cw=await rpc('admin_contactos');badge('contactos',cw.filter(x=>!x.atendido).length)}catch(e){}try{const l=await rpc('admin_pendientes');badge('solicitudes',l.length);return l}catch(e){return []}}
 async function enviarCorreoCuenta(id){
   try{const{data,error}=await sb.functions.invoke('correo-cuenta',{body:{id}});if(error)throw error;return data||{}}
   catch(e){return{enviado:false,error:'el servicio de correo no responde'}}
@@ -2365,7 +2427,7 @@ function detallePedido(x){
    <dl class="kv"><dt>Restaurante</dt><dd>${esc(x.restaurante)}</dd><dt>Repartidor</dt><dd>${esc(x.repartidor||'—')}</dd><dt>Pedido</dt><dd>${hora(x.solicitado_en)}</dd><dt>Importe</dt><dd>${x.importe_cent!=null?eur(x.importe_cent):'—'}</dd></dl>
    <div class="acciones" style="justify-content:flex-end;margin-top:14px"><button class="btn sec" id="dCan">Cerrar</button><button class="btn" id="dVer">${['solicitado','asignado','aceptado','recogido'].includes(x.estado)?'Ver en pedidos en curso':'Ver en pedidos'}</button></div>`;
   d.showModal();$('#dCan').onclick=()=>d.close();
-  $('#dVer').onclick=()=>{d.close();ir(['solicitado','asignado','aceptado','recogido'].includes(x.estado)?'curso':'pedidos')};
+  $('#dVer').onclick=()=>{d.close();if(['solicitado','asignado','aceptado','recogido'].includes(x.estado)){selPed=x.id;selRep=null;mFit=x.id}ir(['solicitado','asignado','aceptado','recogido'].includes(x.estado)?'curso':'pedidos')};
 }
 $('#busca').addEventListener('input',()=>{clearTimeout(busT);busT=setTimeout(buscar,200)});
 $('#busca').addEventListener('keydown',e=>{if(e.key==='Escape'){$('#res').classList.add('oculto');e.target.blur()}});
