@@ -76,6 +76,7 @@ input:focus{outline:2px solid var(--naranja);border-color:transparent}
 dialog{background:var(--tarjeta);color:#fff;border:1px solid var(--borde);border-radius:16px;padding:22px;width:min(560px,94vw)}
 dialog::backdrop{background:rgba(0,0,0,.7)}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form .ancho{grid-column:1/-1}
+.tmask{-webkit-text-security:disc;text-security:disc}
 .err{color:var(--rojo)}.aviso{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#fff;color:#000;padding:10px 18px;border-radius:12px;font-weight:600;z-index:3000;box-shadow:0 6px 24px #000a}
 .aviso.e{background:var(--rojo);color:#fff}
 .barra{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.barra input{max-width:280px}
@@ -1383,7 +1384,7 @@ const pendiente=v=>!v||/pendiente/i.test(v);
 async function vRestaurantes(){
   locs=await rpc('admin_restaurantes');
   $('#main').innerHTML=`<h1>Restaurantes</h1><p class="sub">Elige un local de la lista para ver y gestionar todo desde la misma pantalla.</p>
-  <div class="re"><div class="card re-l"><input id="buscar" placeholder="Buscar por nombre, dirección, teléfono o correo…" value="${esc(filtroLoc)}"><div class="chips" id="reF" style="margin:10px 0"></div><div id="lista" class="re-lista"></div><button class="btn peq" id="nuevo" style="margin-top:12px">+ Nueva cuenta</button></div><div class="card re-d" id="reDet"></div></div>`;
+  <div class="re"><div class="card re-l"><input id="buscar" type="search" autocomplete="off" placeholder="Buscar por nombre, dirección, teléfono o correo…" value="${esc(filtroLoc)}"><div class="chips" id="reF" style="margin:10px 0"></div><div id="lista" class="re-lista"></div><button class="btn peq" id="nuevo" style="margin-top:12px">+ Nueva cuenta</button></div><div class="card re-d" id="reDet"></div></div>`;
   $('#nuevo').onclick=()=>nuevaCuenta('restaurante');
   $('#buscar').oninput=e=>{filtroLoc=e.target.value;pintarLoc()};
   $('#reF').onclick=e=>{const b=e.target.closest('[data-f]');if(b){fLoc=b.dataset.f;pintarLoc()}};
@@ -1411,7 +1412,7 @@ async function pintarDet(){
   <div class="fnota">🔒 Los datos con ojito 👁 están ocultos; púlsalo para verlos (se vuelven a ocultar a los 30 s).</div>
   <div class="fgrid">
   <details class="fs" open style="grid-column:1/-1"><summary>Resumen y tarifa</summary><div class="fin">
-  <div class="re-k" style="margin:0"><div><div class="sub">Este mes</div><div class="re-v">${x.pedidos_mes} pedidos</div><div class="sub">${eur(x.importe_mes)}</div></div><div><div class="sub">Tarifa por reparto (€)</div><span style="display:inline-flex;align-items:center;gap:8px"><input class="tarin" type="password" autocomplete="off" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}" style="margin-top:6px;font-size:20px;font-weight:800;color:var(--naranja);width:130px"><button type="button" class="ojb ojt" aria-label="Mostrar u ocultar la tarifa" title="Mostrar / ocultar">👁</button></span><div class="sub" style="margin-top:4px">Pulsa el ojito para ver o cambiar · Enter para guardar</div></div><div><div class="sub">Contacto</div><div class="re-v" style="font-size:16px">${esc(nombre(x))}</div><div class="sub">${oj(x.telefono||x.telefono_local,'••• ••• •••',true,{p:x.id,c:x.telefono?'telefono':'telefono_local'})}</div></div></div>
+  <div class="re-k" style="margin:0"><div><div class="sub">Este mes</div><div class="re-v">${x.pedidos_mes} pedidos</div><div class="sub">${eur(x.importe_mes)}</div></div><div><div class="sub">Tarifa por reparto (€)</div><span style="display:inline-flex;align-items:center;gap:8px"><input class="tarin tmask" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-tar="${x.id}" inputmode="decimal" placeholder="—" value="${x.tarifa_cent!=null?(x.tarifa_cent/100).toFixed(2).replace('.',','):''}" style="margin-top:6px;font-size:20px;font-weight:800;color:var(--naranja);width:130px"><button type="button" class="ojb ojt" aria-label="Mostrar u ocultar la tarifa" title="Mostrar / ocultar">👁</button></span><div class="sub" style="margin-top:4px">Pulsa el ojito para ver o cambiar · Enter para guardar</div></div><div><div class="sub">Contacto</div><div class="re-v" style="font-size:16px">${esc(nombre(x))}</div><div class="sub">${oj(x.telefono||x.telefono_local,'••• ••• •••',true,{p:x.id,c:x.telefono?'telefono':'telefono_local'})}</div></div></div>
   </div></details>
   <details class="fs" open><summary>Contacto</summary><div class="fin">${fo('Correo',x.email,'•••••@•••••',0,'email')}${fo('Teléfono',x.telefono,'••• ••• •••',1,'telefono')}${fo('Teléfono del local',x.telefono_local,'••• ••• •••',1,'telefono_local')}</div></details>
   <details class="fs" open><summary>Datos fiscales y dirección</summary><div class="fin">${fo('CIF',x.cif,'•••••••••',0,'cif')}${fo('Dirección de recogida',x.direccion,'•••••• ••••••• ••',0,'direccion')}</div></details>
@@ -1426,8 +1427,9 @@ async function pintarDet(){
   const ti=c.querySelector('[data-tar]');
   const bt=c.querySelector('.ojt');
   if(bt)bt.onclick=async()=>{
-    if(ti.type==='text'){ti.type='password';return}
-    ti.type='text';clearTimeout(ti._t);ti._t=setTimeout(()=>{if(ti.isConnected)ti.type='password'},30000);
+    // Se oculta con CSS (no con type=password) para que el navegador no lo tome por un formulario de acceso y rellene el buscador con el correo guardado
+    if(!ti.classList.contains('tmask')){ti.classList.add('tmask');return}
+    ti.classList.remove('tmask');clearTimeout(ti._t);ti._t=setTimeout(()=>{if(ti.isConnected)ti.classList.add('tmask')},30000);
     try{await rpc('admin_ver_dato',{p_perfil:x.id,p_campo:'tarifa'})}catch(e){} // solo deja constancia en Actividad (SQL 1_56)
   };
   ti.addEventListener('keydown',e=>{if(e.key==='Enter')ti.blur()});
