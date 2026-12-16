@@ -471,8 +471,11 @@ $('#fLogin').addEventListener('submit',async e=>{
 });
 $('#salir').onclick=async()=>{await sb.auth.signOut();mostrarLogin()};
 
+const MENU_OCULTO=['zonareparto','zonas']; // 16 dic: salen del menú y son pestañas junto a Finanzas
+const DINERO_TABS=[['finanzas','Finanzas'],['zonareparto','Zona de reparto'],['zonas','Zonas']];
+function dineroTabs(){const m=$('#main');if(!m)return;const o=$('#dnTabs');if(o)o.remove();m.insertAdjacentHTML('afterbegin',`<div class="chips" id="dnTabs" style="margin-bottom:10px">${DINERO_TABS.filter(([id])=>pantallaVisible(id)).map(([id,t])=>`<button class="chip ${id===actual?'on':''}" data-dn="${id}">${t}</button>`).join('')}</div>`);document.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>ir(b.dataset.dn))}
 function pintarNav(){
-  $('#nav').innerHTML=GRUPOS.map(([g,l])=>`<div class="sg">${g}</div>`+l.filter(([id])=>pantallaVisible(id)).map(([id,t])=>`<button data-id="${id}" title="${t}" class="${id===actual?'on':''}"><i>${ICONOS[id]||'•'}</i><span class="tx">${t}</span><span class="n oculto" id="n-${id}"></span></button>`).join('')).join('');
+  $('#nav').innerHTML=GRUPOS.map(([g,l])=>`<div class="sg">${g}</div>`+l.filter(([id])=>pantallaVisible(id)&&!MENU_OCULTO.includes(id)).map(([id,t])=>`<button data-id="${id}" title="${t}" class="${id===(MENU_OCULTO.includes(actual)?'finanzas':actual)?'on':''}"><i>${ICONOS[id]||'•'}</i><span class="tx">${t}</span><span class="n oculto" id="n-${id}"></span></button>`).join('')).join('');
   $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{cerrarMenu();ir(b.dataset.id)});
   Object.keys(cnt).forEach(k=>badge(k,cnt[k]));
   document.querySelectorAll('#movbar [data-ir]').forEach(b=>b.classList.toggle('on',b.dataset.ir===actual));
@@ -488,7 +491,7 @@ function ir(id){
   actual=id;location.hash=id;pintarNav();if(typeof cwPintarGlobo==='function')cwPintarGlobo();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
   const f={resumen:vResumen,curso:vCurso,operaciones:vOperaciones,crear:vCrear,repartidores:vRepartidores,mapa:vMapaReparto,permisos:vPermisos,equidad:vEquidad,grupos:vGrupos,restaurantes:vRestaurantes,cuentas:vCuentas,altas:vAltas,finanzas:vFinanzas,zonareparto:vZonaReparto,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,comunicacion:vComunicacion,pedidos:vPedidos,app:vVersion,}[id];
-  const run=async()=>{try{if(id==='repartidores'||id==='mapa'||id==='zonas'||id==='zonareparto')await cargarMapa();await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
+  const run=async()=>{try{if(id==='repartidores'||id==='mapa'||id==='zonas'||id==='zonareparto')await cargarMapa();await f();if(actual===id&&DINERO_TABS.some(t=>t[0]===id))dineroTabs()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
   const cada={cuentas:30000,resumen:15000,curso:10000,operaciones:15000,mapa:5000,repartidores:30000,pedidos:15000,comunicacion:8000}[id];
   if(cada)timer=setInterval(()=>{if(!document.hidden&&!$('#dlg').open)run()},cada);
@@ -2038,6 +2041,22 @@ const finDelta=(a,b,unidad,eurosFmt)=>{if(b==null)return '';const d=a-b;if(!d)re
 const finPctGet=()=>{const v=parseFloat(localStorage.getItem('fin_pct'));return isFinite(v)&&v>=0&&v<=100?v:10};
 // Lunes y domingo de la semana que contiene a la fecha d (desplazada n semanas)
 const finSemana=(d,n)=>{const l=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7)+7*(n||0));return [l,new Date(l.getFullYear(),l.getMonth(),l.getDate()+6)]};
+let finTab='resumen',finVer=false,finCache={};
+// Lista de periodos de la izquierda: 8 semanas y 3 meses. Las cifras de cada uno se cargan en segundo plano.
+function finPeriodos(hoy){
+  const f=d=>d.toLocaleDateString('es-ES',{day:'numeric',month:'short'}),r=[];
+  for(let i=0;i<8;i++){const [l,d]=finSemana(hoy,-i);r.push({t:(i===0?'Esta semana':i===1?'Semana anterior':'Semana del '+f(l))+(i<2?' · '+f(l)+' – '+f(d):' – '+f(d)),desde:ymd(l),hasta:ymd(d)})}
+  for(let i=0;i<3;i++){const a=new Date(hoy.getFullYear(),hoy.getMonth()-i,1),b=i===0?hoy:new Date(hoy.getFullYear(),hoy.getMonth()-i+1,0);r.push({mes:1,t:a.toLocaleDateString('es-ES',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase()),desde:ymd(a),hasta:ymd(b)})}
+  return r;
+}
+async function finRellenar(per){
+  await Promise.all(per.map(async p=>{
+    const k=p.desde+'|'+p.hasta,c=finCache[k];
+    if(c&&c.en>Date.now()-120000)return;
+    try{const f=await rpc('admin_finanzas',{p_desde:p.desde,p_hasta:p.hasta});finCache[k]={entregas:f.totales.entregas,a_cobrar_cent:f.totales.a_cobrar_cent,en:Date.now()}}catch(e){return}
+    const el=document.querySelector('[data-fp="'+k+'"] [data-fps]');if(el&&actual==='finanzas')el.textContent=finCache[k].entregas+' entregas · '+eur(finCache[k].a_cobrar_cent);
+  }));
+}
 async function vFinanzas(){
   const hoy=new Date();if(!finDesde){const [l,dm]=finSemana(hoy,0);finDesde=ymd(l);finHasta=ymd(dm)}
   const pct=finPctGet();
@@ -2048,24 +2067,25 @@ async function vFinanzas(){
   const totalPed=t.entregas+f.cancelados,pc=totalPed?Math.round(f.cancelados*100/totalPed):0;
   const maxR=Math.max(1,...f.restaurantes.map(x=>x.a_cobrar_cent)),maxP=Math.max(1,...f.repartidores.map(x=>x.entregas));
   window.__fin={f,desde:finDesde,hasta:finHasta,minM,pc,fp,cm,cmR,pct};
+  const tabsF=[['resumen','Resumen'],['restaurantes','Por restaurante'],['repartidores','Por repartidor']];
+  const panel=finTab==='restaurantes'?`<div class="pd-c"><div class="fhh"><h3 class="fh">Por restaurante</h3>${perm.exportar_csv?'<button class="btn sec peq" id="fCsvR">Exportar CSV</button>':''}</div>${f.restaurantes.length?f.restaurantes.map(x=>`<div style="padding:9px 0;border-top:1px solid var(--borde)"><div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:6px"><b>${esc(x.local)}</b><span><b>${eur(x.a_cobrar_cent)}</b> <span class="sub">· ${x.entregas} entregas${x.tarifa_cent!=null?' × '+eur(x.tarifa_cent):' · <span class="chapa r">sin tarifa</span>'}</span></span></div>${finBar(x.a_cobrar_cent*100/maxR)}</div>`).join('')+`<div style="display:flex;justify-content:space-between;padding-top:12px;border-top:2px solid var(--borde);font-weight:800;margin-top:4px"><span>Total</span><span style="color:var(--naranja)">${eur(t.a_cobrar_cent)}</span></div>`:'<p class="sub">Sin entregas en este periodo.</p>'}</div></div>`:finTab==='repartidores'?`<div class="pd-c"><div class="fhh"><h3 class="fh">Por repartidor</h3>${perm.exportar_csv?'<button class="btn sec peq" id="fCsvP">Exportar CSV</button>':''}</div>${f.repartidores.length?`<div style="overflow-x:auto"><table><thead><tr><th>Repartidor</th><th style="text-align:right">Entregas</th><th style="text-align:right">Base</th><th style="text-align:right">${pct} % a RapidOU</th><th style="text-align:right">Tiempo</th></tr></thead><tbody>${f.repartidores.map(x=>{const c=cmR[x.id]||{};return `<tr><td><b>${esc(x.nombre)}</b></td><td style="text-align:right">${x.entregas}</td><td style="text-align:right">${cm?eur(c.base_cent||0):'—'}</td><td style="text-align:right;color:var(--naranja);font-weight:800">${cm?eur(c.comision_cent||0):'—'}</td><td style="text-align:right" class="sub">${x.minutos_medios!=null?x.minutos_medios+' min':'—'}</td></tr>`}).join('')}<tr style="border-top:2px solid var(--borde);font-weight:800"><td>Total</td><td style="text-align:right">${ent}</td><td style="text-align:right">${cm?eur(cm.base_cent):'—'}</td><td style="text-align:right;color:var(--naranja)">${cm?eur(cm.comision_cent):'—'}</td><td></td></tr></tbody></table></div>`:'<p class="sub">Sin entregas en este periodo.</p>'}</div></div>`:`<div class="pd-c"><h3 class="fh">Entregas por día</h3>${finBarraDias(f,finDesde,finHasta,false)}</div>
+  <details style="margin-top:14px"><summary class="lnk" style="display:inline-block;margin-bottom:8px">Ver tabla por día</summary>${tabla(['Día','Entregas','A cobrar'],f.dias.map(x=>[diaTxt(x.dia),x.entregas,eur(x.a_cobrar_cent)]),'Sin datos.')}</details>`;
+  const per=finPeriodos(hoy),act=per.find(p=>p.desde===finDesde&&p.hasta===finHasta),tit=act?act.t:`Del ${finDesde.split('-').reverse().join('/')} al ${finHasta.split('-').reverse().join('/')}`;
+  const itemsF=per.map(p=>{const c=finCache[p.desde+'|'+p.hasta];return `<div class="pd-i ${p.desde===finDesde&&p.hasta===finHasta?'on':''}" data-fp="${p.desde}|${p.hasta}"><span style="font-size:20px;flex:none">${p.mes?'🗓️':'📅'}</span><div style="flex:1;min-width:0"><b>${esc(p.t)}</b><div class="sub" data-fps>${c?c.entregas+' entregas · '+eur(c.a_cobrar_cent):'…'}</div></div></div>`}).join('');
   $('#main').innerHTML=`<h1>Finanzas</h1><div class="sub" style="margin-bottom:12px">Entregas completadas en el periodo. «A cobrar» = suma de la tarifa guardada en cada pedido (tarifa del local + recargo si estaba fuera de zona).</div>
-  <div class="barra"><label>Desde <input type="date" id="fD" value="${finDesde}" style="max-width:160px"></label><label>Hasta <input type="date" id="fH" value="${finHasta}" style="max-width:160px"></label>
-   <button class="chip" id="fSemA">Esta semana</button><button class="chip" id="fSemP">Semana anterior</button><button class="chip" id="fMes">Este mes</button><button class="chip" id="fAnt">Mes anterior</button>
-   <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="btn peq" id="fPdf">Descargar informe (PDF)</button><button class="btn sec peq" id="fXls">Descargar Excel</button></span></div>
+  <div class="pd cm ${finVer?'ficha':''}"><div class="card pd-l"><div class="barra" style="margin:0"><label>Desde <input type="date" id="fD" value="${finDesde}"></label><label>Hasta <input type="date" id="fH" value="${finHasta}"></label></div><div class="pd-ls">${act?'':`<div class="pd-i on"><span style="font-size:20px">🎯</span><div><b>Periodo elegido</b><div class="sub">${esc(tit)}</div></div></div>`}${itemsF}</div></div>
+  <div class="card pd-d2 cm-f"><button class="btn sec peq cm-atras" id="fAtras">← Volver a la lista</button><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><div style="flex:1;min-width:0;font-size:22px;font-weight:800">${esc(tit)}</div><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn peq" id="fPdf">Descargar informe (PDF)</button><button class="btn sec peq" id="fXls">Descargar Excel</button></span></div>
   ${cm?`<div class="fban"><div><div class="sub">Los repartidores deben a RapidOU en este periodo (${pct} %)</div><div class="fban-v">${eur(cm.comision_cent)}</div><div class="sub">sobre ${eur(cm.base_cent)} de base · ${cm.entregas} entregas</div></div><label class="sub">Comisión (%) <input type="number" id="fPct" min="0" max="100" step="0.5" value="${pct}" style="width:80px"></label></div>${cm.admin_entregas?`<div class="sub" style="margin:-4px 0 12px;color:#FBBF24">⚠ ${cm.admin_entregas} de las ${cm.entregas} entregas están creadas o completadas por el admin (pruebas incluidas).</div>`:''}`:`<div class="fban"><div class="sub">No se pudo calcular la comisión. Falta aplicar la actualización 1.39 en la base de datos.</div></div>`}
   <div class="fin-k">${tarj('Entregas',t.entregas,finDelta(t.entregas,fp&&fp.totales.entregas))+tarj('A cobrar a restaurantes',`<span style="color:var(--naranja)">${eur(t.a_cobrar_cent)}</span>`,finDelta(t.a_cobrar_cent,fp&&fp.totales.a_cobrar_cent,'',1))+tarj('Cancelados',`<span style="color:${pc>25?'#FBBF24':'inherit'}">${f.cancelados}</span>`,`${pc} % de los pedidos`)+tarj('Tiempo medio',minM!=null?minM+' min':'—','de aceptar a entregar')}</div>
   <div class="sub" style="margin:-4px 0 12px">Los pedidos entregados suman ${eur(t.tickets_cent)} en tickets.${t.recargo_zona_cent>0?` Incluye ${eur(t.recargo_zona_cent)} de recargo por fuera de zona (${t.fuera_zona} ${t.fuera_zona===1?'pedido':'pedidos'}).`:''}</div>
-  <div class="fin-g"><div style="display:flex;flex-direction:column;gap:14px;min-width:0">
-   <div class="card"><h3 class="fh">Entregas por día</h3>${finBarraDias(f,finDesde,finHasta,false)}</div>
-   <div class="card"><div class="fhh"><h3 class="fh">Por repartidor</h3>${perm.exportar_csv?'<button class="btn sec peq" id="fCsvP">Exportar CSV</button>':''}</div>${f.repartidores.length?`<div style="overflow-x:auto"><table><thead><tr><th>Repartidor</th><th style="text-align:right">Entregas</th><th style="text-align:right">Base</th><th style="text-align:right">${pct} % a RapidOU</th><th style="text-align:right">Tiempo</th></tr></thead><tbody>${f.repartidores.map(x=>{const c=cmR[x.id]||{};return `<tr><td><b>${esc(x.nombre)}</b></td><td style="text-align:right">${x.entregas}</td><td style="text-align:right">${cm?eur(c.base_cent||0):'—'}</td><td style="text-align:right;color:var(--naranja);font-weight:800">${cm?eur(c.comision_cent||0):'—'}</td><td style="text-align:right" class="sub">${x.minutos_medios!=null?x.minutos_medios+' min':'—'}</td></tr>`}).join('')}<tr style="border-top:2px solid var(--borde);font-weight:800"><td>Total</td><td style="text-align:right">${ent}</td><td style="text-align:right">${cm?eur(cm.base_cent):'—'}</td><td style="text-align:right;color:var(--naranja)">${cm?eur(cm.comision_cent):'—'}</td><td></td></tr></tbody></table></div>`:'<p class="sub">Sin entregas en este periodo.</p>'}</div></div>
-   <div class="card" style="align-self:start"><div class="fhh"><h3 class="fh">Por restaurante</h3>${perm.exportar_csv?'<button class="btn sec peq" id="fCsvR">Exportar CSV</button>':''}</div>${f.restaurantes.length?f.restaurantes.map(x=>`<div style="padding:9px 0;border-top:1px solid var(--borde)"><div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:6px"><b>${esc(x.local)}</b><span><b>${eur(x.a_cobrar_cent)}</b> <span class="sub">· ${x.entregas} entregas${x.tarifa_cent!=null?' × '+eur(x.tarifa_cent):' · <span class="chapa r">sin tarifa</span>'}</span></span></div>${finBar(x.a_cobrar_cent*100/maxR)}</div>`).join('')+`<div style="display:flex;justify-content:space-between;padding-top:12px;border-top:2px solid var(--borde);font-weight:800;margin-top:4px"><span>Total</span><span style="color:var(--naranja)">${eur(t.a_cobrar_cent)}</span></div>`:'<p class="sub">Sin entregas en este periodo.</p>'}</div></div>
-  <details style="margin-top:14px"><summary class="lnk" style="display:inline-block;margin-bottom:8px">Ver tabla por día</summary>${tabla(['Día','Entregas','A cobrar'],f.dias.map(x=>[diaTxt(x.dia),x.entregas,eur(x.a_cobrar_cent)]),'Sin datos.')}</details>`;
+  <div class="chips" style="margin:10px 0">${tabsF.map(([k,t])=>`<button class="chip ${k===finTab?'on':''}" data-ft="${k}">${t}</button>`).join('')}</div>
+  ${panel}</div></div>`;
+  document.querySelectorAll('[data-fp]').forEach(d=>d.onclick=()=>{[finDesde,finHasta]=d.dataset.fp.split('|');finVer=true;vFinanzas()});
+  document.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{finTab=b.dataset.ft;vFinanzas()});
+  $('#fAtras').onclick=()=>{finVer=false;vFinanzas()};
+  finRellenar(per);
   const rec=()=>{finDesde=$('#fD').value;finHasta=$('#fH').value;vFinanzas()};
   $('#fD').onchange=rec;$('#fH').onchange=rec;
-  $('#fMes').onclick=()=>{finDesde=ymd(new Date(hoy.getFullYear(),hoy.getMonth(),1));finHasta=ymd(hoy);vFinanzas()};
-  $('#fAnt').onclick=()=>{finDesde=ymd(new Date(hoy.getFullYear(),hoy.getMonth()-1,1));finHasta=ymd(new Date(hoy.getFullYear(),hoy.getMonth(),0));vFinanzas()};
-  $('#fSemA').onclick=()=>{const [l,d]=finSemana(hoy,0);finDesde=ymd(l);finHasta=ymd(d);vFinanzas()};
-  $('#fSemP').onclick=()=>{const [l,d]=finSemana(hoy,-1);finDesde=ymd(l);finHasta=ymd(d);vFinanzas()};
   if($('#fPct'))$('#fPct').onchange=e=>{const v=parseFloat(e.target.value);if(!isFinite(v)||v<0||v>100){aviso('El porcentaje debe estar entre 0 y 100',1);e.target.value=pct;return}localStorage.setItem('fin_pct',String(v));vFinanzas()};
   if($('#fCsvR'))$('#fCsvR').onclick=()=>csv(`finanzas-restaurantes-${finDesde}-a-${finHasta}.csv`,['Restaurante','Entregas','Tarifa (€)','Recargo zona (€)','A cobrar (€)','Tickets (€)'],f.restaurantes.map(x=>[x.local,x.entregas,(x.tarifa_cent||0)/100,(x.recargo_zona_cent||0)/100,x.a_cobrar_cent/100,x.tickets_cent/100]));
   if($('#fCsvP'))$('#fCsvP').onclick=()=>csv(`finanzas-repartidores-${finDesde}-a-${finHasta}.csv`,['Repartidor','Entregas','Base (€)',`Comisión ${pct} % (€)`,'Minutos medios','Tickets (€)'],f.repartidores.map(x=>{const c=cmR[x.id]||{};return [x.nombre,x.entregas,(c.base_cent||0)/100,(c.comision_cent||0)/100,x.minutos_medios,x.tickets_cent/100]}));
@@ -2725,6 +2745,9 @@ async function vAltas(){await({solicitudes:vSolicitudes,documentos:vDocumentos,e
 function chipsAltas(){return `<div class="acciones" style="margin-bottom:16px">${ALTAS.map(([k,t])=>`<button class="chip ${k===sub?'on':''}" data-alta="${k}" onclick="ir('${k}')">${t}<span class="n oculto" style="margin-left:6px;background:var(--naranja);color:#000;border-radius:9px;padding:0 6px;font-size:12px"></span></button>`).join('')}</div>`}
 const conSub=f=>async function(...a){const r=await f.apply(this,a);if(actual==='altas'){$('#main').insertAdjacentHTML('afterbegin',chipsAltas());Object.keys(cnt).forEach(k=>badge(k,cnt[k]))}return r};
 vSolicitudes=conSub(vSolicitudes);vDocumentos=conSub(vDocumentos);vEliminadas=conSub(vEliminadas);
+// Las pestañas Finanzas / Zona de reparto / Zonas se repintan también cuando la propia pantalla se vuelve a dibujar (filtros, periodos)
+const conDn=f=>async function(...a){const r=await f.apply(this,a);if(DINERO_TABS.some(t=>t[0]===actual))dineroTabs();return r};
+vFinanzas=conDn(vFinanzas);vZonaReparto=conDn(vZonaReparto);vZonas=conDn(vZonas);
 
 /* ---------- Buscador global ---------- */
 let cacheBus=null,cacheBusT=0,busT=null;
