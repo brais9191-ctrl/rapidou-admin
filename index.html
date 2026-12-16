@@ -138,6 +138,9 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .pd-p{display:flex;gap:10px;align-items:center;font-size:13px;padding:4px 0}.pd-p i{width:12px;height:12px;border-radius:6px;flex:none}.pd-p .sub{margin-left:auto;text-align:right}
 .pd-r{font-size:13px;line-height:1.6}.pd-r i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px}.pd-r small{color:var(--gris)}
 .pd-ban{margin-top:12px;background:#3A1515;border:1px solid #7D2F2F;border-radius:14px;padding:12px 14px;font-weight:700;color:#FCA5A5}
+
+.cm-chat{display:block;height:calc(100vh - 290px);min-height:420px}.cm-atras{display:none;margin-bottom:10px}.cm .pd-ls{max-height:calc(100vh - 360px)}
+@media(max-width:900px){.cm.ficha .pd-l{display:none}.cm:not(.ficha) .cm-f{display:none}.cm-atras{display:inline-flex}.cm-chat{height:calc(100vh - 340px);min-height:380px}.cm .pd-ls{max-height:none}}
 @media(max-width:900px){.pd-k,.pd-k4{grid-template-columns:1fr 1fr}.pd{grid-template-columns:1fr}.pd-g2{grid-template-columns:1fr}.pd-ls{max-height:340px}}
 .ocl{background:var(--tarjeta);border:1px solid var(--borde);border-radius:20px;max-width:none}
 .ocr-h,.ocr{display:grid;grid-template-columns:130px minmax(160px,1.1fr) minmax(260px,1.8fr) minmax(240px,1.4fr) 330px 190px;gap:24px;align-items:center;padding:22px 22px}.ocr-h{font-size:12px;color:var(--gris);font-weight:700}
@@ -439,10 +442,10 @@ async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new E
 /* Pantallas visibles según el rol (ayuda visual: la seguridad real está en la base de datos) */
 const ROL_OCULTO={coordinador:['finanzas','zonareparto','altas','permisos','equidad','zonas','salud','app','actividad'],atencion:['mapa','crear','curso','repartidores','grupos','restaurantes','altas','finanzas','zonareparto','zonas','actividad','salud','app','permisos','equidad']};
 const pantallaVisible=id=>id==='permisos'?!!perm.principal:!(ROL_OCULTO[perm.rol]||[]).includes(id);
-const GRUPOS=[['Operación',[['resumen','Resumen'],['mapa','Reparto en vivo'],['operaciones','Operaciones'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['cuentas','Cuentas'],['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes']]],['Dinero',[['finanzas','Finanzas'],['zonareparto','Zona de reparto']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+const GRUPOS=[['Operación',[['resumen','Resumen'],['mapa','Reparto en vivo'],['operaciones','Operaciones'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['cuentas','Cuentas'],['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes']]],['Dinero',[['finanzas','Finanzas'],['zonareparto','Zona de reparto']]],['Comunicación',[['comunicacion','Comunicación'],['avisos','Avisos']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 // Iconos del menú (diseño A, 15 dic)
-const ICONOS={resumen:'📊',curso:'🛵',operaciones:'🚨',mapa:'🗺️',crear:'➕',pedidos:'📋',incidencias:'⚠️',repartidores:'🧑‍🦱',grupos:'👥',restaurantes:'🍽️',cuentas:'🗂️',altas:'📄',finanzas:'💶',zonareparto:'📍',chat:'💬',contactos:'🌐',avisos:'📣',reportes:'🚩',feedback:'⭐',permisos:'🔐',equidad:'⚖️',zonas:'🧭',actividad:'🕑',salud:'❤️‍🩹',app:'📱'};
+const ICONOS={resumen:'📊',curso:'🛵',operaciones:'🚨',mapa:'🗺️',crear:'➕',pedidos:'📋',incidencias:'⚠️',repartidores:'🧑‍🦱',grupos:'👥',restaurantes:'🍽️',cuentas:'🗂️',altas:'📄',finanzas:'💶',zonareparto:'📍',comunicacion:'💬',chat:'💬',contactos:'🌐',avisos:'📣',reportes:'🚩',feedback:'⭐',permisos:'🔐',equidad:'⚖️',zonas:'🧭',actividad:'🕑',salud:'❤️‍🩹',app:'📱'};
 const ALTAS=[['solicitudes','Solicitudes'],['documentos','Documentos'],['eliminadas','Eliminadas']];
 let sub='solicitudes';const cnt={};
 let perm={},canal=null,rtT=null;let filtroRep='',soloLinea=true,selRep=null,repMk={},filtroLoc='';let actual='resumen',timer=null,mapa=null,capa=null,reps=[],locs=[],centrado=false;
@@ -476,16 +479,17 @@ function pintarNav(){
 }
 function cerrarMenu(){document.body.classList.remove('menuabierto');$('#side').classList.remove('abierto');$('#velo').classList.remove('on')}
 function ir(id){
+  {const m={chat:'chat',contactos:'web',reportes:'reportes',feedback:'feedback'};if(m[id]){comF=m[id];id='comunicacion'}} // 16 dic: Chat, Contactos web, Reportes y Feedback son una sola bandeja: Comunicación
   if(id==='curso')id='mapa'; // 16 dic: «En curso» y «Mapa de reparto» son una sola pantalla: Reparto en vivo
   if(ALTAS.some(a=>a[0]===id)){gcFil={solicitudes:'solicitudes',documentos:'documentos',eliminadas:'bajas'}[id];gcQ='';id='cuentas'} // rutas antiguas de «Altas y documentos»
   if(id==='altas'){gcFil='atencion';gcQ='';id='cuentas'}
   if(!PESTANAS.some(p=>p[0]===id)||!pantallaVisible(id))id='resumen';
   actual=id;location.hash=id;pintarNav();if(typeof cwPintarGlobo==='function')cwPintarGlobo();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
-  const f={resumen:vResumen,curso:vCurso,operaciones:vOperaciones,crear:vCrear,repartidores:vRepartidores,mapa:vMapaReparto,permisos:vPermisos,equidad:vEquidad,grupos:vGrupos,restaurantes:vRestaurantes,cuentas:vCuentas,altas:vAltas,finanzas:vFinanzas,zonareparto:vZonaReparto,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,chat:vChat,contactos:vContactos,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
+  const f={resumen:vResumen,curso:vCurso,operaciones:vOperaciones,crear:vCrear,repartidores:vRepartidores,mapa:vMapaReparto,permisos:vPermisos,equidad:vEquidad,grupos:vGrupos,restaurantes:vRestaurantes,cuentas:vCuentas,altas:vAltas,finanzas:vFinanzas,zonareparto:vZonaReparto,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,comunicacion:vComunicacion,pedidos:vPedidos,app:vVersion,}[id];
   const run=async()=>{try{if(id==='repartidores'||id==='mapa'||id==='zonas'||id==='zonareparto')await cargarMapa();await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
-  const cada={cuentas:30000,resumen:15000,curso:10000,operaciones:15000,mapa:5000,repartidores:30000,pedidos:15000,reportes:30000,chat:5000,contactos:30000}[id];
+  const cada={cuentas:30000,resumen:15000,curso:10000,operaciones:15000,mapa:5000,repartidores:30000,pedidos:15000,comunicacion:8000}[id];
   if(cada)timer=setInterval(()=>{if(!document.hidden&&!$('#dlg').open)run()},cada);
 }
 
@@ -578,7 +582,8 @@ async function vResumen(){
   document.querySelectorAll('.rs-c[data-ir]').forEach(b=>b.onclick=()=>b.dataset.ir&&ir(b.dataset.ir));
   badge('reportes',r.reportes_abiertos);badge('mapa',r.pedidos_en_curso);
 }
-function badge(id,n){cnt[id]=n;const a=id==='solicitudes'||id==='documentos';const t=a?(cnt.solicitudes||0)+(cnt.documentos||0):n;const e=$('#n-'+(a?'cuentas':id));if(e){e.textContent=t;e.classList.toggle('oculto',!t)}const c=document.querySelector('[data-alta="'+id+'"] .n');if(c){c.textContent=n;c.classList.toggle('oculto',!n)}}
+const COM_IDS=['chat','contactos','reportes','feedback'];
+function badge(id,n){cnt[id]=n;if(COM_IDS.includes(id)){const t=COM_IDS.reduce((a,k)=>a+(cnt[k]||0),0),e=$('#n-comunicacion');if(e){e.textContent=t;e.classList.toggle('oculto',!t)}return}const a=id==='solicitudes'||id==='documentos';const t=a?(cnt.solicitudes||0)+(cnt.documentos||0):n;const e=$('#n-'+(a?'cuentas':id));if(e){e.textContent=t;e.classList.toggle('oculto',!t)}const c=document.querySelector('[data-alta="'+id+'"] .n');if(c){c.textContent=n;c.classList.toggle('oculto',!n)}}
 const EST={solicitado:['Esperando',''],asignado:['Asignado','f'],aceptado:['Aceptado','f'],recogido:['En reparto','f'],entregado:['Entregado','v'],cancelado:['Cancelado','r']};
 const chipZona=x=>x.fuera_zona?`<span class="chapa" style="background:#FF7A1A;color:#fff">FUERA DE ZONA +${eur(x.recargo_zona_cent||0)}</span>`:x.zona_localizada===false&&x.direccion_entrega?'<span class="chapa" style="background:#6b7686;color:#fff" title="No se ha podido situar la calle: se cobró la tarifa base. Revísalo.">CALLE SIN LOCALIZAR</span>':'';
 function tablaPedidos(p){
@@ -2487,7 +2492,7 @@ async function vReportes(){
   document.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const[i,e]=b.dataset.r.split('|');b.disabled=true;try{await rpc('admin_estado_reporte',{p_id:+i,p_estado:e});vReportes()}catch(er){aviso(er.message,1);b.disabled=false}});
 }
 
-async function pendientesBadge(){try{const r=await rpc('admin_resumen');badge('mapa',r.pedidos_en_curso)}catch(e){}try{const h=await rpc('admin_chat_hilos');badge('chat',h.reduce((a,x)=>a+(x.no_leidos||0),0))}catch(e){}try{const cw=await rpc('admin_contactos');badge('contactos',cw.filter(x=>!x.atendido).length)}catch(e){}try{const l=await rpc('admin_pendientes');badge('solicitudes',l.length);return l}catch(e){return []}}
+async function pendientesBadge(){try{const r=await rpc('admin_resumen');badge('mapa',r.pedidos_en_curso)}catch(e){}try{const h=await rpc('admin_chat_hilos');badge('chat',h.reduce((a,x)=>a+(x.no_leidos||0),0))}catch(e){}try{const cw=await rpc('admin_contactos');badge('contactos',cw.filter(x=>!x.atendido).length)}catch(e){}try{const fb=await rpc('admin_feedback');badge('feedback',fb.filter(x=>!x.archivado&&x.estado==='nuevo').length)}catch(e){}try{const rp=await rpc('admin_reportes');badge('reportes',rp.filter(x=>x.estado!=='resuelto').length)}catch(e){}try{const l=await rpc('admin_pendientes');badge('solicitudes',l.length);return l}catch(e){return []}}
 async function enviarCorreoCuenta(id){
   try{const{data,error}=await sb.functions.invoke('correo-cuenta',{body:{id}});if(error)throw error;return data||{}}
   catch(e){return{enviado:false,error:'el servicio de correo no responde'}}
@@ -2572,6 +2577,7 @@ function pintarChatLista(){
   l.innerHTML=chHilos.length?chHilos.map(h=>`<div class="chH ${h.id===chSel?'on':''} ${h.prioridad==='urgente'&&!h.resuelto?'urg':''}" data-ch="${h.id}"><b><span>${esc(h.nombre||'Repartidor')}</span>${h.no_leidos?`<span class="pt">${h.no_leidos}</span>`:''}</b><small>${h.resuelto?'✔ Resuelto · ':''}${h.prioridad==='urgente'&&!h.resuelto?'🚨 ':''}${esc(h.ultimo_texto||'')}</small><small>${h.ultimo_en?horaCh(h.ultimo_en):''}${h.pedido?' · Pedido #'+h.pedido.id:''}</small></div>`).join(''):'<div class="vacio">Sin conversaciones todavía.</div>';
   l.querySelectorAll('[data-ch]').forEach(d=>d.onclick=async()=>{chSel=+d.dataset.ch;chUlt='';pintarChatLista();await pintarChatConv(true)});
 }
+const chatRefresco=()=>actual==='comunicacion'?comRefrescar(true):vChat();
 function horaCh(i){return new Date(i).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
 async function pintarChatConv(forzar){
   const h=chHilos.find(x=>x.id===chSel);if(!h)return;
@@ -2587,12 +2593,109 @@ async function pintarChatConv(forzar){
   $('#chIn').value=borrador;chUlt=firma;
   const m=$('#chM');m.scrollTop=m.scrollHeight;
   $('#chP').querySelectorAll('img[data-f]').forEach(async im=>{const{data}=await sb.storage.from('fotos').createSignedUrl(im.dataset.f,3600);if(data){im.src=data.signedUrl;im.onclick=()=>window.open(data.signedUrl,'_blank')}});
-  const enviar=async t=>{t=(t||'').trim();if(!t)return;try{await rpc('admin_chat_responder',{p_hilo:h.id,p_texto:t});$('#chIn').value='';chUlt='';await vChat()}catch(e){aviso(e.message,1)}};
+  const enviar=async t=>{t=(t||'').trim();if(!t)return;try{await rpc('admin_chat_responder',{p_hilo:h.id,p_texto:t});$('#chIn').value='';chUlt='';await chatRefresco()}catch(e){aviso(e.message,1)}};
   $('#chEnv').onclick=()=>enviar($('#chIn').value);
   $('#chIn').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();enviar($('#chIn').value)}};
   $('#chP').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('#chIn').value=CH_RAP[+b.dataset.q];$('#chIn').focus()});
-  $('#chRes').onclick=async()=>{try{await rpc('admin_chat_resolver',{p_hilo:h.id,p_resuelto:!h.resuelto});chUlt='';await vChat()}catch(e){aviso(e.message,1)}};
-  if(h.no_leidos){try{await rpc('admin_chat_leido',{p_hilo:h.id});h.no_leidos=0;badge('chat',chHilos.reduce((a,x)=>a+(x.no_leidos||0),0));pintarChatLista()}catch(e){}}
+  $('#chRes').onclick=async()=>{try{await rpc('admin_chat_resolver',{p_hilo:h.id,p_resuelto:!h.resuelto});chUlt='';await chatRefresco()}catch(e){aviso(e.message,1)}};
+  if(h.no_leidos){try{await rpc('admin_chat_leido',{p_hilo:h.id});h.no_leidos=0;badge('chat',chHilos.reduce((a,x)=>a+(x.no_leidos||0),0));pintarChatLista();if(actual==='comunicacion')comLista()}catch(e){}}
+}
+
+
+/* ---------- Comunicación: bandeja única (16 dic, opción A) ----------
+   Junta Chat con repartidores, Contactos web, Reportes/sugerencias y Feedback en una lista + ficha.
+   Usa las mismas funciones del servidor de antes (admin_chat_*, admin_contactos, admin_reportes, admin_feedback): no hay SQL nuevo. */
+let comF='todo',comQ='',comSolo=true,comSel=null,comItems=[],comFichaK=null,comFallos=[],comDatos={web:[],rep:[]};
+const COM_T={chat:['💬','Chat'],web:['🌐','Web'],reportes:['🚩','Reporte'],feedback:['⭐','Feedback']};
+const COM_FILTROS=[['todo','Todo'],['chat','Chat'],['web','Web'],['reportes','Reportes'],['feedback','Feedback']];
+async function comCargar(){
+  const R=await Promise.allSettled([rpc('admin_chat_hilos'),rpc('admin_contactos'),rpc('admin_reportes'),rpc('admin_feedback')]);
+  const ok=i=>R[i].status==='fulfilled'?R[i].value:[];
+  comFallos=['Chat','Contactos web','Reportes','Feedback'].filter((_,i)=>R[i].status!=='fulfilled');
+  chHilos=ok(0);comDatos.web=ok(1);comDatos.rep=ok(2);fbLista=ok(3);
+  const L=[];
+  chHilos.forEach(h=>L.push({k:'chat:'+h.id,t:'chat',id:h.id,quien:h.nombre||'Repartidor',txt:(h.resuelto?'✔ ':h.prioridad==='urgente'?'🚨 ':'')+(h.ultimo_texto||'Sin mensajes'),en:h.ultimo_en,pend:!h.resuelto&&(h.no_leidos>0||h.prioridad==='urgente'),urg:h.prioridad==='urgente'&&!h.resuelto,n:h.no_leidos||0}));
+  comDatos.web.forEach(c=>L.push({k:'web:'+c.id,t:'web',id:c.id,quien:c.nombre||'Sin nombre',txt:c.mensaje||'',en:c.creado_en,pend:!c.atendido}));
+  comDatos.rep.forEach(x=>L.push({k:'reportes:'+x.id,t:'reportes',id:x.id,quien:x.autor||'Sin nombre',txt:(TIPOS[x.tipo]||x.tipo)+' · '+(x.mensaje||''),en:x.creado_en,pend:x.estado!=='resuelto'}));
+  fbLista.forEach(x=>L.push({k:'feedback:'+x.id,t:'feedback',id:x.id,quien:x.nombre||FB_ROL[x.rol]||'Anónimo',txt:(FB_TIPO[x.tipo]||'')+' · '+(x.mensaje||''),en:x.creado_en,pend:!x.archivado&&x.estado==='nuevo'}));
+  L.sort((a,b)=>(b.urg|0)-(a.urg|0)||(b.pend|0)-(a.pend|0)||new Date(b.en||0)-new Date(a.en||0));
+  comItems=L;
+  badge('chat',chHilos.reduce((a,x)=>a+(x.no_leidos||0),0));badge('contactos',comDatos.web.filter(c=>!c.atendido).length);
+  badge('reportes',comDatos.rep.filter(x=>x.estado!=='resuelto').length);badge('feedback',fbLista.filter(x=>!x.archivado&&x.estado==='nuevo').length);
+}
+function comVisibles(){
+  const q=comQ.trim().toLowerCase();
+  return comItems.filter(i=>(comF==='todo'||i.t===comF)&&(!comSolo||i.pend||i.k===comSel)&&(!q||(i.quien+' '+i.txt).toLowerCase().includes(q)));
+}
+function comChips(){
+  const pc=t=>comItems.filter(i=>i.pend&&(t==='todo'||i.t===t)).length;
+  $('#cmCh').innerHTML=COM_FILTROS.map(([k,t])=>`<button class="chip ${k===comF?'on':''}" data-cf="${k}">${t}${pc(k)?' '+pc(k):''}</button>`).join('')+`<button class="chip ${comSolo?'on':''}" data-csolo="1">Solo pendientes</button>`;
+  $('#cmCh').querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{comF=b.dataset.cf;comChips();comLista()});
+  $('#cmCh').querySelector('[data-csolo]').onclick=()=>{comSolo=!comSolo;comChips();comLista()};
+}
+function comLista(){
+  const l=$('#cmL');if(!l)return;const v=comVisibles();
+  l.innerHTML=v.length?v.map(i=>`<div class="pd-i ${i.k===comSel?'on':''}" data-cm="${i.k}"><span style="font-size:20px;flex:none" title="${COM_T[i.t][1]}">${COM_T[i.t][0]}</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(i.quien)}</b><span class="sub" style="font-size:12px;white-space:nowrap">${i.en?hace(i.en):''}</span></div><div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(i.txt)}</div></div>${i.n?`<span class="pt">${i.n}</span>`:i.pend?`<span style="width:9px;height:9px;border-radius:5px;flex:none;background:${i.urg?'var(--rojo)':'var(--naranja)'}"></span>`:''}</div>`).join(''):'<p class="sub" style="padding:10px">No hay nada pendiente aquí. 🎉</p>';
+  l.querySelectorAll('[data-cm]').forEach(d=>d.onclick=()=>{comSel=d.dataset.cm;comLista();comFicha(true)});
+}
+function comVolver(){comSel=null;comFichaK=null;document.querySelector('.cm')?.classList.remove('ficha');comLista();$('#cmF').innerHTML='<p class="sub">Elige un mensaje de la lista.</p>'}
+async function comAccion(f,msg){try{await f();if(msg)aviso(msg);await comRefrescar(true)}catch(e){aviso(e.message,1)}}
+async function comFicha(forzar){
+  const c=$('#cmF');if(!c)return;
+  const it=comItems.find(i=>i.k===comSel);
+  if(!it){c.innerHTML='<p class="sub">Elige un mensaje de la lista.</p>';comFichaK=null;return}
+  if(!forzar&&comFichaK===comSel)return;
+  comFichaK=comSel;document.querySelector('.cm').classList.add('ficha');
+  const atras='<button class="btn sec peq cm-atras" id="cmAtras">← Volver a la lista</button>';
+  if(it.t==='chat'){
+    c.innerHTML=atras+'<div class="ch cm-chat"><div class="chP" id="chP" style="height:100%"></div></div>';
+    chSel=it.id;chUlt='';await pintarChatConv(true);
+  }else if(it.t==='web'){
+    const x=comDatos.web.find(y=>y.id===it.id);if(!x)return;
+    c.innerHTML=atras+`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:0"><div style="font-size:22px;font-weight:800">${esc(x.nombre)}</div><div class="sub">Formulario de rapidou.es · ${hora(x.creado_en)} · ${hace(x.creado_en)}</div></div><span class="chapa ${x.atendido?'v':'f'}">${x.atendido?'Atendido':'Nuevo'}</span></div>
+     <div class="pd-c" style="margin-top:12px;font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word">${esc(x.mensaje)}</div>
+     <div class="pd-c" style="margin-top:12px"><div class="sub" style="margin-bottom:6px">Datos</div>${esc(x.perfil||'')} · ${esc(x.motivo||'')}${x.volumen?' · '+esc(x.volumen)+' envíos/día':''}<br>${esc(x.email||'')}${x.telefono?' · '+esc(x.telefono):''}</div>
+     <div class="acciones" style="margin-top:12px"><a class="btn peq" href="mailto:${esc(x.email)}?subject=${encodeURIComponent('RapidOU: tu mensaje')}">Responder por correo</a>${x.telefono?`<a class="btn sec peq" href="tel:${esc(x.telefono)}">Llamar</a>`:''}<button class="btn sec peq" id="cmAt">${x.atendido?'Reabrir':'Marcar atendido'}</button></div>`;
+    $('#cmAt').onclick=()=>comAccion(()=>rpc('admin_contacto_atendido',{p_id:x.id,p_atendido:!x.atendido}));
+  }else if(it.t==='reportes'){
+    const x=comDatos.rep.find(y=>y.id===it.id);if(!x)return;const sug=x.tipo==='sugerencia';
+    c.innerHTML=atras+`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:0"><div style="font-size:22px;font-weight:800">${esc(TIPOS[x.tipo]||x.tipo)}</div><div class="sub">${hora(x.creado_en)} · ${hace(x.creado_en)} · app ${esc(x.app_version||'?')}</div></div><span class="chapa ${x.estado==='resuelto'?'v':'f'}">${esc(sug?ESTADO_SUG[x.estado]:x.estado)}</span></div>
+     <div class="pd-c" style="margin-top:12px;font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(x.mensaje)}</div>
+     <div class="pd-c" style="margin-top:12px"><div class="sub" style="margin-bottom:6px">Quién lo envía</div><b>${esc(x.autor||'')}</b> (${esc(x.cuenta||'')})<br>${esc(x.email||'')}${x.telefono?' · '+esc(x.telefono):''}</div>
+     <div class="acciones" style="margin-top:12px">${x.estado==='abierto'?`<button class="btn sec peq" data-r="en revision">${sug?'En estudio':'En revisión'}</button>`:''}${x.estado!=='resuelto'?`<button class="btn peq" data-r="resuelto">${sug?'Aplicada':'Resuelto'}</button>`:'<button class="btn sec peq" data-r="abierto">Reabrir</button>'}</div>`;
+    c.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>comAccion(()=>rpc('admin_estado_reporte',{p_id:x.id,p_estado:b.dataset.r}),'Estado actualizado'));
+  }else{
+    const x=fbLista.find(y=>y.id===it.id);if(!x)return;const[t,k]=FB_EST[x.estado];
+    c.innerHTML=atras+`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:0"><div style="font-size:22px;font-weight:800">${FB_TIPO[x.tipo]||''}</div><div class="sub">${FB_ROL[x.rol]||''} · ${hora(x.creado_en)} · ${hace(x.creado_en)}</div></div><span class="chapa ${k}">${t}</span></div>
+     <div style="margin:12px 0;font-size:22px">${estrellasTxt(x.valoracion)}</div>
+     <div class="pd-c" style="font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(x.mensaje)}</div>
+     <div class="pd-c" style="margin-top:12px"><div class="sub" style="margin-bottom:6px">Contacto</div>${x.nombre||x.email?`<b>${esc(x.nombre||'Sin nombre')}</b> ${x.email?`<a href="mailto:${esc(x.email)}" style="color:var(--naranja)">${esc(x.email)}</a>`:''}`:'<span class="sub">Anónimo</span>'}</div>
+     <div class="pd-c" style="margin-top:12px"><div class="sub" style="margin-bottom:8px">Estado</div><div class="chips">${Object.entries(FB_EST).map(([v,e])=>`<button class="chip ${v===x.estado?'on':''}" data-fest="${v}">${e[0]}</button>`).join('')}</div></div>
+     <div style="margin-top:12px"><label class="sub">Nota interna (solo la ves tú)</label><textarea id="fbNota" rows="3" style="width:100%;box-sizing:border-box;margin-top:6px;background:#0f0f0f;border:1px solid #3a3a3a;border-radius:10px;color:#fff;padding:10px 12px;font:inherit">${esc(x.nota||'')}</textarea></div>
+     <div class="acciones" style="margin-top:12px"><button class="btn peq" id="fbGuardar">Guardar nota</button><button class="btn sec peq" id="fbArch">${x.archivado?'Sacar del archivo':'Archivar'}</button></div>`;
+    const g=(p,m)=>comAccion(()=>rpc('admin_feedback_actualizar',{p_id:x.id,...p}),m);
+    c.querySelectorAll('[data-fest]').forEach(b=>b.onclick=()=>g({p_estado:b.dataset.fest},'Estado actualizado'));
+    $('#fbGuardar').onclick=()=>g({p_nota:$('#fbNota').value},'Nota guardada');
+    $('#fbArch').onclick=()=>g({p_archivado:!x.archivado},x.archivado?'Sacada del archivo':'Opinión archivada');
+  }
+  const a=$('#cmAtras');if(a)a.onclick=comVolver;
+}
+async function comRefrescar(forzar){
+  await comCargar();
+  if(comSel&&!comItems.some(i=>i.k===comSel))comSel=null;
+  const av=$('#cmAv');if(av)av.innerHTML=comFallos.length?`<p class="err">No se pudo cargar: ${comFallos.join(', ')}. Lo demás sí.</p>`:'';
+  comChips();comLista();
+  if(forzar||comFichaK!==comSel)await comFicha(true);
+  else if(comSel&&comSel.startsWith('chat:'))await pintarChatConv(false); // el chat se actualiza sin pisar lo que estás escribiendo
+}
+async function vComunicacion(){
+  if(!$('#cmL')){
+    $('#main').innerHTML=`<h1>Comunicación</h1><p class="sub">Todo lo que te escriben, en un solo sitio: chat de repartidores, contactos de la web, reportes y opiniones.</p><div id="cmAv"></div>
+     <div class="pd cm"><div class="card pd-l"><input id="cmBus" placeholder="Buscar por nombre o texto" value="${esc(comQ)}"><div class="chips" id="cmCh"></div><div class="pd-ls" id="cmL"></div></div><div class="card pd-d2 cm-f" id="cmF"><p class="sub">Elige un mensaje de la lista.</p></div></div>`;
+    $('#cmBus').oninput=e=>{comQ=e.target.value;comLista()};
+    comFichaK=null;
+    await comRefrescar(true);
+  }else await comRefrescar(false);
 }
 
 /* ---------- Altas y documentos (Solicitudes, Documentos y Eliminadas juntas) ---------- */
@@ -2685,12 +2788,12 @@ async function cwRefrescar(){
   CW.prev={};h.forEach(x=>CW.prev[x.id]=x.no_leidos||0);
   CW.hilos=h;badge('chat',cwTotal());cwPintarGlobo();
   if(CW.abierto)await cwPintarVentana();
-  if(nuevos.length&&actual!=='chat')cwAviso(nuevos.sort((a,b)=>(b.prioridad==='urgente')-(a.prioridad==='urgente'))[0]);
+  if(nuevos.length&&actual!=='comunicacion')cwAviso(nuevos.sort((a,b)=>(b.prioridad==='urgente')-(a.prioridad==='urgente'))[0]);
 }
 function cwPintarGlobo(){
   const g=$('#cwG');if(!g)return;
   const n=cwTotal();
-  g.classList.toggle('oculto',actual==='chat'||!pantallaVisible('chat'));
+  g.classList.toggle('oculto',actual==='comunicacion'||!pantallaVisible('comunicacion'));
   const b=g.querySelector('.cwN');b.textContent=n>99?'99+':n;b.classList.toggle('oculto',!n);
   g.classList.toggle('urg',cwUrgente());
 }
