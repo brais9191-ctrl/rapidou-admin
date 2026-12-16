@@ -300,6 +300,17 @@ details.fs>.fin{padding:0 16px 14px}
 #cwT{position:fixed;right:16px;bottom:84px;z-index:61;width:min(320px,calc(100vw - 32px));background:#222;border-left:5px solid var(--naranja);border-radius:10px;padding:10px 12px;cursor:pointer;box-shadow:0 8px 24px #000c}
 #cwT.urg{border-left-color:var(--rojo);background:#2a1513}
 #cwT small{color:var(--naranja)}
+
+/* Gestión de cuentas: bandeja «qué necesita mi atención» (etapa 1, solo lectura) */
+.gc-tabs{display:flex;gap:6px;margin:12px 0}.gc-tabs button{background:none;border:1px solid var(--borde);color:var(--claro);border-radius:10px;padding:8px 16px;font-weight:700;cursor:pointer}.gc-tabs button.on{background:var(--naranja);border-color:var(--naranja);color:#000}
+.gc-kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.gc-kp div{background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;padding:10px 12px}.gc-kp b{font-size:22px;display:block}.gc-kp span{color:var(--gris);font-size:12px}
+.gc-g{margin-bottom:14px}.gc-g h3{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:8px}.gc-n{background:var(--naranja);color:#000;border-radius:9px;padding:0 8px;font-size:12px;font-weight:800}.gc-n.y{background:#ffc247}.gc-n.r{background:var(--rojo)}
+.gc-it{display:flex;align-items:center;gap:12px;background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;padding:10px 12px;margin-bottom:6px;flex-wrap:wrap}.gc-it .x{flex:1;min-width:180px}.gc-it .x small{display:block;color:var(--gris)}
+.gc-av{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#2a2a2a;color:var(--naranja);font-weight:800}
+.gc-ok{background:#10190f;border:1px solid #1d3a1d;color:var(--ok);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.gc-et{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700;background:#2a2a2a}.gc-et.activa{background:#12261a;color:var(--ok)}.gc-et.pendiente,.gc-et.en_revision{background:#2b2410;color:#ffc247}.gc-et.suspendida{background:#2c1411;color:var(--rojo)}.gc-et.baja{background:#222;color:var(--gris)}
+.gc-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--borde);padding-top:14px;margin-top:6px}.gc-bar input{flex:1;min-width:220px;background:var(--tarjeta);border:1px solid var(--borde);border-radius:10px;padding:9px 12px;color:#fff}
+@media(max-width:800px){.gc-kp{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -369,10 +380,10 @@ async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new E
 /* Pantallas visibles según el rol (ayuda visual: la seguridad real está en la base de datos) */
 const ROL_OCULTO={coordinador:['finanzas','zonareparto','altas','permisos','equidad','zonas','salud','app','actividad'],atencion:['mapa','crear','curso','repartidores','grupos','restaurantes','altas','finanzas','zonareparto','zonas','actividad','salud','app','permisos','equidad']};
 const pantallaVisible=id=>id==='permisos'?!!perm.principal:!(ROL_OCULTO[perm.rol]||[]).includes(id);
-const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['operaciones','Operaciones'],['mapa','Mapa de reparto'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas'],['zonareparto','Zona de reparto']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+const GRUPOS=[['Operación',[['resumen','Resumen'],['curso','En curso'],['operaciones','Operaciones'],['mapa','Mapa de reparto'],['crear','Crear pedido'],['pedidos','Pedidos'],['incidencias','Incidencias']]],['Personas',[['cuentas','Gestión de cuentas'],['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes'],['altas','Altas y documentos']]],['Dinero',[['finanzas','Finanzas'],['zonareparto','Zona de reparto']]],['Comunicación',[['chat','Chat'],['contactos','Contactos web'],['avisos','Avisos'],['reportes','Reportes'],['feedback','Feedback']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 // Iconos del menú (diseño A, 15 dic)
-const ICONOS={resumen:'📊',curso:'🛵',operaciones:'🚨',mapa:'🗺️',crear:'➕',pedidos:'📋',incidencias:'⚠️',repartidores:'🧑‍🦱',grupos:'👥',restaurantes:'🍽️',altas:'📄',finanzas:'💶',zonareparto:'📍',chat:'💬',contactos:'🌐',avisos:'📣',reportes:'🚩',feedback:'⭐',permisos:'🔐',equidad:'⚖️',zonas:'🧭',actividad:'🕑',salud:'❤️‍🩹',app:'📱'};
+const ICONOS={resumen:'📊',curso:'🛵',operaciones:'🚨',mapa:'🗺️',crear:'➕',pedidos:'📋',incidencias:'⚠️',repartidores:'🧑‍🦱',grupos:'👥',restaurantes:'🍽️',cuentas:'🗂️',altas:'📄',finanzas:'💶',zonareparto:'📍',chat:'💬',contactos:'🌐',avisos:'📣',reportes:'🚩',feedback:'⭐',permisos:'🔐',equidad:'⚖️',zonas:'🧭',actividad:'🕑',salud:'❤️‍🩹',app:'📱'};
 const ALTAS=[['solicitudes','Solicitudes'],['documentos','Documentos'],['eliminadas','Eliminadas']];
 let sub='solicitudes';const cnt={};
 let perm={},canal=null,rtT=null;let filtroRep='',soloLinea=true,selRep=null,repMk={},filtroLoc='';let actual='resumen',timer=null,mapa=null,capa=null,reps=[],locs=[],centrado=false;
@@ -410,7 +421,7 @@ function ir(id){
   if(!PESTANAS.some(p=>p[0]===id)||!pantallaVisible(id))id='resumen';
   actual=id;location.hash=id==='altas'?sub:id;pintarNav();if(typeof cwPintarGlobo==='function')cwPintarGlobo();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
-  const f={resumen:vResumen,curso:vCurso,operaciones:vOperaciones,crear:vCrear,repartidores:vRepartidores,mapa:vMapaReparto,permisos:vPermisos,equidad:vEquidad,grupos:vGrupos,restaurantes:vRestaurantes,altas:vAltas,finanzas:vFinanzas,zonareparto:vZonaReparto,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,chat:vChat,contactos:vContactos,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
+  const f={resumen:vResumen,curso:vCurso,operaciones:vOperaciones,crear:vCrear,repartidores:vRepartidores,mapa:vMapaReparto,permisos:vPermisos,equidad:vEquidad,grupos:vGrupos,restaurantes:vRestaurantes,cuentas:vCuentas,altas:vAltas,finanzas:vFinanzas,zonareparto:vZonaReparto,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,chat:vChat,contactos:vContactos,pedidos:vPedidos,reportes:vReportes,feedback:vFeedback,app:vVersion,}[id];
   const run=async()=>{try{if(id==='repartidores'||id==='mapa'||id==='zonas'||id==='zonareparto')await cargarMapa();await f()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
   const cada={altas:sub==='solicitudes'?15000:0,resumen:15000,curso:10000,operaciones:15000,mapa:5000,repartidores:30000,pedidos:15000,reportes:30000,chat:5000,contactos:30000}[id];
@@ -1197,6 +1208,58 @@ async function elegirDlg(titulo,opciones,vacio){
     d.onclose=()=>res(null);
   });
 }
+
+/* ---------- Gestión de cuentas · etapa 1 (solo lectura; las acciones llegan en la etapa 2) ---------- */
+let gcL=[],gcTab='restaurante',gcQ='',gcEst='todos',gcTodas=false;
+const GC_EST={pendiente:'Pendiente',en_revision:'En revisión',activa:'Activa',suspendida:'Suspendida',baja:'Baja'};
+const gcNom=x=>x.tipo==='restaurante'?(x.local||nombre(x)||x.email):(nombre(x)||x.email||'Sin nombre');
+const gcSin30=x=>x.estado==='activa'&&(!x.ultimo_acceso||Date.now()-new Date(x.ultimo_acceso)>30*864e5);
+const gcFecha=iso=>iso?new Date(iso).toLocaleDateString('es-ES'):'—';
+const gcAcc=x=>x.ultimo_acceso?hace(x.ultimo_acceso):'nunca ha entrado';
+// Lleva a la pantalla donde ya se resuelve cada cosa (no se duplican acciones)
+function gcIr(a,id){
+  if(a==='ficha'){const x=gcL.find(c=>c.id===id);if(!x)return;
+    if(x.estado==='baja'){ir('eliminadas');return}
+    if(x.tipo==='repartidor'){selRep=id;ir('repartidores')}else{selLoc=id;ir('restaurantes')}}
+  else if(a==='solicitudes')ir('solicitudes');
+  else if(a==='documentos')ir('documentos')}
+async function vCuentas(){
+  gcL=await rpc('admin_gestion_cuentas');if(actual!=='cuentas')return;
+  if(!$('#gcCuerpo')){
+    $('#main').innerHTML=`<h1>Gestión de cuentas</h1><div class="sub">Lo que necesita tu atención y todas las cuentas. De momento solo lectura: aprobar, validar y deshabilitar se hacen en sus pantallas.</div>
+    <div class="gc-tabs" id="gcTabs"></div><div class="gc-kp" id="gcKp"></div><div id="gcCuerpo"></div>`}
+  gcPintar()}
+function gcPintar(){
+  const mias=gcL.filter(x=>x.tipo===gcTab),n=e=>mias.filter(x=>x.estado===e).length;
+  $('#gcTabs').innerHTML=[['restaurante','Restaurantes'],['repartidor','Repartidores']].map(([k,t])=>`<button class="${gcTab===k?'on':''}" data-k="${k}">${t} ${gcL.filter(x=>x.tipo===k&&x.estado!=='baja').length}</button>`).join('');
+  $('#gcTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{gcTab=b.dataset.k;gcEst='todos';gcPintar()});
+  $('#gcKp').innerHTML=[[mias.length,'Total de cuentas'],[n('activa'),'Activas'],[n('pendiente')+n('en_revision'),'Pendientes o en revisión'],[n('suspendida'),'Suspendidas']].map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join('');
+  const fila=(x,txt,btns)=>`<div class="gc-it"><span class="gc-av">${inicial(gcNom(x))}</span><div class="x"><b>${esc(gcNom(x))}</b><small>${txt}</small></div>${btns}</div>`;
+  const bFicha=x=>`<button class="btn sec peq" data-gc="ficha" data-id="${esc(x.id)}">Ver ficha</button>`;
+  const grupos=[
+    ['Pendientes de aprobar','y',mias.filter(x=>x.estado==='pendiente'),x=>fila(x,`Solicitó el alta ${hace(x.creado_en)}`,`<button class="btn peq" data-gc="solicitudes">Revisar solicitud</button>`+bFicha(x))],
+    ['En revisión (foto o documento por validar)','y',mias.filter(x=>x.estado==='en_revision'),x=>fila(x,x.motivo_revision==='foto'?'Foto de perfil nueva por aprobar':'Documento subido sin verificar',`<button class="btn peq" data-gc="${x.motivo_revision==='foto'?'solicitudes':'documentos'}">Validar</button>`+bFicha(x))],
+    ['Suspendidas (deshabilitadas)','r',mias.filter(x=>x.estado==='suspendida'),x=>fila(x,`Último acceso: ${gcAcc(x)}`,bFicha(x))],
+    ['Sin entrar en 30 días','',mias.filter(gcSin30),x=>fila(x,`Último acceso: ${gcAcc(x)}`,bFicha(x))]
+  ].filter(g=>g[2].length);
+  const hay=grupos.length;
+  const pend=mias.filter(x=>['pendiente','en_revision','suspendida'].includes(x.estado)||gcSin30(x)).length;
+  let h=hay?`<div class="sub" style="margin-bottom:10px">Hoy: ${pend} ${pend===1?'cuenta necesita':'cuentas necesitan'} una decisión</div>`+grupos.map(([t,c,l,f])=>`<div class="gc-g"><h3><span class="gc-n ${c}">${l.length}</span>${t}</h3>${l.map(f).join('')}</div>`).join(''):`<div class="gc-ok">✅ Todo al día: ninguna cuenta necesita atención.</div>`;
+  h+=`<div class="gc-bar"><input id="gcQ" placeholder="Buscar por nombre, correo o teléfono" value="${esc(gcQ)}"><button class="btn sec" id="gcVer">${gcTodas||gcQ?'Ocultar la lista':'Ver las '+mias.length+' cuentas'}</button></div><div id="gcTabla"></div>`;
+  $('#gcCuerpo').innerHTML=h;
+  $('#gcCuerpo').querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>gcIr(b.dataset.gc,b.dataset.id));
+  $('#gcQ').oninput=e=>{gcQ=e.target.value;gcTabla(mias)};
+  $('#gcVer').onclick=()=>{gcTodas=!(gcTodas||gcQ);if(!gcTodas)gcQ='';gcPintar()};
+  gcTabla(mias)}
+function gcTabla(mias){
+  const caja=$('#gcTabla');if(!caja)return;
+  if(!(gcTodas||gcQ.trim())){caja.innerHTML='';return}
+  const q=gcQ.trim().toLowerCase();
+  const l=mias.filter(x=>(gcEst==='todos'||x.estado===gcEst)&&(!q||[gcNom(x),x.email,x.telefono,nombre(x)].some(v=>String(v||'').toLowerCase().includes(q))));
+  const chips=['todos',...Object.keys(GC_EST)].map(k=>`<button class="chip${gcEst===k?' on':''}" data-e="${k}">${k==='todos'?'Todas':GC_EST[k]} ${k==='todos'?mias.length:mias.filter(x=>x.estado===k).length}</button>`).join('');
+  caja.innerHTML=`<div class="chips" style="margin:12px 0">${chips}</div>`+(l.length?`<table><thead><tr><th>Cuenta</th><th>Correo</th><th>Teléfono</th><th>Estado</th><th>Alta</th><th>Última actividad</th><th></th></tr></thead><tbody>${l.map(x=>`<tr><td><b>${esc(gcNom(x))}</b></td><td>${esc(x.email||'—')}</td><td>${esc(x.telefono||'—')}</td><td><span class="gc-et ${x.estado}">${GC_EST[x.estado]}</span>${x.en_linea?' <span class="gc-et activa">en línea</span>':''}</td><td>${gcFecha(x.creado_en)}</td><td>${gcAcc(x)}</td><td><button class="btn sec peq" data-gc="ficha" data-id="${esc(x.id)}">Ver ficha</button></td></tr>`).join('')}</tbody></table>`:'<div class="sub" style="padding:18px;text-align:center">Ninguna cuenta coincide.</div>');
+  caja.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{gcEst=b.dataset.e;gcTabla(mias)});
+  caja.querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>gcIr(b.dataset.gc,b.dataset.id))}
 async function vGrupos(){
   $('#main').innerHTML=`<h1>Grupos de repartidores</h1><p class="sub cm" style="margin-bottom:12px">Un grupo reúne repartidores que atienden primero ciertos locales. Reciben antes la oferta (45 s, con las reglas de siempre) y siguen repartiendo para los demás. Solo lo ves tú; el repartidor no lo ve.</p><div id="grW"><p class="sub">Cargando…</p></div>`;
   await pintarGrupos();
