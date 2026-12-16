@@ -77,6 +77,12 @@ dialog{background:var(--tarjeta);color:#fff;border:1px solid var(--borde);border
 dialog::backdrop{background:rgba(0,0,0,.7)}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form .ancho{grid-column:1/-1}
 .tmask{-webkit-text-security:disc;text-security:disc}
+/* Selector desplegable (Restaurantes y Repartidores): la lista se abre solo al pulsar */
+.dd1{grid-template-columns:1fr!important;gap:14px}.dd1 .re-l{max-width:680px;position:relative}.dd-w{position:relative;max-width:680px}
+.dd-b{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:#141417;border:1px solid var(--naranja);border-radius:14px;padding:10px 12px;color:#fff;cursor:pointer;font:inherit;min-height:56px}
+.dd-b .car{margin-left:auto;color:var(--naranja);font-size:18px}.dd-open>.dd-b .car{transform:rotate(180deg)}
+.dd-m{display:none;position:absolute;left:0;right:0;z-index:60;background:#171717;border:1px solid var(--naranja);border-radius:14px;padding:6px;box-shadow:0 12px 32px #000c;max-height:55vh;overflow:auto;margin-top:6px;flex-direction:column;gap:4px;min-height:0}
+.re-l>.dd-m{left:14px;right:14px}.dd-open>.dd-m{display:flex}
 .err{color:var(--rojo)}.aviso{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#fff;color:#000;padding:10px 18px;border-radius:12px;font-weight:600;z-index:3000;box-shadow:0 6px 24px #000a}
 .aviso.e{background:var(--rojo);color:#fff}
 .barra{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.barra input{max-width:280px}
@@ -1074,9 +1080,10 @@ async function vRepartidores(){
     $('#main').innerHTML=`<h1>Repartidores</h1><div class="sub" id="rlSub"></div><div id="rlAviso"></div>
     <div class="rl-bar cm"><input id="rlBus" type="search" placeholder="Buscar por nombre, teléfono, correo o matrícula…" value="${esc(filtroRep)}" autocomplete="off"><button class="btn" id="rlNuevo">+ Nueva cuenta</button></div>
     <div class="chips cm" id="rlF"></div>
-    <div class="rl cm"><div class="card rl-l" id="rlLista"></div><div class="card rl-f" id="rlFicha"></div></div>`;
+    <div class="rl cm dd1" style="grid-template-columns:1fr"><div class="dd-w" id="rlW"><button type="button" class="dd-b" id="rlSel" aria-haspopup="listbox"></button><div class="card rl-l dd-m" id="rlLista"></div></div><div class="card rl-f" id="rlFicha"></div></div>`;
     $('#rlNuevo').onclick=()=>nuevaCuenta('repartidor');
-    $('#rlBus').oninput=e=>{filtroRep=e.target.value;pintarLista()};
+    $('#rlBus').oninput=e=>{filtroRep=e.target.value;$('#rlW').classList.add('dd-open');pintarLista()};
+    $('#rlSel').onclick=()=>$('#rlW').classList.toggle('dd-open');
   }
   pintarLista();
 }
@@ -1093,9 +1100,11 @@ function pintarLista(){
   const sc=$('#rlLista').scrollTop;
   $('#rlLista').innerHTML=l.length?l.map(r=>`<div class="rl-i ${r.id===selRep?'on':''} ${r.activo?'':'off'}" data-rs="${r.id}"><span class="av"${fotoAttr(r.foto_ruta)}>${inicial(nombre(r))}</span><div style="flex:1;min-width:0"><b>${esc(nombre(r)||'Sin nombre')}</b><div class="sub">${esc([r.moto,hace(r.ubicacion_en)].filter(Boolean).join(' · '))}</div></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${estConex(r)}${estCuenta(r)}</div></div>`).join(''):'<p class="sub">No hay repartidores con ese filtro.</p>';
   $('#rlLista').scrollTop=sc;
+  const rs=l.find(r=>r.id===selRep);
+  $('#rlSel').innerHTML=rs?`<span class="av">${inicial(nombre(rs))}</span><div style="flex:1;min-width:0"><b>${esc(nombre(rs)||'Sin nombre')}</b><div class="sub">${l.length} de ${reps.length} · pulsa para cambiar</div></div><span class="car">▾</span>`:'<span style="flex:1">Elegir repartidor</span><span class="car">▾</span>';
   pintarFichaRep();
   document.querySelectorAll('#rlF [data-rf]').forEach(b=>b.onclick=()=>{repFil=b.dataset.rf;pintarLista()});
-  $('#rlLista').querySelectorAll('[data-rs]').forEach(d=>d.onclick=()=>{selRep=d.dataset.rs;pintarLista();if(window.innerWidth<900)$('#rlFicha').scrollIntoView({behavior:'smooth'})});
+  $('#rlLista').querySelectorAll('[data-rs]').forEach(d=>d.onclick=()=>{selRep=d.dataset.rs;$('#rlW').classList.remove('dd-open');pintarLista()});
   cargarFotos($('.rl'));
 }
 function pintarFichaRep(){
@@ -1379,14 +1388,17 @@ function adminCreado(x,titulo){
 
 /* ---------- Restaurantes ---------- */
 let selLoc=null,fLoc='todos',loMapa=null;
+document.addEventListener('click',e=>{document.querySelectorAll('.dd-open').forEach(w=>{if(!w.contains(e.target)&&!e.target.closest('#buscar,#rlBus'))w.classList.remove('dd-open')})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.dd-open').forEach(w=>w.classList.remove('dd-open'))});
 const iniciales=n=>{const p=String(n||'?').split(/\s+/).filter(w=>w.length>2);return((p[0]||n||'?')[0]+(p[1]?p[1][0]:'')).toUpperCase()};
 const pendiente=v=>!v||/pendiente/i.test(v);
 async function vRestaurantes(){
   locs=await rpc('admin_restaurantes');
   $('#main').innerHTML=`<h1>Restaurantes</h1><p class="sub">Elige un local de la lista para ver y gestionar todo desde la misma pantalla.</p>
-  <div class="re"><div class="card re-l"><input id="buscar" type="search" autocomplete="off" placeholder="Buscar por nombre, dirección, teléfono o correo…" value="${esc(filtroLoc)}"><div class="chips" id="reF" style="margin:10px 0"></div><div id="lista" class="re-lista"></div><button class="btn peq" id="nuevo" style="margin-top:12px">+ Nueva cuenta</button></div><div class="card re-d" id="reDet"></div></div>`;
+  <div class="re dd1"><div class="card re-l" id="reCard"><input id="buscar" type="search" autocomplete="off" placeholder="Buscar por nombre, dirección, teléfono o correo…" value="${esc(filtroLoc)}"><div class="chips" id="reF" style="margin:10px 0"></div><button type="button" class="dd-b" id="reSel" aria-haspopup="listbox"></button><div id="lista" class="re-lista dd-m"></div><button class="btn peq" id="nuevo" style="margin-top:12px">+ Nueva cuenta</button></div><div class="card re-d" id="reDet"></div></div>`;
   $('#nuevo').onclick=()=>nuevaCuenta('restaurante');
-  $('#buscar').oninput=e=>{filtroLoc=e.target.value;pintarLoc()};
+  $('#buscar').oninput=e=>{filtroLoc=e.target.value;$('#reCard').classList.add('dd-open');pintarLoc()};
+  $('#reSel').onclick=()=>$('#reCard').classList.toggle('dd-open');
   $('#reF').onclick=e=>{const b=e.target.closest('[data-f]');if(b){fLoc=b.dataset.f;pintarLoc()}};
   pintarLoc();
 }
@@ -1398,7 +1410,9 @@ function pintarLoc(){
   const l=base.filter(x=>fLoc==='sinubi'?x.lat==null:fLoc==='off'?!x.activo:true);
   if(!l.find(x=>x.id===selLoc))selLoc=l.length?l[0].id:null;
   $('#lista').innerHTML=l.length?l.map(x=>`<div class="re-i ${x.id===selLoc?'on':''} ${x.activo?'':'off'}" data-sel="${x.id}"><span class="rav">${esc(iniciales(x.local||nombre(x)))}</span><div style="flex:1;min-width:0"><div class="re-n">${esc(x.local||nombre(x))}</div><div class="sub">${x.pedidos_mes} pedidos · ${x.tarifa_cent!=null?eur(x.tarifa_cent):'sin tarifa'}</div></div>${x.activo?'':'<span class="chapa r">Off</span>'}${x.lat==null?'<span class="re-p" title="Sin ubicación en el mapa"></span>':''}</div>`).join(''):'<p class="sub">No hay restaurantes con ese filtro.</p>';
-  $('#lista').querySelectorAll('[data-sel]').forEach(d=>d.onclick=()=>{selLoc=d.dataset.sel;pintarLoc();if(window.innerWidth<900)$('#reDet').scrollIntoView({behavior:'smooth',block:'start'})});
+  const xs=l.find(x=>x.id===selLoc);
+  $('#reSel').innerHTML=xs?`<span class="rav">${esc(iniciales(xs.local||nombre(xs)))}</span><div style="flex:1;min-width:0"><div class="re-n">${esc(xs.local||nombre(xs))}</div><div class="sub">${l.length} de ${locs.length} · pulsa para cambiar</div></div><span class="car">▾</span>`:'<span style="flex:1">Elegir restaurante</span><span class="car">▾</span>';
+  $('#lista').querySelectorAll('[data-sel]').forEach(d=>d.onclick=()=>{selLoc=d.dataset.sel;$('#reCard').classList.remove('dd-open');pintarLoc()});
   pintarDet();
 }
 async function pintarDet(){
@@ -1816,7 +1830,7 @@ async function vEliminadas(){
 }
 
 /* ---------- Edición ---------- */
-const campo=(id,t,v,tipo='text',ancho)=>`<label class="${ancho?'ancho':''}">${t}<input id="${id}" type="${tipo}" ${tipo==='number'?'step="any"':''} value="${esc(v??'')}"></label>`;
+const campo=(id,t,v,tipo='text',ancho)=>`<label class="${ancho?'ancho':''}">${t}<input id="${id}" type="${tipo}" autocomplete="${id==='eW'?'new-password':'off'}" data-lpignore="true" ${tipo==='number'?'step="any"':''} value="${esc(v??'')}"></label>`;
 const val=id=>$('#'+id).value.trim();
 const num=id=>{const v=val(id).replace(',','.');return v===''?null:Number(v)};
 function abrir(titulo,html,guardar){
