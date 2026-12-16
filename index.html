@@ -171,6 +171,21 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .rt-i .av,.rt-d .av{width:38px;height:38px;border-radius:19px;background:#2A1A0D;color:var(--naranja);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
 .rt-mas{padding:10px 12px;font-size:13px;font-weight:800;color:var(--naranja);cursor:pointer}.rt-d{background:#141417;border:1px solid var(--borde);border-radius:14px;padding:12px}.rt-d .rep{display:flex;gap:10px;align-items:center}
 @media(max-width:900px){.rt{grid-template-columns:1fr}.rt-l{height:auto;max-height:none}.rt-l #lista{max-height:340px}}
+/* Mapa de reparto, opción B (16 dic) */
+.mb{position:relative}.mb #mapa{height:calc(100vh - 110px)!important;min-height:480px;border-radius:14px;margin:0}
+.mfl{position:absolute;z-index:5;background:rgba(23,23,23,.96);border:1px solid var(--borde);border-radius:14px;box-shadow:0 8px 30px #000a}
+#mBar{left:12px;top:12px;max-width:calc(100% - 200px);padding:8px 10px;display:flex;gap:8px;align-items:center;overflow-x:auto}#mBar .chip{white-space:nowrap;height:38px;flex:none}
+.mp{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:#aaa}.mp.v{background:var(--ok)}.mp.n{background:var(--naranja)}.mp.g{background:#777}.mp.r{background:var(--rojo)}
+/* el zoom queda debajo de «Capas» */.mb .leaflet-top.leaflet-right{margin-top:58px}
+#mCap{right:12px;top:12px;padding:10px 12px;font-size:14px}#mCap summary{cursor:pointer;font-weight:800}#mCap label{display:block;margin-top:8px;cursor:pointer}
+#mCard{left:12px;bottom:12px;width:min(780px,calc(100% - 24px));padding:14px}
+.mc-h{display:flex;gap:10px;align-items:center;justify-content:space-between}.mc-h b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc-x{background:none;border:0;color:var(--gris);font-size:18px;cursor:pointer;min-width:40px;min-height:40px}
+.mc-t{color:var(--claro);font-size:14px;margin:8px 0 10px}
+.mLoc{width:28px;height:28px;border-radius:8px;background:#fff;display:grid;place-items:center;font-size:15px;box-shadow:0 2px 6px #0008}.mLoc.on{outline:3px solid var(--naranja)}
+.mEnt{width:22px;height:22px;border-radius:50%;background:var(--naranja);border:3px solid #fff;box-sizing:border-box;box-shadow:0 2px 6px #0008}.mEnt.sin{background:var(--rojo)}.mEnt.on{outline:3px solid #fff;outline-offset:2px}
+.pinC.libre .pinC-f{border-color:var(--ok)}.pinC.libre:after{background:var(--ok)}
+@media(max-width:768px){.mb #mapa{height:calc(100vh - 150px)!important}#mBar{max-width:calc(100% - 96px)}#mCap{padding:8px 10px}#mCard{left:6px;bottom:6px;width:calc(100% - 12px)}.mc-h b{white-space:normal}}
 .fin-k{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}.fin-g{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
 .fh{margin:0 0 8px;font-size:15px}.fhh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.fhh .fh{margin:0}
 .fban{background:linear-gradient(90deg,rgba(255,122,26,.22),rgba(255,122,26,.05));border:1px solid var(--naranja);border-radius:12px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.fban-v{font-size:30px;font-weight:800;color:var(--naranja)}
@@ -1023,56 +1038,152 @@ async function vCrear(){
   pintarRes();estado();pintarMapa();
 }
 
+/* ---------- Mapa de reparto (opción B, 16 dic): mapa grande con paneles flotantes ----------
+   Pinta repartidores, locales y entregas (aproximadas) de los pedidos en curso, y la ruta real del pedido elegido.
+   Solo lectura salvo los botones de asignar/reasignar, que usan las mismas funciones que En curso.
+   No hay SQL ni Edge nuevos: usa admin_repartidores, admin_pedidos_en_curso, entrega_aproximada (1_60) y ruta-pedido (1.49). */
+let mCurso=[],mF='todos',mCapas={rep:true,loc:true,ruta:true},selPed=null,mDest={},mRuta={},mTrazo=null,mUlt=0;
+const mEstadoRep=r=>{const viejo=!r.ubicacion_en||(Date.now()-new Date(r.ubicacion_en))>180000;return viejo?'senal':(r.pedidos_en_curso||0)>0?'ocupado':'libre'};
+const mMin=(a,b)=>Math.max(0,Math.round((new Date(b)-new Date(a))/60000));
 async function vMapaReparto(){
-  reps=await rpc('admin_repartidores');
+  const[a,b]=await Promise.all([rpc('admin_repartidores'),rpc('admin_pedidos_en_curso').catch(()=>[])]);
+  reps=a;mCurso=b;mUlt=Date.now();
   if(actual!=='mapa')return;
   if(!$('#mapa')||!capa){
-    if(mapa){try{mapa.remove()}catch(e){}mapa=null;capa=null}
-    $('#main').innerHTML=`<h1><span class="vivo"></span>Mapa de reparto</h1><div class="sub" style="margin-bottom:12px">En directo, se actualiza cada 5 segundos. Naranja: en línea · Gris: sin señal reciente (más de 3 min). Pulsa un repartidor para ver su tarjeta.</div><div class="rt cm"><div id="mapa"></div><div class="card rt-l"><div style="display:flex;gap:8px"><input id="buscar" placeholder="Buscar repartidor…" value="${esc(filtroRep)}"></div><div id="repF" class="chips"></div><div id="lista"></div><div id="repDet"></div></div></div>`;
-    $('#buscar').oninput=e=>{filtroRep=e.target.value;pintarRep()};
-    if(typeof L==='undefined'){$('#mapa').innerHTML='<p class="sub" style="padding:20px">No se pudo cargar el mapa (revisa tu conexión o desactiva el bloqueador de contenido). La lista de abajo sigue funcionando.</p>';pintarRep();return}
+    if(mapa){try{mapa.remove()}catch(e){}mapa=null;capa=null;mTrazo=null}
+    $('#main').innerHTML=`<div class="mb"><div id="mapa"></div><div id="mBar" class="mfl"></div><details id="mCap" class="mfl"><summary>Capas</summary><label><input type="checkbox" data-c="rep" ${mCapas.rep?'checked':''}> Repartidores</label><label><input type="checkbox" data-c="loc" ${mCapas.loc?'checked':''}> Locales y entregas</label><label><input type="checkbox" data-c="ruta" ${mCapas.ruta?'checked':''}> Ruta del pedido elegido</label></details><div id="mCard" class="mfl oculto"></div></div>`;
+    if(typeof L==='undefined'){$('#mapa').innerHTML='<p class="sub" style="padding:20px">No se pudo cargar el mapa (revisa tu conexión o desactiva el bloqueador de contenido). Puedes seguir usando En curso y Repartidores.</p>';return}
     try{
-      mapa=L.map('mapa').setView([42.3358,-7.8639],13);
+      mapa=L.map('mapa',{zoomControl:false}).setView([42.3358,-7.8639],13);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(mapa);
-      capa=L.layerGroup().addTo(mapa);centrado=false;
+      L.control.zoom({position:'topright'}).addTo(mapa);
+      capa=L.layerGroup().addTo(mapa);mTrazo=L.layerGroup().addTo(mapa);centrado=false;
       setTimeout(()=>{try{mapa&&mapa.invalidateSize()}catch(e){}},200);
-    }catch(e){mapa=null;capa=null;pintarRep();return}
+    }catch(e){mapa=null;capa=null;return}
+    mapa.on('click',()=>{if(selPed||selRep){selPed=null;selRep=null;pintarMapaB();pintarTrazo()}});
+    $('#mBar').onclick=e=>{const c=e.target.closest('[data-mf]');if(!c)return;mF=c.dataset.mf;pintarMapaB()};
+    $('#mCap').onchange=e=>{const k=e.target.dataset.c;if(!k)return;mCapas[k]=e.target.checked;pintarMapaB();pintarTrazo()};
+    $('#mCard').onclick=mCardClick;
   }
-  if(!capa){pintarRep();return}
-  capa.clearLayers();repMk={};const pts=[];
-  reps.forEach(r=>{if(!r.en_linea||r.lat==null||r.lng==null)return;
-    const viejo=!r.ubicacion_en||(Date.now()-new Date(r.ubicacion_en))>180000;pts.push([r.lat,r.lng]);
-    const np=r.pedidos_en_curso||0;
-    const mk=L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',html:`<div class="pinC ${viejo?'viejo':''}"><span class="pinC-f"${fotoAttr(r.foto_ruta)}>${inicial(r.nombre)}</span>${np?`<b class="pinC-n">${np}</b>`:''}</div>`,iconSize:[52,66],iconAnchor:[26,64],popupAnchor:[0,-60]})})
-     .bindPopup(`<b>${esc(nombre(r))}</b><br>${esc(r.moto||'')} ${esc(r.matricula||'')}<br>Posición: ${hace(r.ubicacion_en)}`).addTo(capa);
-    mk.on('click',()=>{selRep=r.id;pintarRep()});repMk[r.id]=mk});
-  cargarFotos($('#mapa'));
-  if(!centrado&&pts.length){mapa.fitBounds(pts,{padding:[50,50],maxZoom:15});centrado=true}
-  pintarRep();
+  if(!capa)return;
+  if(selPed&&!mCurso.some(x=>x.id===selPed))selPed=null; // el pedido ya no está en curso
+  pintarMapaB();pintarTrazo();
 }
-function pintarRep(){
-  if(!$('#lista'))return;
-  const q=filtroRep.toLowerCase();
-  const base=reps.filter(r=>!q||[nombre(r),r.telefono,r.email,r.matricula,r.moto].join(' ').toLowerCase().includes(q));
-  const en=reps.filter(r=>r.en_linea).length,desc=base.filter(r=>!r.en_linea).length;
-  const l=base.filter(r=>!soloLinea||r.en_linea);
-  const sc=$('#lista').scrollTop;
-  $('#repF').innerHTML=`<button class="chip ${soloLinea?'on':''}" data-f="on">En línea · ${en}</button><button class="chip ${soloLinea?'':'on'}" data-f="todos">Todos · ${reps.length}</button>`;
-  const est=r=>!r.activo?'<span class="chapa r">Deshabilitado</span>':r.en_linea?'<span class="chapa v">En línea</span>':'<span class="chapa">Desconectado</span>';
-  $('#lista').innerHTML=(l.length?l.map(r=>`<div class="rt-i ${r.id===selRep?'on':''} ${r.activo?'':'off'}" data-sel="${r.id}"><span class="av"${fotoAttr(r.foto_ruta)}>${inicial(nombre(r))}</span><div style="flex:1;min-width:0"><b>${esc(nombre(r))}</b><div class="sub">${r.entregados_hoy} hoy · ${hace(r.ubicacion_en)}</div></div><div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${est(r)}${r.pedido_en_curso?`<span class="chapa f">${esc(r.pedido_en_curso)}</span>`:''}</div></div>`).join(''):'<p class="sub">No hay repartidores con ese filtro.</p>')+(soloLinea&&desc>0?`<div class="rt-mas" data-f="todos">Ver los ${desc} desconectados</div>`:'');
-  $('#lista').scrollTop=sc;
-  const x=reps.find(r=>r.id===selRep);
-  $('#repDet').innerHTML=x?`<div class="rt-d"><div class="rep"><span class="av"${fotoAttr(x.foto_ruta)}>${inicial(nombre(x))}</span><div style="min-width:0"><b>${esc(nombre(x))}</b><div class="sub">${esc([x.moto,x.matricula].filter(Boolean).join(' · ')||'Sin moto registrada')}</div></div><span style="margin-left:auto">${est(x)}</span></div><div class="sub" style="margin:8px 0">${tel(x.telefono)} · ${esc(x.email||'')}${x.pedido_en_curso?`<br>Pedido en curso: ${esc(x.pedido_en_curso)}`:''}<br>${x.entregados_hoy} entregas hoy · posición ${hace(x.ubicacion_en)}</div><div class="acciones">${x.lat!=null?`<button class="btn peq" data-ver="${x.id}">Ver mapa</button>`:''}<button class="btn sec peq" data-ficha="${x.id}">Ficha</button><button class="btn sec peq" data-vrep="${x.id}">Ir a Repartidores</button></div></div>`:'';
-  enlazarAcciones('repartidor');
-  document.querySelectorAll('#repDet [data-vrep]').forEach(b=>b.onclick=()=>{selRep=b.dataset.vrep;ir('repartidores')});
-  cargarFotos($('.rt'));
-  document.querySelectorAll('.rt [data-f]').forEach(b=>b.onclick=()=>{soloLinea=b.dataset.f==='on';pintarRep()});
-  $('#lista').querySelectorAll('[data-sel]').forEach(d=>d.onclick=()=>{
-    selRep=d.dataset.sel;const r=reps.find(y=>y.id===selRep);
-    if(mapa&&r&&r.lat!=null)mapa.setView([r.lat,r.lng],16);
-    pintarRep();
+// Destino aproximado (centro de calle) de un pedido; se pide una vez por pedido y se repinta al llegar.
+function mDestDe(x){
+  const k=x.id+'|'+(x.direccion_entrega||'');
+  if(k in mDest)return mDest[k]||null;
+  mDest[k]=null;
+  if(!x.direccion_entrega){mDest[k]=false;return null}
+  rpc('entrega_aproximada',{p_pedido:x.id}).then(d=>{mDest[k]=d&&d.localizada?{lat:d.lat,lng:d.lng}:false}).catch(()=>{mDest[k]=false}).finally(()=>{if(actual==='mapa'&&capa){pintarMapaB();pintarTrazo()}});
+  return null;
+}
+const mPosRep=x=>{if(!x.repartidor)return null;const r=reps.find(y=>y.id===x.repartidor.id)||x.repartidor;return r.lat!=null&&r.lng!=null?[r.lat,r.lng]:null};
+// Tramos de ruta del pedido: lo que le queda al repartidor ahora (fuerte) y, si aún no ha recogido, el tramo local→cliente (suave).
+function mTramos(x){
+  const r=x.restaurante||{},loc=r.lat!=null&&r.lng!=null?[r.lat,r.lng]:null,d=mDestDe(x),cli=d?[d.lat,d.lng]:null,rp=mPosRep(x),t=[];
+  if(x.estado==='recogido'){if(rp&&cli)t.push({o:rp,d:cli,hacia:'cliente',f:1})}
+  else{if(rp&&loc)t.push({o:rp,d:loc,hacia:'local',f:1});if(loc&&cli)t.push({o:loc,d:cli,hacia:'cliente',f:rp?0:1})}
+  return t;
+}
+const mClave=(id,t)=>`${id}|${t.hacia}|${(Math.round(t.o[0]/0.003)*0.003).toFixed(3)},${(Math.round(t.o[1]/0.003)*0.003).toFixed(3)}`;
+const mPeek=(id,t)=>{const c=mRuta[mClave(id,t)];return c?c.v:undefined};
+// Ruta real (función ruta-pedido, con caché de 10 min en el servidor). Solo del pedido elegido: cuida la cuota de ORS (2000/día).
+function mRutaGet(id,t){
+  const k=mClave(id,t),c=mRuta[k],ttl=c&&c.v?300000:60000;
+  if(c&&(c.p||Date.now()-c.t<ttl))return c.v;
+  if(document.hidden)return c?c.v:undefined;
+  mRuta[k]={...(c||{}),p:true,t:c?c.t:0};
+  sb.functions.invoke('ruta-pedido',{body:{pedido:id,hacia:t.hacia,lat:t.o[0],lng:t.o[1]}}).then(({data,error})=>{mRuta[k]={t:Date.now(),v:(!error&&data&&data.ok)?data:null}}).catch(()=>{mRuta[k]={t:Date.now(),v:null}}).finally(()=>{if(actual==='mapa'&&capa){pintarTrazo();pintarCardB()}});
+  return c?c.v:undefined;
+}
+function pintarTrazo(){
+  if(!mTrazo||!mapa)return;
+  mTrazo.clearLayers();
+  const x=selPed&&mCurso.find(p=>p.id===selPed);
+  if(!x||!mCapas.ruta)return;
+  const pts=[];
+  mTramos(x).forEach(t=>{
+    const v=mRutaGet(x.id,t),real=v&&v.puntos&&v.puntos.length>1,linea=real?v.puntos:[t.o,t.d];
+    L.polyline(linea,{color:'#FF7A1A',weight:t.f?6:4,opacity:t.f?.95:.65,dashArray:real?(t.f?null:'8 8'):'3 9',interactive:false}).addTo(mTrazo);
+    pts.push(...linea);
   });
-  document.querySelectorAll('#repDet [data-ver]').forEach(b=>b.onclick=()=>{const r=reps.find(y=>y.id===b.dataset.ver);if(mapa&&r){mapa.setView([r.lat,r.lng],17);const m=repMk[r.id];if(m)m.openPopup()}if(window.innerWidth<900)window.scrollTo({top:0,behavior:'smooth'})});
+  if(pts.length&&mFit===x.id){mapa.fitBounds(pts,{padding:[70,70],maxZoom:16});mFit=null}
+  pintarCardB();
+}
+let mFit=null;
+function pintarMapaB(){
+  if(!capa||!mapa)return;
+  const en=reps.filter(r=>r.en_linea&&r.lat!=null&&r.lng!=null),cnt={libre:0,ocupado:0,senal:0};
+  en.forEach(r=>cnt[mEstadoRep(r)]++);
+  const sinRep=mCurso.filter(x=>!x.repartidor);
+  const ch=(k,t,n,c)=>`<button class="chip ${mF===k?'on':''}" data-mf="${k}"><i class="mp ${c}"></i>${t} <span style="opacity:.75">${n}</span></button>`;
+  $('#mBar').innerHTML=`${ch('todos','Todos',en.length,'')}${ch('libres','Libres',cnt.libre,'v')}${ch('ocupados','Ocupados',cnt.ocupado,'n')}${ch('senal','Sin señal',cnt.senal,'g')}${ch('sinrep','Pedidos sin repartidor',sinRep.length,'r')}<span class="sub" style="white-space:nowrap">· actualizado ${new Date(mUlt).toLocaleTimeString('es-ES')}</span>`;
+  capa.clearLayers();repMk={};const pts=[];
+  if(mCapas.loc){
+    const vistos={};
+    mCurso.forEach(x=>{
+      if(mF==='sinrep'&&x.repartidor)return;
+      const r=x.restaurante||{},d=mDestDe(x),sel=x.id===selPed;
+      if(r.lat!=null&&r.lng!=null&&!vistos[r.id]){vistos[r.id]=1;pts.push([r.lat,r.lng]);
+        L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',html:`<div class="mLoc ${sel?'on':''}">🍽</div>`,iconSize:[28,28],iconAnchor:[14,14]}),zIndexOffset:100}).bindTooltip(esc(r.local||'Local'),{direction:'top',offset:[0,-12]}).on('click',()=>{selRep=null;selPed=x.id;mFit=x.id;pintarMapaB();pintarTrazo()}).addTo(capa)}
+      if(d){pts.push([d.lat,d.lng]);
+        L.marker([d.lat,d.lng],{icon:L.divIcon({className:'',html:`<div class="mEnt ${x.repartidor?'':'sin'} ${sel?'on':''}"></div>`,iconSize:[22,22],iconAnchor:[11,11]}),zIndexOffset:sel?300:150}).bindTooltip(`#${x.id} · ${esc(x.direccion_entrega||'')}<br><span style="opacity:.7">Entrega aproximada (centro de la calle)</span>`,{direction:'top',offset:[0,-10]}).on('click',()=>{selRep=null;selPed=x.id;mFit=x.id;pintarMapaB();pintarTrazo()}).addTo(capa)}
+    });
+  }
+  if(mCapas.rep){
+    en.filter(r=>mF==='todos'||(mF==='libres'&&mEstadoRep(r)==='libre')||(mF==='ocupados'&&mEstadoRep(r)==='ocupado')||(mF==='senal'&&mEstadoRep(r)==='senal')||(mF==='sinrep'&&mEstadoRep(r)==='libre')).forEach(r=>{
+      const viejo=mEstadoRep(r)==='senal',np=r.pedidos_en_curso||0;pts.push([r.lat,r.lng]);
+      const mk=L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',html:`<div class="pinC ${viejo?'viejo':''} ${np||viejo?'':'libre'}"><span class="pinC-f"${fotoAttr(r.foto_ruta)}>${inicial(r.nombre)}</span>${np?`<b class="pinC-n">${np}</b>`:''}</div>`,iconSize:[52,66],iconAnchor:[26,64]}),zIndexOffset:selRep===r.id?500:200}).addTo(capa);
+      mk.on('click',()=>{selPed=null;selRep=r.id;pintarMapaB();pintarTrazo()});repMk[r.id]=mk});
+  }
+  cargarFotos($('#mapa'));
+  if(!centrado&&pts.length){mapa.fitBounds(pts,{padding:[60,60],maxZoom:15});centrado=true}
+  pintarCardB();
+}
+// Tarjeta inferior: pedido elegido (tiempos, ruta, botones) o repartidor elegido.
+function pintarCardB(){
+  const c=$('#mCard');if(!c)return;
+  const x=selPed&&mCurso.find(p=>p.id===selPed),r=selRep&&reps.find(y=>y.id===selRep);
+  if(x){
+    const rl=x.restaurante||{},d=x.repartidor,[t,k]=EST[x.estado]||[x.estado,''];
+    const tr=mTramos(x),leg=tr.map(q=>mPeek(x.id,q)),real=leg.length&&leg.every(v=>v&&v.puntos);
+    const seg=leg[0]&&leg[0].segundos,km=leg.reduce((s,v)=>s+(v&&v.metros||0),0);
+    const hm=i=>new Date(i).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+    const cron=[`Pedido ${hm(x.solicitado_en)}`];
+    if(x.aceptado_en)cron.push(`aceptado ${hm(x.aceptado_en)} (${mMin(x.solicitado_en,x.aceptado_en)} min)`);
+    if(x.llegada_en)cron.push(`llegó al local ${hm(x.llegada_en)}`);
+    if(x.recogido_en)cron.push(`recogido ${hm(x.recogido_en)} (${mMin(x.aceptado_en||x.solicitado_en,x.recogido_en)} min)`);
+    let eta='';
+    if(seg!=null&&d){const m=Math.max(1,Math.round(seg/60));eta=x.estado==='recogido'?`entrega prevista ~${hm(Date.now()+seg*1000)} (${m} min)`:`llega al local en ~${m} min`}
+    if(eta)cron.push(eta);
+    const info=tr.length?(real?`ruta ${dist(Math.round(km))}`:'ruta aproximada (línea recta)'):(mDestDe(x)?'':'destino sin localizar');
+    const puedeAsignar=(perm.asignar_oferta||perm.imponer)&&['solicitado','asignado'].includes(x.estado),puedeReasignar=['solicitado','asignado','aceptado'].includes(x.estado);
+    c.innerHTML=`<div class="mc-h"><b>#${x.id} · ${esc(rl.local||'Local')} → ${esc(x.direccion_entrega||'sin dirección')}</b><span class="chapa ${k}">${t}${d?' · '+esc(d.nombre):''}</span><button class="mc-x" data-mx aria-label="Cerrar">✕</button></div>
+      <div class="mc-t">${cron.join(' → ')}${info?' · '+info:''}</div>
+      <div class="acciones">${puedeAsignar?`<button class="btn peq" data-masig="${x.id}">Asignar a…</button>`:''}${puedeReasignar?`<button class="btn sec peq" data-mreas="${x.id}" data-rep="${d?1:0}" data-est="${x.estado}" data-nom="${esc(d?d.nombre:'')}">Reasignar</button>`:''}<button class="btn sec peq" data-mcur>Ver en En curso</button>${d&&d.id?`<button class="btn sec peq" data-mfic="${d.id}">Ficha</button>`:''}${d&&d.telefono?`<a class="btn sec peq" href="tel:${esc(d.telefono)}">Llamar</a>`:''}</div>`;
+    c.classList.remove('oculto');
+  }else if(r){
+    const e=mEstadoRep(r),txt={libre:'Libre',ocupado:'Ocupado',senal:'Sin señal reciente'}[e];
+    const libres=(perm.asignar_oferta||perm.imponer)&&e!=='senal'?mCurso.filter(p=>!p.repartidor&&['solicitado','asignado'].includes(p.estado)).slice(0,3):[];
+    c.innerHTML=`<div class="mc-h"><b>${esc(nombre(r))}</b><span class="chapa ${e==='libre'?'v':e==='ocupado'?'f':''}">${txt}</span><button class="mc-x" data-mx aria-label="Cerrar">✕</button></div>
+      <div class="mc-t">${esc([r.moto,r.matricula].filter(Boolean).join(' · ')||'Sin moto registrada')} · ${r.entregados_hoy} entregas hoy · posición ${hace(r.ubicacion_en)}${r.pedido_en_curso?` · en curso: ${esc(r.pedido_en_curso)}`:''}</div>
+      <div class="acciones">${libres.map(p=>`<button class="btn peq" data-masig="${p.id}" data-mrep="${r.id}">Asignarle #${p.id}</button>`).join('')}<button class="btn sec peq" data-mfic="${r.id}">Ficha</button>${r.telefono?`<a class="btn sec peq" href="tel:${esc(r.telefono)}">Llamar</a>`:''}</div>`;
+    c.classList.remove('oculto');
+  }else c.classList.add('oculto');
+}
+async function mCardClick(e){
+  const b=e.target.closest('button');if(!b)return;
+  if('mx' in b.dataset){selPed=null;selRep=null;pintarMapaB();pintarTrazo();return}
+  if(b.dataset.masig)return asignarPedido(+b.dataset.masig,b.dataset.mrep||undefined);
+  if(b.dataset.mfic){selRep=b.dataset.mfic;return ir('repartidores')}
+  if('mcur' in b.dataset)return ir('curso');
+  if(b.dataset.mreas){
+    const id=+b.dataset.mreas,msg=b.dataset.rep==='1'?`¿Reasignar el pedido #${id}? Se le quitará a su repartidor (le aparecerá un aviso) y se ofrecerá a otro. Puedes repetirlo las veces que haga falta.`+(b.dataset.est==='aceptado'?`\n\n⚠ Antes de reasignar: ${b.dataset.nom} podría haber recogido ya el pedido en el local sin pulsar "Recogido". Si es así, el nuevo repartidor llegará y no habrá nada. Llámale primero para confirmarlo.`:''):`¿Reasignar el pedido #${id}? Volverá a buscar repartidor ahora mismo.`;
+    if(!confirm(msg))return;
+    b.disabled=true;
+    try{const r=await rpc('admin_reasignar_pedido',{p_id:id});aviso(r==='solicitado'?'Pedido liberado: no hay otro repartidor libre, seguirá buscando':'Pedido reasignado a otro repartidor');await vMapaReparto()}catch(er){aviso(er.message,1);b.disabled=false}
+  }
 }
 const botonActivo=x=>(x.activo?`<button class="btn mal peq" data-act="${x.id}" data-v="0">Deshabilitar</button>`:`<button class="btn ok peq" data-act="${x.id}" data-v="1">Habilitar</button>`)+`<button class="btn sec peq" data-del="${x.id}">Eliminar</button>`;
 function enlazarAcciones(tipo){
