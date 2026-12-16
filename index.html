@@ -442,10 +442,10 @@ async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new E
 /* Pantallas visibles según el rol (ayuda visual: la seguridad real está en la base de datos) */
 const ROL_OCULTO={coordinador:['finanzas','zonareparto','altas','permisos','equidad','zonas','salud','app','actividad'],atencion:['mapa','crear','curso','repartidores','grupos','restaurantes','altas','finanzas','zonareparto','zonas','actividad','salud','app','permisos','equidad']};
 const pantallaVisible=id=>id==='permisos'?!!perm.principal:!(ROL_OCULTO[perm.rol]||[]).includes(id);
-const GRUPOS=[['Operación',[['resumen','Resumen'],['mapa','Reparto en vivo'],['operaciones','Operaciones'],['crear','Crear pedido'],['pedidos','Pedidos']]],['Personas',[['cuentas','Cuentas'],['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes']]],['Dinero',[['finanzas','Finanzas'],['zonareparto','Zona de reparto']]],['Comunicación',[['comunicacion','Comunicación'],['avisos','Avisos']]],['Sistema',[['permisos','Administradores'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
+const GRUPOS=[['Operación',[['resumen','Resumen'],['mapa','Reparto en vivo'],['operaciones','Operaciones'],['crear','Crear pedido'],['pedidos','Pedidos']]],['Personas',[['cuentas','Cuentas'],['repartidores','Repartidores'],['grupos','Grupos'],['restaurantes','Restaurantes']]],['Dinero',[['finanzas','Finanzas'],['zonareparto','Zona de reparto']]],['Comunicación',[['comunicacion','Comunicación'],['avisos','Avisos']]],['Sistema',[['permisos','Sistema'],['equidad','Equidad'],['zonas','Zonas'],['actividad','Actividad'],['salud','Salud'],['app','App']]]];
 const PESTANAS=GRUPOS.flatMap(g=>g[1]);
 // Iconos del menú (diseño A, 15 dic)
-const ICONOS={resumen:'📊',curso:'🛵',operaciones:'🚨',mapa:'🗺️',crear:'➕',pedidos:'📋',incidencias:'⚠️',repartidores:'🧑‍🦱',grupos:'👥',restaurantes:'🍽️',cuentas:'🗂️',altas:'📄',finanzas:'💶',zonareparto:'📍',comunicacion:'💬',chat:'💬',contactos:'🌐',avisos:'📣',reportes:'🚩',feedback:'⭐',permisos:'🔐',equidad:'⚖️',zonas:'🧭',actividad:'🕑',salud:'❤️‍🩹',app:'📱'};
+const ICONOS={resumen:'📊',curso:'🛵',operaciones:'🚨',mapa:'🗺️',crear:'➕',pedidos:'📋',incidencias:'⚠️',repartidores:'🧑‍🦱',grupos:'👥',restaurantes:'🍽️',cuentas:'🗂️',altas:'📄',finanzas:'💶',zonareparto:'📍',comunicacion:'💬',chat:'💬',contactos:'🌐',avisos:'📣',reportes:'🚩',feedback:'⭐',permisos:'⚙️',equidad:'⚖️',zonas:'🧭',actividad:'🕑',salud:'❤️‍🩹',app:'📱'};
 const ALTAS=[['solicitudes','Solicitudes'],['documentos','Documentos'],['eliminadas','Eliminadas']];
 let sub='solicitudes';const cnt={};
 let perm={},canal=null,rtT=null;let filtroRep='',soloLinea=true,selRep=null,repMk={},filtroLoc='';let actual='resumen',timer=null,mapa=null,capa=null,reps=[],locs=[],centrado=false;
@@ -471,12 +471,16 @@ $('#fLogin').addEventListener('submit',async e=>{
 });
 $('#salir').onclick=async()=>{await sb.auth.signOut();mostrarLogin()};
 
-const MENU_OCULTO=['zonareparto','zonas']; // 16 dic: salen del menú y son pestañas junto a Finanzas
+const SISTEMA_TABS=[['permisos','Administradores'],['equidad','Equidad'],['actividad','Actividad'],['salud','Salud'],['app','App']];
+const MENU_ANCLA={zonareparto:'finanzas',zonas:'finanzas',equidad:'permisos',actividad:'permisos',salud:'permisos',app:'permisos'}; // pantalla -> entrada del menú que la contiene
+const MENU_OCULTO=Object.keys(MENU_ANCLA);
+const menuVisible=id=>id==='permisos'?SISTEMA_TABS.some(t=>pantallaVisible(t[0])):pantallaVisible(id)&&!MENU_OCULTO.includes(id); // 16 dic: salen del menú y son pestañas junto a Finanzas
 const DINERO_TABS=[['finanzas','Finanzas'],['zonareparto','Zona de reparto'],['zonas','Zonas']];
-function dineroTabs(){const m=$('#main');if(!m)return;const o=$('#dnTabs');if(o)o.remove();m.insertAdjacentHTML('afterbegin',`<div class="chips" id="dnTabs" style="margin-bottom:10px">${DINERO_TABS.filter(([id])=>pantallaVisible(id)).map(([id,t])=>`<button class="chip ${id===actual?'on':''}" data-dn="${id}">${t}</button>`).join('')}</div>`);document.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>ir(b.dataset.dn))}
+const GRUPOS_TABS=[DINERO_TABS,SISTEMA_TABS];
+function dineroTabs(){const m=$('#main');if(!m)return;const o=$('#dnTabs');if(o)o.remove();m.insertAdjacentHTML('afterbegin',`<div class="chips" id="dnTabs" style="margin-bottom:10px">${(GRUPOS_TABS.find(g=>g.some(t=>t[0]===actual))||[]).filter(([id])=>pantallaVisible(id)).map(([id,t])=>`<button class="chip ${id===actual?'on':''}" data-dn="${id}">${t}</button>`).join('')}</div>`);document.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>ir(b.dataset.dn))}
 function pintarNav(){
-  $('#nav').innerHTML=GRUPOS.map(([g,l])=>`<div class="sg">${g}</div>`+l.filter(([id])=>pantallaVisible(id)&&!MENU_OCULTO.includes(id)).map(([id,t])=>`<button data-id="${id}" title="${t}" class="${id===(MENU_OCULTO.includes(actual)?'finanzas':actual)?'on':''}"><i>${ICONOS[id]||'•'}</i><span class="tx">${t}</span><span class="n oculto" id="n-${id}"></span></button>`).join('')).join('');
-  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{cerrarMenu();ir(b.dataset.id)});
+  $('#nav').innerHTML=GRUPOS.map(([g,l])=>`<div class="sg">${g}</div>`+l.filter(([id])=>menuVisible(id)).map(([id,t])=>`<button data-id="${id}" title="${t}" class="${id===(MENU_ANCLA[actual]||actual)?'on':''}"><i>${ICONOS[id]||'•'}</i><span class="tx">${t}</span><span class="n oculto" id="n-${id}"></span></button>`).join('')).join('');
+  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{cerrarMenu();ir(b.dataset.id==='permisos'?SISTEMA_TABS.find(t=>pantallaVisible(t[0]))[0]:b.dataset.id)});
   Object.keys(cnt).forEach(k=>badge(k,cnt[k]));
   document.querySelectorAll('#movbar [data-ir]').forEach(b=>b.classList.toggle('on',b.dataset.ir===actual));
 }
@@ -491,7 +495,7 @@ function ir(id){
   actual=id;location.hash=id;pintarNav();if(typeof cwPintarGlobo==='function')cwPintarGlobo();clearInterval(timer);if(canal){sb.removeChannel(canal);canal=null}
   if(mapa){mapa.remove();mapa=null;capa=null;centrado=false}
   const f={resumen:vResumen,curso:vCurso,operaciones:vOperaciones,crear:vCrear,repartidores:vRepartidores,mapa:vMapaReparto,permisos:vPermisos,equidad:vEquidad,grupos:vGrupos,restaurantes:vRestaurantes,cuentas:vCuentas,altas:vAltas,finanzas:vFinanzas,zonareparto:vZonaReparto,incidencias:vIncidencias,zonas:vZonas,avisos:vAvisos,actividad:vActividad,salud:vSalud,comunicacion:vComunicacion,pedidos:vPedidos,app:vVersion,}[id];
-  const run=async()=>{try{if(id==='repartidores'||id==='mapa'||id==='zonas'||id==='zonareparto')await cargarMapa();await f();if(actual===id&&DINERO_TABS.some(t=>t[0]===id))dineroTabs()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
+  const run=async()=>{try{if(id==='repartidores'||id==='mapa'||id==='zonas'||id==='zonareparto')await cargarMapa();await f();if(actual===id&&GRUPOS_TABS.flat().some(t=>t[0]===id))dineroTabs()}catch(e){if(actual===id)$('#main').insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}};
   run();
   const cada={cuentas:30000,resumen:15000,curso:10000,operaciones:15000,mapa:5000,repartidores:30000,pedidos:15000,comunicacion:8000}[id];
   if(cada)timer=setInterval(()=>{if(!document.hidden&&!$('#dlg').open)run()},cada);
@@ -2746,8 +2750,9 @@ function chipsAltas(){return `<div class="acciones" style="margin-bottom:16px">$
 const conSub=f=>async function(...a){const r=await f.apply(this,a);if(actual==='altas'){$('#main').insertAdjacentHTML('afterbegin',chipsAltas());Object.keys(cnt).forEach(k=>badge(k,cnt[k]))}return r};
 vSolicitudes=conSub(vSolicitudes);vDocumentos=conSub(vDocumentos);vEliminadas=conSub(vEliminadas);
 // Las pestañas Finanzas / Zona de reparto / Zonas se repintan también cuando la propia pantalla se vuelve a dibujar (filtros, periodos)
-const conDn=f=>async function(...a){const r=await f.apply(this,a);if(DINERO_TABS.some(t=>t[0]===actual))dineroTabs();return r};
+const conDn=f=>async function(...a){try{return await f.apply(this,a)}finally{if(GRUPOS_TABS.flat().some(t=>t[0]===actual))dineroTabs()}}; // con finally: aunque la pantalla falle, las pestañas siguen para poder moverse
 vFinanzas=conDn(vFinanzas);vZonaReparto=conDn(vZonaReparto);vZonas=conDn(vZonas);
+vPermisos=conDn(vPermisos);vEquidad=conDn(vEquidad);vActividad=conDn(vActividad);vSalud=conDn(vSalud);vVersion=conDn(vVersion);
 
 /* ---------- Buscador global ---------- */
 let cacheBus=null,cacheBusT=0,busT=null;
