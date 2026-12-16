@@ -1838,10 +1838,24 @@ function abrir(titulo,html,guardar){
   $('#dlg').showModal();$('#dCan').onclick=()=>$('#dlg').close();
   $('#dOk').onclick=async()=>{$('#dOk').disabled=true;$('#dErr').textContent='';try{await guardar();$('#dlg').close();aviso('Guardado');ir(actual)}catch(e){$('#dErr').textContent=e.message;$('#dOk').disabled=false}};
 }
-const accesoCampos=x=>`<div class="ancho sub" style="border-top:1px solid var(--borde);padding-top:10px">Acceso a la app</div>`+campo('eE','Correo (inicio de sesión)',x.email,'email')+campo('eW','Nueva contraseña','', 'text')+`<div class="ancho sub">Deja la contraseña vacía para no cambiarla (mínimo 6 caracteres). Al cambiarla, la persona tendrá que iniciar sesión de nuevo.</div>`;
+// Acceso a la app (opción C): el correo solo se ve como pista enmascarada; cambiarlo o poner contraseña nueva es con botones.
+const maskMail=m=>{m=String(m||'');const i=m.indexOf('@');return i<1?'—':m[0]+'•••'+m.slice(i)};
+const accesoCampos=x=>`<div class="ancho sub" style="border-top:1px solid var(--borde);padding-top:10px">Acceso a la app</div>
+  <div class="ancho" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sub">Correo de acceso</span><b>${esc(maskMail(x.email))}</b>
+   <button type="button" class="btn sec peq" data-acc="correo">Cambiar correo</button><button type="button" class="btn sec peq" data-acc="clave">Nueva contraseña</button></div>
+  <label class="ancho oculto" id="eEw">Nuevo correo<input id="eE" type="email" autocomplete="off" data-lpignore="true" value=""></label>
+  <label class="ancho oculto" id="eWw">Nueva contraseña<input id="eW" type="text" autocomplete="new-password" data-lpignore="true" value=""></label>
+  <div class="ancho sub">Los cambios de acceso se aplican al guardar, piden confirmación y quedan anotados en Actividad. Una contraseña nueva cierra las sesiones de esa persona (mínimo 6 caracteres).</div>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(!b)return;
+  const w=$(b.dataset.acc==='correo'?'#eEw':'#eWw');if(!w)return;
+  const ver=w.classList.toggle('oculto')===false;const inp=w.querySelector('input');
+  if(ver)inp.focus();else inp.value='';b.classList.toggle('on',ver)});
 async function guardarAcceso(x){
   const e=val('eE').toLowerCase(),w=$('#eW').value;
-  if((e&&e!==String(x.email).toLowerCase())||w)await rpc('admin_cambiar_acceso',{p_id:x.id,p_email:e,p_password:w});
+  const cambiaCorreo=!!e&&e!==String(x.email).toLowerCase(),cambiaClave=!!w;
+  if(!cambiaCorreo&&!cambiaClave)return;
+  if(!confirm('Vas a cambiar '+(cambiaCorreo?'el correo':'')+(cambiaCorreo&&cambiaClave?' y ':'')+(cambiaClave?'la contraseña':'')+' de acceso de esta cuenta. ¿Seguir?')){aviso('No se cambió el acceso');return}
+  await rpc('admin_cambiar_acceso',{p_id:x.id,p_email:cambiaCorreo?e:'',p_password:w});
 }
 function editarRep(r){
   abrir('Editar repartidor',
