@@ -1867,16 +1867,27 @@ function editarLoc(l){
    campo('eL','Nombre del restaurante',l.local,'text',1)+campo('eN','Nombre del titular',l.nombre)+campo('eA','Apellido',l.apellido)+campo('eT','Teléfono del titular',l.telefono,'tel')+campo('eTL','Teléfono del local',l.telefono_local,'tel')+campo('eC','CIF / NIF',l.cif)+
    campo('eTa','Tarifa por reparto (€)',l.tarifa_cent!=null?(l.tarifa_cent/100).toFixed(2).replace('.',','):'','text')+
    campo('eDi','Dirección de recogida',l.direccion,'text',1)+campo('eLa','Latitud',l.lat,'number')+campo('eLn','Longitud',l.lng,'number')+
-   accesoCampos(l)+`<div class="ancho"><button class="btn sec peq" id="geo" type="button">Calcular ubicación desde la dirección</button> <span class="sub" id="geoT">Si dejas latitud y longitud vacías, se calculan solas al guardar.</span></div>`,
+   accesoCampos(l)+`<div class="ancho"><button class="btn sec peq" id="geo" type="button">Calcular ubicación desde la dirección</button> <span class="sub" id="geoT">Latitud y longitud se calculan solas al cambiar la dirección de recogida.</span></div>`,
    async()=>{
      let la=num('eLa'),ln=num('eLn');
      if((la==null)!==(ln==null))throw new Error('Escribe latitud y longitud, o deja las dos vacías.');
-     if(la==null&&val('eDi')){const p=await geocodificar(val('eDi'));if(p){la=p.lat;ln=p.lng}}
+     // Si cambió la dirección y las coordenadas no se han actualizado ni escrito a mano, se recalculan aquí
+     const cambioDir=val('eDi')!==String(l.direccion||'').trim();
+     if(val('eDi')&&(la==null||(cambioDir&&!coordOk))){const p=await geocodificar(val('eDi'));
+       if(p){la=p.lat;ln=p.lng}else if(cambioDir)throw new Error('No se encontró esa dirección en el mapa. Revísala o escribe latitud y longitud a mano.')}
      const t=num('eTa');
      await rpc('admin_editar_restaurante',{p_id:l.id,p_nombre:val('eN'),p_apellido:val('eA'),p_telefono:val('eT'),p_local:val('eL'),p_cif:val('eC'),p_telefono_local:val('eTL'),p_direccion:val('eDi'),p_tarifa_cent:t==null?null:Math.round(t*100),p_lat:la,p_lng:ln});
      await guardarAcceso(l);
    });
-  $('#geo').onclick=async()=>{const p=await geocodificar(val('eDi'));if(p){$('#eLa').value=p.lat;$('#eLn').value=p.lng;$('#geoT').textContent='Ubicación encontrada.'}else $('#geoT').textContent='No se encontró esa dirección.'};
+  // coordOk = las coordenadas ya corresponden a la dirección escrita (calculadas o puestas a mano)
+  let coordOk=false,tDir=0;
+  const buscarUbic=async()=>{const d=val('eDi');if(!d)return;const mi=++tDir;$('#geoT').textContent='Buscando la ubicación…';
+    const p=await geocodificar(d);if(mi!==tDir)return;
+    if(p){$('#eLa').value=p.lat;$('#eLn').value=p.lng;coordOk=true;$('#geoT').textContent='Ubicación actualizada según la dirección.'}
+    else{coordOk=false;$('#geoT').textContent='No se encontró esa dirección en el mapa: revísala o escribe latitud y longitud a mano.'}};
+  $('#geo').onclick=buscarUbic;
+  $('#eDi').addEventListener('change',()=>{if(val('eDi')!==String(l.direccion||'').trim())buscarUbic()});
+  ['eLa','eLn'].forEach(id=>$('#'+id).addEventListener('input',()=>{coordOk=true;tDir++}));
 }
 async function geocodificar(d){
   try{const q=/ourense/i.test(d)?d:d+', Ourense';
