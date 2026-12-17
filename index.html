@@ -186,6 +186,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .mc-h{display:flex;gap:10px;align-items:center;justify-content:space-between}.mc-h b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mc-x{background:none;border:0;color:var(--gris);font-size:18px;cursor:pointer;min-width:40px;min-height:40px}
 .mc-t{color:var(--claro);font-size:14px;margin:8px 0 10px}
+.mc-d{color:var(--claro);font-size:14px;margin:2px 0 8px;overflow-wrap:anywhere}.mc-e{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.mc-vt{background:none;border:0;color:var(--claro);font-size:13px;cursor:pointer;min-height:40px;padding:0 4px}.mc-tl{margin:6px 0 2px;border-left:3px solid var(--naranja);padding-left:12px;font-size:14px;color:var(--claro)}.mc-tl div{padding:2px 0}.mc-f{display:flex;gap:8px;margin-top:8px}.mc-f .mc-b{flex:1 1 0;min-width:0;min-height:46px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:14px;text-decoration:none;white-space:nowrap}.mc-b i{font-style:normal}
 .mLoc{width:28px;height:28px;border-radius:8px;background:#fff;display:grid;place-items:center;font-size:15px;box-shadow:0 2px 6px #0008}.mLoc.on{outline:3px solid var(--naranja)}
 .mEnt{width:22px;height:22px;border-radius:50%;background:var(--naranja);border:3px solid #fff;box-sizing:border-box;box-shadow:0 2px 6px #0008}.mEnt.sin{background:var(--rojo)}.mEnt.on{outline:3px solid #fff;outline-offset:2px}
 .pinC.libre .pinC-f{border-color:var(--ok)}.pinC.libre:after{background:var(--ok)}
@@ -196,7 +197,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .ml-i{background:#141417;border:1px solid var(--borde);border-radius:12px;padding:10px 12px;cursor:pointer}.ml-i:hover{background:#1b1c21}.ml-i.on{border-color:var(--naranja);background:rgba(255,122,26,.10)}.ml-i.al{border-color:#7a2c25}.ml-i.al.on{border-color:var(--naranja)}
 .ml-t{display:flex;justify-content:space-between;gap:8px;align-items:center}.ml-t b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ml-a{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 @media(max-width:900px){.mb.lis-open{grid-template-columns:minmax(0,1fr)}#mLis{position:absolute;left:6px;right:6px;bottom:6px;z-index:8;height:auto;max-height:62%;min-height:0;box-shadow:0 -8px 30px #000b}.ml-h .mc-x{display:block}.mb.lis-open #mCard{display:none}}
-@media(max-width:768px){.mb #mapa{height:calc(100vh - 150px)!important}#mBar{max-width:calc(100% - 96px)}#mCap{padding:8px 10px}#mCard{left:6px;bottom:6px;width:calc(100% - 12px)}.mc-h b{white-space:normal}}
+@media(max-width:768px){.mb #mapa{height:calc(100vh - 150px)!important}#mBar{max-width:calc(100% - 96px)}#mCap{padding:8px 10px}#mCard{left:6px;bottom:6px;width:calc(100% - 12px)}.mc-h b{white-space:nowrap}}
 .fin-k{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}.fin-g{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
 .fh{margin:0 0 8px;font-size:15px}.fhh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.fhh .fh{margin:0}
 .fban{background:linear-gradient(90deg,rgba(255,122,26,.22),rgba(255,122,26,.05));border:1px solid var(--naranja);border-radius:12px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.fban-v{font-size:30px;font-weight:800;color:var(--naranja)}
@@ -1284,6 +1285,7 @@ function mListaClick(e){
   pintarMapaB();pintarTrazo();
 }
 // Tarjeta inferior: pedido elegido (tiempos, ruta, botones) o repartidor elegido.
+let mTiemAbierto=false; // «Tiempos» desplegado en la tarjeta del pedido
 function pintarCardB(){
   const c=$('#mCard');if(!c)return;
   const x=selPed&&mCurso.find(p=>p.id===selPed),r=selRep&&reps.find(y=>y.id===selRep);
@@ -1302,9 +1304,17 @@ function pintarCardB(){
     const info=tr.length?(real?`ruta ${dist(Math.round(km))}`:'ruta aproximada (línea recta)'):(mDestDe(x)?'':'destino sin localizar');
     const puedeAsignar=(perm.asignar_oferta||perm.imponer)&&['solicitado','asignado'].includes(x.estado),puedeReasignar=['solicitado','asignado','aceptado'].includes(x.estado);
     const asumido=!d&&['aceptado','recogido'].includes(x.estado),puedeAsumir=!!d&&x.estado==='aceptado',puedeCompletar=(!!d||asumido)&&['asignado','aceptado','recogido'].includes(x.estado),tarde=x.estado==='recogido'&&!!d&&minDesde(x.recogido_en)>=20;
-    c.innerHTML=`<div class="mc-h"><b>#${x.id} · ${esc(rl.local||'Local')} → ${esc(x.direccion_entrega||'sin dirección')}</b><span class="chapa ${k}">${t}${d?' · '+esc(d.nombre):''}</span><button class="mc-x" data-mx aria-label="Cerrar">✕</button></div>
-      <div class="mc-t">${cron.join(' → ')}${info?' · '+info:''}</div>
-      <div class="acciones">${puedeAsignar?`<button class="btn peq" data-masig="${x.id}">Asignar a…</button>`:''}${puedeCompletar?`<button class="btn ok peq" data-mcom="${x.id}" data-nom="${esc(d?d.nombre:'admin')}">${tarde?'Dar por entregado':'Completar'}</button>`:''}${puedeReasignar?`<button class="btn sec peq" data-mreas="${x.id}" data-rep="${d?1:0}" data-est="${x.estado}" data-nom="${esc(d?d.nombre:'')}">Reasignar</button>`:''}${puedeAsumir?`<button class="btn sec peq" data-masu="${x.id}" data-nom="${esc(d.nombre)}">Recoger yo en su nombre</button>`:''}${x.foto_ruta?`<button class="btn sec peq" data-mfoto="${esc(x.foto_ruta)}">Ver foto</button>`:''}${d&&d.id?`<button class="btn sec peq" data-mfic="${d.id}">Ficha</button>`:''}${d&&d.telefono?`<a class="btn sec peq" href="tel:${esc(d.telefono)}">Llamar</a>`:''}<button class="btn mal peq" data-mcan="${x.id}">Cancelar pedido</button></div>`;
+    // Opción B (17 dic): cabecera en 2 líneas, tiempos plegables y acciones en rejilla con icono.
+    const bt=(cls,attrs,ico,txt)=>`<button class="btn ${cls} peq mc-b" ${attrs}><i>${ico}</i>${txt}</button>`;
+    const f1=[puedeAsignar?bt('','data-masig="'+x.id+'"','👤','Asignar a…'):'',puedeCompletar?bt('ok',`data-mcom="${x.id}" data-nom="${esc(d?d.nombre:'admin')}"`,'✔',tarde?'Dar por entregado':'Completar'):'',puedeReasignar?bt('sec',`data-mreas="${x.id}" data-rep="${d?1:0}" data-est="${x.estado}" data-nom="${esc(d?d.nombre:'')}"`,'↻','Reasignar'):''].join('');
+    const f2=[puedeAsumir?bt('sec',`data-masu="${x.id}" data-nom="${esc(d.nombre)}"`,'🛵','Recoger yo'):'',x.foto_ruta?bt('sec',`data-mfoto="${esc(x.foto_ruta)}"`,'📷','Foto'):'',d&&d.id?bt('sec',`data-mfic="${d.id}"`,'👤','Ficha'):''].join('');
+    const tel=d&&d.telefono?`<a class="btn sec peq mc-b" href="tel:${esc(d.telefono)}"><i>📞</i>Llamar</a>`:'';
+    c.innerHTML=`<div class="mc-h"><b>#${x.id} · ${esc(rl.local||'Local')}</b><button class="mc-x" data-mx aria-label="Cerrar">✕</button></div>
+      <div class="mc-d">→ ${esc(x.direccion_entrega||'sin dirección')}</div>
+      <div class="mc-e"><span class="chapa ${k}">${t}${d?' · '+esc(d.nombre):''}</span><button class="mc-vt" data-mtiem>${mTiemAbierto?'▴':'▾'} Tiempos${info?' · '+info:''}</button></div>
+      ${mTiemAbierto?`<div class="mc-tl">${cron.map(q=>`<div>${q}</div>`).join('')}</div>`:''}
+      ${f1?`<div class="mc-f">${f1}</div>`:''}${f2?`<div class="mc-f">${f2}</div>`:''}
+      <div class="mc-f">${tel}<button class="btn mal peq mc-b" data-mcan="${x.id}">Cancelar pedido</button></div>`;
     c.classList.remove('oculto');
   }else if(r){
     const e=mEstadoRep(r),txt={libre:'Libre',ocupado:'Ocupado',senal:'Sin señal reciente'}[e];
@@ -1317,6 +1327,7 @@ function pintarCardB(){
 }
 async function mCardClick(e){
   const b=e.target.closest('button');if(!b)return;
+  if('mtiem' in b.dataset){mTiemAbierto=!mTiemAbierto;return pintarCardB()}
   if('mx' in b.dataset){selPed=null;selRep=null;pintarMapaB();pintarTrazo();return}
   if(b.dataset.masig)return asignarPedido(+b.dataset.masig,b.dataset.mrep||undefined);
   if(b.dataset.mfic){selRep=b.dataset.mfic;return ir('repartidores')}
