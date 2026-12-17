@@ -513,15 +513,29 @@ function ir(id){
 }
 
 
+/* ---------- Agrupables (SQL 1_86): solo SUGIERE parejas de pedidos que podrían ir juntos; no cambia ninguna asignación ---------- */
+async function vAgrupables(){
+  const c=$('#opCont');
+  let l;try{l=await rpc('admin_agrupables')}catch(e){c.innerHTML=`<p class="err">${esc(e.message)}</p>`;return}
+  const dir=t=>t?esc(t.split(',')[0]):'sin dirección';
+  c.innerHTML=`<div class="sub" style="margin-bottom:10px;max-width:760px">Pedidos abiertos que podrían ir con el mismo repartidor: mismo local (o locales a menos de 150 m), destinos cercanos y hora «listo» parecida. Es solo una sugerencia con posición aproximada (centro de la calle): decide tú. Para asignar usa Reparto en vivo.</div>`+
+   (l.length?l.map(x=>`<div class="card" style="padding:12px 14px;margin-bottom:8px;max-width:760px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>#${x.pedido_a} + #${x.pedido_b}</b><span class="chapa ${x.ya_juntos?'ok':''}">${x.ya_juntos?'Ya van juntos':'Agrupable'}</span></div>
+    <div class="sub" style="margin-top:4px">${esc(x.local_a)}${x.mismo_local?'':' + '+esc(x.local_b)} · destinos a unos ${x.dist_destino_m} m</div>
+    <div class="sub">#${x.pedido_a}: ${dir(x.dir_a)} (${esc(x.estado_a)}) · #${x.pedido_b}: ${dir(x.dir_b)} (${esc(x.estado_b)})</div>
+    <div class="acciones" style="margin-top:8px"><button class="btn sec peq" data-ag="${x.pedido_a}">Ver #${x.pedido_a} en el mapa</button></div></div>`).join('')
+   :'<div class="card" style="max-width:760px"><p class="sub">Ahora no hay pedidos que puedan ir juntos. Solo se comparan pedidos abiertos con dirección reconocida en el callejero.</p></div>');
+  c.querySelectorAll('[data-ag]').forEach(b=>b.onclick=()=>{selPed=+b.dataset.ag;selRep=null;mFit=+b.dataset.ag;ir('mapa')});
+}
 /* ---------- Operaciones (agente de operaciones, fase 1: alertas + informe del día) ---------- */
 let opFiltro='abiertas';
 const OP_TIPO={sin_repartidor:['Sin repartidor','min'],rechazos:['Rechazos en cadena','×'],sin_recoger:['Aceptado sin recoger','min'],sin_entregar:['Recogido sin entregar','min'],retraso_total:['Retraso total','min'],reasignado:['Reasignado por admin','×']};
 let opTab='alertas',opSel=null;
 async function vOperaciones(){
-  const tabs=[['alertas','Alertas'],['informe','Informe diario'],['incidencias','Incidencias']];
+  const tabs=[['alertas','Alertas'],['agrupables','Agrupables'],['informe','Informe diario'],['incidencias','Incidencias']];
   $('#main').innerHTML=`<h1>Operaciones</h1><div class="chips" style="margin:6px 0 12px">${tabs.map(([k,t])=>`<button class="chip ${k===opTab?'on':''}" data-opt="${k}">${t}</button>`).join('')}</div><div id="opCont"></div>`;
   document.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>{opTab=b.dataset.opt;vOperaciones()});
   if(opTab==='incidencias'){await vIncidencias();return}
+  if(opTab==='agrupables'){await vAgrupables();return}
   if(opTab==='informe'){
     const inf=await rpc('admin_agente_informe').catch(()=>null);
     const d=inf&&inf.datos,t=d&&d.tiempos_min||{};
@@ -1475,6 +1489,7 @@ const EQ_PARAMS=[
  ['Cuándo cambia el modo',[['umbral_normal','Pasa a Normal desde','pedidos por repartidor',0.1],['umbral_punta','Pasa a Punta desde','pedidos por repartidor',0.1]]],
  ['Distancia que se tolera para respetar el turno',[['margen_tranquilo','En Tranquilo','m',50],['margen_normal','En Normal','m',50],['margen_punta','En Punta','m',50]]],
  ['Cómo se cuenta el reparto justo',[['cuenta_por_turno','Cuenta por','',0],['comida_inicio','Turno de comida empieza a las','h',1],['cena_inicio','Turno de cena empieza a las','h',1]]],
+ ['Pedidos agrupables (solo sugerencia en Operaciones)',[['agrupar_dest_m','Destinos a menos de','m',50],['agrupar_listo_min','Hora «listo» con menos de','min',1]]],
  ['Ajustes finos',[['punta_caduca_s','En Punta, la preferencia caduca a los','s',5],['cuota_nuevo_pct','Recién conectado cuenta ya con el','% de la media',5]]]];
 async function eqTurnos(){
   const c=$('#eqT');if(!c)return;
@@ -1490,7 +1505,8 @@ async function eqTurnos(){
   c.innerHTML=`<div class="card" style="padding:16px;margin-bottom:14px">
    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:18px">Reparto por turnos</b>
     <span><span class="chapa ${mc}" style="font-size:14px">Ahora: ${mt}</span> <span class="sub">${e.presion} pedidos por repartidor conectado · margen ${Math.round(e.margen_m)} m</span></span></div>
-   <div class="sub" style="margin:6px 0 10px">${mx} Entre fijos y prioritarios se turnan: primero quien menos pedidos lleva en el turno y más tiempo lleva sin recibir uno. Rechazar o no responder no hace perder el turno.</div>
+   <div class="sub" style="margin:6px 0 10px">${mx} Con «Alternar» activado, los pedidos van uno a un prioritario y otro a un normal; dentro de cada grupo se turnan: primero quien menos pedidos lleva en el turno y más tiempo lleva sin recibir uno. Rechazar o no responder no hace perder el turno.</div>
+   <label class="eq-f" style="margin-bottom:10px"><span><b>Alternar prioritario / normal</b><br><span class="sub">Un pedido a un prioritario, el siguiente a un repartidor normal. No se aplica en modo Punta ni a los fijos del local.</span></span><select data-eq="alternar"><option value="1" ${+v('alternar')===1?'selected':''}>Sí</option><option value="0" ${+v('alternar')!==1?'selected':''}>No</option></select></label>
    <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">${[['0','Automático'],['1','Siempre justo'],['2','Siempre rápido']].map(([k,t])=>`<button class="btn ${+v('modo')===+k?'':'sec'} peq" data-eqmodo="${k}">${t}</button>`).join('')}</div>
    <b>Cola de turnos</b> <span class="sub">(quién sería el siguiente, de arriba abajo; el pedido real también tiene en cuenta cercanía y carga)</span>
    <div style="margin-top:6px">${cola}</div>
