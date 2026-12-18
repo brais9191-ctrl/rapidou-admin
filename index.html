@@ -530,7 +530,7 @@ async function vAgrupables(){
 }
 /* ---------- Operaciones (agente de operaciones, fase 1: alertas + informe del día) ---------- */
 let opFiltro='abiertas';
-const OP_TIPO={sin_repartidor:['Sin repartidor','min'],rechazos:['Rechazos en cadena','×'],sin_recoger:['Aceptado sin recoger','min'],sin_entregar:['Recogido sin entregar','min'],retraso_total:['Retraso total','min'],reasignado:['Reasignado por admin','×']};
+const OP_TIPO={sin_repartidor:['Sin repartidor','min'],rechazos:['Rechazos en cadena','×'],sin_recoger:['Aceptado sin recoger','min'],sin_entregar:['Recogido sin entregar','min'],retraso_total:['Retraso total','min'],reasignado:['Reasignado por admin','×'],sin_conexion:['Sin conexión (no respondió)','×']};
 let opTab='alertas',opSel=null;
 async function vOperaciones(){
   const tabs=[['alertas','Alertas'],['agrupables','Agrupables'],['informe','Informe diario'],['incidencias','Incidencias']];
@@ -565,9 +565,10 @@ async function vOperaciones(){
     const [t]=OP_TIPO[x.tipo]||[x.tipo],enCurso=['solicitado','asignado','aceptado','recogido'].includes(x.estado);
     c.innerHTML=`<button class="btn sec peq cm-atras" id="opAtras">← Volver a la lista</button><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:0"><div style="font-size:22px;font-weight:800">${esc(t)} · pedido ${x.pedido_id}</div><div class="sub">${esc(x.local||'')} · ${esc(x.estado)}</div></div><span class="chapa ${x.resuelta_en?'v':x.gravedad==='urgente'?'f':''}">${x.resuelta_en?'Cerrada':x.gravedad==='urgente'?'Urgente':'Aviso'}</span></div>
      <div class="pd-c" style="margin-top:12px;font-size:15px"><div class="sub" style="margin-bottom:4px">Qué pasa</div><b>${esc(t)}: ${med(x)}</b><div class="sub" style="margin-top:4px">Detectada ${x.creada_en?hora(x.creada_en)+' · '+hace(x.creada_en):'—'}${x.resuelta_en?' · cerrada '+hora(x.resuelta_en):x.vista_en?' · vista '+hace(x.vista_en):''}</div></div>
-     <div class="acciones" style="margin-top:12px">${enCurso?'<button class="btn peq" id="opMapa">Abrir en Reparto en vivo</button>':'<button class="btn peq" id="opPed">Ver en Pedidos</button>'}${!x.vista_en&&!x.resuelta_en?'<button class="btn sec peq" id="opVista">Marcar vista</button>':''}</div>
+     ${x.tipo==='sin_conexion'?`<div class="pd-c" style="margin-top:10px;font-size:15px"><div class="sub" style="margin-bottom:4px">A quién se le ofreció</div><b>${esc(x.rep_nombre||'Repartidor')}</b><div class="sub">Su última señal tenía ${x.senal_s>=99999?'más de un día (nunca)':Math.round((x.senal_s||0)/60)+' min'} cuando no respondió: posible falta de cobertura.</div></div>`:''}<div class="acciones" style="margin-top:12px">${x.tipo==='sin_conexion'&&x.rep_telefono?`<a class="btn peq" href="tel:${esc(x.rep_telefono)}" style="text-decoration:none">Llamar</a>`:''}${x.tipo==='sin_conexion'&&['asignado','aceptado'].includes(x.estado)?'<button class="btn sec peq" id="opReasig">Reasignar</button>':''}${enCurso?'<button class="btn peq" id="opMapa">Abrir en Reparto en vivo</button>':'<button class="btn peq" id="opPed">Ver en Pedidos</button>'}${!x.vista_en&&!x.resuelta_en?'<button class="btn sec peq" id="opVista">Marcar vista</button>':''}</div>
      <p class="sub" style="margin-top:12px">Para asignar o reasignar el pedido usa Reparto en vivo: la ficha del pedido tiene «Asignar» y los repartidores cercanos.</p>`;
     $('#opAtras').onclick=()=>{opSel=null;document.querySelector('.cm').classList.remove('ficha');vOperaciones()};
+    const ra=$('#opReasig');if(ra)ra.onclick=async()=>{ra.disabled=true;try{const r=await rpc('admin_reasignar_pedido',{p_id:x.pedido_id});aviso(r==='solicitado'?'Pedido liberado: no hay otro repartidor libre, seguirá buscando':'Pedido reasignado a otro repartidor');vOperaciones()}catch(er){aviso(er.message,1);ra.disabled=false}};
     const m=$('#opMapa');if(m)m.onclick=()=>{selPed=x.pedido_id;selRep=null;mFit=x.pedido_id;ir('mapa')};
     const p=$('#opPed');if(p)p.onclick=()=>ir('pedidos');
     const v=$('#opVista');if(v)v.onclick=async()=>{v.disabled=true;try{await rpc('admin_agente_marcar_vista',{p_id:x.id});vOperaciones()}catch(e){aviso(e.message,1);v.disabled=false}};
