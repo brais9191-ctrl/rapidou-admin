@@ -184,6 +184,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 #mCap{right:12px;top:12px;padding:10px 12px;font-size:14px}#mCap summary{cursor:pointer;font-weight:800}#mCap label{display:block;margin-top:8px;cursor:pointer}
 #mCard{left:12px;bottom:12px;width:min(780px,calc(100% - 24px));padding:14px}
 .mc-h{display:flex;gap:10px;align-items:center;justify-content:space-between}.mc-h b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc-tabs{display:flex;gap:6px;margin:8px 0}.mc-tabs button{flex:1;min-height:40px;border:0;border-radius:8px;background:var(--fondo2,#252525);color:var(--claro);font-size:14px;cursor:pointer}.mc-tabs button.on{background:var(--naranja);color:#000;font-weight:700}
 .mc-x{background:none;border:0;color:var(--gris);font-size:18px;cursor:pointer;min-width:40px;min-height:40px}
 .mc-t{color:var(--claro);font-size:14px;margin:8px 0 10px}
 .mc-d{color:var(--claro);font-size:14px;margin:2px 0 8px;overflow-wrap:anywhere}.mc-e{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.mc-vt{background:none;border:0;color:var(--claro);font-size:13px;cursor:pointer;min-height:40px;padding:0 4px}.mc-tl{margin:6px 0 2px;border-left:3px solid var(--naranja);padding-left:12px;font-size:14px;color:var(--claro)}.mc-tl div{padding:2px 0}.mc-f{display:flex;gap:8px;margin-top:8px}.mc-f .mc-b{flex:1 1 0;min-width:0;min-height:46px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:14px;text-decoration:none;white-space:nowrap}.mc-b i{font-style:normal}
@@ -1313,37 +1314,52 @@ function mListaClick(e){
 }
 // Tarjeta inferior: pedido elegido (tiempos, ruta, botones) o repartidor elegido.
 let mTiemAbierto=false; // «Tiempos» desplegado en la tarjeta del pedido
+// HTML de la tarjeta de un pedido; sinCab=true la usa dentro de la tarjeta del repartidor (pestañas, 18 dic).
+function cardPedidoHTML(x,sinCab){
+  const rl=x.restaurante||{},d=x.repartidor,[t,k]=EST[x.estado]||[x.estado,''];
+  const tr=mTramos(x),leg=tr.map(q=>mPeek(x.id,q)),real=leg.length&&leg.every(v=>v&&v.puntos);
+  const seg=leg[0]&&leg[0].segundos,km=leg.reduce((s,v)=>s+(v&&v.metros||0),0);
+  const hm=i=>new Date(i).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  const cron=[`Pedido ${hm(x.solicitado_en)}`];
+  if(x.aceptado_en)cron.push(`aceptado ${hm(x.aceptado_en)} (${mMin(x.solicitado_en,x.aceptado_en)} min)`);
+  if(x.llegada_en)cron.push(`llegó al local ${hm(x.llegada_en)}`);
+  if(x.recogido_en)cron.push(`recogido ${hm(x.recogido_en)} (${mMin(x.aceptado_en||x.solicitado_en,x.recogido_en)} min)`);
+  let eta='';
+  if(seg!=null&&d){const m=Math.max(1,Math.round(seg/60));eta=x.estado==='recogido'?`entrega prevista ~${hm(Date.now()+seg*1000)} (${m} min)`:`llega al local en ~${m} min`}
+  if(eta)cron.push(eta);
+  const info=tr.length?(real?`ruta ${dist(Math.round(km))}`:'ruta aproximada (línea recta)'):(mDestDe(x)?'':'destino sin localizar');
+  const puedeAsignar=(perm.asignar_oferta||perm.imponer)&&['solicitado','asignado'].includes(x.estado),puedeReasignar=['solicitado','asignado','aceptado'].includes(x.estado);
+  const asumido=!d&&['aceptado','recogido'].includes(x.estado),puedeAsumir=!!d&&x.estado==='aceptado',puedeCompletar=(!!d||asumido)&&['asignado','aceptado','recogido'].includes(x.estado),tarde=x.estado==='recogido'&&!!d&&minDesde(x.recogido_en)>=20;
+  // Opción B (17 dic): cabecera en 2 líneas, tiempos plegables y acciones en rejilla con icono.
+  const bt=(cls,attrs,ico,txt)=>`<button class="btn ${cls} peq mc-b" ${attrs}><i>${ico}</i>${txt}</button>`;
+  const f1=[puedeAsignar?bt('','data-masig="'+x.id+'"','👤','Asignar a…'):'',puedeCompletar?bt('ok',`data-mcom="${x.id}" data-nom="${esc(d?d.nombre:'admin')}"`,'✔',tarde?'Dar por entregado':'Completar'):'',puedeReasignar?bt('sec',`data-mreas="${x.id}" data-rep="${d?1:0}" data-est="${x.estado}" data-nom="${esc(d?d.nombre:'')}"`,'↻','Reasignar'):''].join('');
+  const f2=[puedeAsumir?bt('sec',`data-masu="${x.id}" data-nom="${esc(d.nombre)}"`,'🛵','Recoger yo'):'',x.foto_ruta?bt('sec',`data-mfoto="${esc(x.foto_ruta)}"`,'📷','Foto'):'',d&&d.id?bt('sec',`data-mfic="${d.id}"`,'👤','Ficha'):''].join('');
+  const tel=d&&d.telefono?`<a class="btn sec peq mc-b" href="tel:${esc(d.telefono)}"><i>📞</i>Llamar</a>`:'';
+  return `${sinCab?'':`<div class="mc-h"><b>#${x.id} · ${esc(rl.local||'Local')}</b><button class="mc-x" data-mx aria-label="Cerrar">✕</button></div>`}
+    <div class="mc-d">${sinCab?`#${x.id} · ${esc(rl.local||'Local')} `:''}→ ${esc(x.direccion_entrega||'sin dirección')}</div>
+    <div class="mc-e"><span class="chapa ${k}">${t}${d?' · '+esc(d.nombre):''}</span><button class="mc-vt" data-mtiem>${mTiemAbierto?'▴':'▾'} Tiempos${info?' · '+info:''}</button></div>
+    ${mTiemAbierto?`<div class="mc-tl">${cron.map(q=>`<div>${q}</div>`).join('')}</div>`:''}
+    ${f1?`<div class="mc-f">${f1}</div>`:''}${f2?`<div class="mc-f">${f2}</div>`:''}
+    <div class="mc-f">${tel}<button class="btn mal peq mc-b" data-mcan="${x.id}">Cancelar pedido</button></div>`;
+}
+let mRepPed=null; // pestaña de pedido abierta en la tarjeta del repartidor
 function pintarCardB(){
   const c=$('#mCard');if(!c)return;
   const x=selPed&&mCurso.find(p=>p.id===selPed),r=selRep&&reps.find(y=>y.id===selRep);
   if(x){
-    const rl=x.restaurante||{},d=x.repartidor,[t,k]=EST[x.estado]||[x.estado,''];
-    const tr=mTramos(x),leg=tr.map(q=>mPeek(x.id,q)),real=leg.length&&leg.every(v=>v&&v.puntos);
-    const seg=leg[0]&&leg[0].segundos,km=leg.reduce((s,v)=>s+(v&&v.metros||0),0);
-    const hm=i=>new Date(i).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
-    const cron=[`Pedido ${hm(x.solicitado_en)}`];
-    if(x.aceptado_en)cron.push(`aceptado ${hm(x.aceptado_en)} (${mMin(x.solicitado_en,x.aceptado_en)} min)`);
-    if(x.llegada_en)cron.push(`llegó al local ${hm(x.llegada_en)}`);
-    if(x.recogido_en)cron.push(`recogido ${hm(x.recogido_en)} (${mMin(x.aceptado_en||x.solicitado_en,x.recogido_en)} min)`);
-    let eta='';
-    if(seg!=null&&d){const m=Math.max(1,Math.round(seg/60));eta=x.estado==='recogido'?`entrega prevista ~${hm(Date.now()+seg*1000)} (${m} min)`:`llega al local en ~${m} min`}
-    if(eta)cron.push(eta);
-    const info=tr.length?(real?`ruta ${dist(Math.round(km))}`:'ruta aproximada (línea recta)'):(mDestDe(x)?'':'destino sin localizar');
-    const puedeAsignar=(perm.asignar_oferta||perm.imponer)&&['solicitado','asignado'].includes(x.estado),puedeReasignar=['solicitado','asignado','aceptado'].includes(x.estado);
-    const asumido=!d&&['aceptado','recogido'].includes(x.estado),puedeAsumir=!!d&&x.estado==='aceptado',puedeCompletar=(!!d||asumido)&&['asignado','aceptado','recogido'].includes(x.estado),tarde=x.estado==='recogido'&&!!d&&minDesde(x.recogido_en)>=20;
-    // Opción B (17 dic): cabecera en 2 líneas, tiempos plegables y acciones en rejilla con icono.
-    const bt=(cls,attrs,ico,txt)=>`<button class="btn ${cls} peq mc-b" ${attrs}><i>${ico}</i>${txt}</button>`;
-    const f1=[puedeAsignar?bt('','data-masig="'+x.id+'"','👤','Asignar a…'):'',puedeCompletar?bt('ok',`data-mcom="${x.id}" data-nom="${esc(d?d.nombre:'admin')}"`,'✔',tarde?'Dar por entregado':'Completar'):'',puedeReasignar?bt('sec',`data-mreas="${x.id}" data-rep="${d?1:0}" data-est="${x.estado}" data-nom="${esc(d?d.nombre:'')}"`,'↻','Reasignar'):''].join('');
-    const f2=[puedeAsumir?bt('sec',`data-masu="${x.id}" data-nom="${esc(d.nombre)}"`,'🛵','Recoger yo'):'',x.foto_ruta?bt('sec',`data-mfoto="${esc(x.foto_ruta)}"`,'📷','Foto'):'',d&&d.id?bt('sec',`data-mfic="${d.id}"`,'👤','Ficha'):''].join('');
-    const tel=d&&d.telefono?`<a class="btn sec peq mc-b" href="tel:${esc(d.telefono)}"><i>📞</i>Llamar</a>`:'';
-    c.innerHTML=`<div class="mc-h"><b>#${x.id} · ${esc(rl.local||'Local')}</b><button class="mc-x" data-mx aria-label="Cerrar">✕</button></div>
-      <div class="mc-d">→ ${esc(x.direccion_entrega||'sin dirección')}</div>
-      <div class="mc-e"><span class="chapa ${k}">${t}${d?' · '+esc(d.nombre):''}</span><button class="mc-vt" data-mtiem>${mTiemAbierto?'▴':'▾'} Tiempos${info?' · '+info:''}</button></div>
-      ${mTiemAbierto?`<div class="mc-tl">${cron.map(q=>`<div>${q}</div>`).join('')}</div>`:''}
-      ${f1?`<div class="mc-f">${f1}</div>`:''}${f2?`<div class="mc-f">${f2}</div>`:''}
-      <div class="mc-f">${tel}<button class="btn mal peq mc-b" data-mcan="${x.id}">Cancelar pedido</button></div>`;
+    c.innerHTML=cardPedidoHTML(x);
     c.classList.remove('oculto');
   }else if(r){
+    // 18 dic (opción B): si lleva pedidos, pestañas por pedido con la tarjeta de pedido de siempre.
+    const ps=mCurso.filter(p=>p.repartidor&&p.repartidor.id===r.id);
+    if(ps.length){
+      if(!ps.some(p=>p.id===mRepPed))mRepPed=ps[0].id;
+      const xp=ps.find(p=>p.id===mRepPed),e0=mEstadoRep(r);
+      c.innerHTML=`<div class="mc-h"><b>${esc(nombre(r))}</b><span class="chapa ${e0==='libre'?'v':e0==='ocupado'?'f':''}">${{libre:'Libre',ocupado:'Ocupado',senal:'Sin señal reciente'}[e0]}</span><button class="mc-x" data-mx aria-label="Cerrar">✕</button></div>
+      ${ps.length>1?`<div class="mc-tabs">${ps.map(p=>`<button class="${p.id===mRepPed?'on':''}" data-mtab="${p.id}">Pedido #${p.id}</button>`).join('')}</div>`:''}
+      ${cardPedidoHTML(xp,true)}`;
+      c.classList.remove('oculto');return;
+    }
     const e=mEstadoRep(r),txt={libre:'Libre',ocupado:'Ocupado',senal:'Sin señal reciente'}[e];
     const libres=(perm.asignar_oferta||perm.imponer)&&e!=='senal'?mCurso.filter(p=>!p.repartidor&&['solicitado','asignado'].includes(p.estado)).slice(0,3):[];
     c.innerHTML=`<div class="mc-h"><b>${esc(nombre(r))}</b><span class="chapa ${e==='libre'?'v':e==='ocupado'?'f':''}">${txt}</span><button class="mc-x" data-mx aria-label="Cerrar">✕</button></div>
@@ -1354,6 +1370,7 @@ function pintarCardB(){
 }
 async function mCardClick(e){
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.mtab){mRepPed=+b.dataset.mtab;return pintarCardB()}
   if('mtiem' in b.dataset){mTiemAbierto=!mTiemAbierto;return pintarCardB()}
   if('mx' in b.dataset){selPed=null;selRep=null;pintarMapaB();pintarTrazo();return}
   if(b.dataset.masig)return asignarPedido(+b.dataset.masig,b.dataset.mrep||undefined);
