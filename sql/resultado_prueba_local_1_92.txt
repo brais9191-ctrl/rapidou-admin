@@ -1,0 +1,27 @@
+ 11111111-1111-1111-1111-111111111111
+ 1
+ 
+ 
+ alertas (esperado 1) |     1
+ posicion guardada (esperado 0) |     0
+psql:/tmp/pg/t.sql:8: NOTICE:  recoger bloqueado: Ubicación simulada detectada. Desactiva la app de ubicación falsa para recoger y entregar
+psql:/tmp/pg/t.sql:9: NOTICE:  entregar bloqueado: Ubicación simulada detectada. Desactiva la app de ubicación falsa para recoger y entregar
+ 
+ bloqueo quitado (esperado null) | 
+ posicion real guardada (1) |     1
+psql:/tmp/pg/t.sql:13: NOTICE:  recoger OK tras quitar simulada
+ [                                               +| 1
+     {                                           +| 
+         "en": "2026-12-18T22:35:51.03816+00:00",+| 
+         "id": 1,                                +| 
+         "revisada": false,                      +| 
+         "pedido_id": 1,                         +| 
+         "restaurante": "Pizzería Roma"          +| 
+     }                                           +| 
+ ]                                                | 
+ revisadas |                 1
+ pend tras revisar (0) | 0
+ 0
+psql:/tmp/pg/t.sql:18: NOTICE:  no admin rechazado: Solo para administradores
+ tras vuelta atras, reportar existe? |     0
+ lista restaurada (stub) | []

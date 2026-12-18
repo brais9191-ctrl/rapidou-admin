@@ -1440,7 +1440,7 @@ const pvDots=(activo,on)=>`<span class="pv-dot ${!activo?'off':on?'on':''}"></sp
 
 /* ---------- Repartidores ---------- */
 let repTab='resumen',repFil='todos',repNuevaBD=true,rlAbierta=false,rlFirma='';
-const REP_FILTROS=[['todos','Todos'],['on','Conectados'],['sinap','Sin aprobar'],['docs','Docs'],['off','Deshabilitados']];
+const REP_FILTROS=[['todos','Todos'],['on','Conectados'],['sinap','Sin aprobar'],['docs','Docs'],['gps','GPS simulado'],['off','Deshabilitados']];
 const estCuenta=x=>x.estado_cuenta==null?'':x.estado_cuenta==='aprobada'?'<span class="chapa v">Aprobada</span>':x.estado_cuenta==='rechazada'?'<span class="chapa r">Rechazada</span>':'<span class="chapa" style="background:rgba(251,191,36,.18);color:#FBBF24">Sin aprobar</span>';
 const estConex=x=>!x.activo?'<span class="chapa r">Deshabilitado</span>':x.en_linea?(x.pedidos_en_curso>0?'<span class="chapa f">En reparto</span>':'<span class="chapa v">Libre</span>'):'<span class="chapa">Desconectado</span>';
 async function vRepartidores(){
@@ -1456,15 +1456,18 @@ async function vRepartidores(){
   }
   pintarLista();
 }
-function subRep(r){return !r.activo?'Deshabilitado':r.en_linea?(r.pedidos_en_curso>0?'En reparto':'Libre')+' · '+(r.entregados_hoy||0)+' hoy':'Desconectado · '+hace(r.ubicacion_en)}
+function subRep(r){return ((r.gps_pend||0)>0?'⚠ GPS simulado · ':'')+(!r.activo?'Deshabilitado':r.en_linea?(r.pedidos_en_curso>0?'En reparto':'Libre')+' · '+(r.entregados_hoy||0)+' hoy':'Desconectado · '+hace(r.ubicacion_en))}
 function pintarLista(){
   if(!$('#rlLista'))return;
   const q=filtroRep.toLowerCase();
-  const pasa={todos:()=>true,on:r=>r.en_linea,sinap:r=>r.estado_cuenta!=null&&r.estado_cuenta!=='aprobada',docs:r=>(r.docs_pendientes||0)>0,off:r=>!r.activo};
+  const pasa={todos:()=>true,on:r=>r.en_linea,sinap:r=>r.estado_cuenta!=null&&r.estado_cuenta!=='aprobada',docs:r=>(r.docs_pendientes||0)>0,gps:r=>(r.gps_pend||0)>0,off:r=>!r.activo};
   const cuenta=k=>reps.filter(pasa[k]).length;
   const l=reps.filter(r=>pasa[repFil](r)&&(!q||[nombre(r),r.telefono,r.email,r.matricula,r.moto].join(' ').toLowerCase().includes(q)));
   $('#rlSub').textContent=`${reps.length} registrados · ${cuenta('on')} conectados ahora · ${cuenta('docs')} con documentos pendientes`;
-  $('#rlAviso').innerHTML=repNuevaBD?'':'<div class="rl-nota">Faltan datos nuevos (estado de cuenta, alta, 30 días, rechazos, versión de la app). Hay que aplicar la actualización 1.42a en Supabase; mientras tanto se muestran solo los datos de siempre.</div>';
+  const gpsL=reps.filter(r=>(r.gps_pend||0)>0);
+  const gpsAv=gpsL.length?`<div class="rl-nota" style="background:#2a0d0d;border-color:#7f1d1d;color:#FCA5A5"><b>⚠ GPS simulado detectado</b> (la app lo bloquea y no deja recoger ni entregar)<br>${gpsL.map(r=>{const a=(r.gps_alertas||[]).find(z=>!z.revisada)||{};return `<a href="#" data-gps="${esc(r.id)}" style="color:#fff;font-weight:700">${esc(nombre(r)||'Sin nombre')}</a> · ${esc(hora(a.en))}${a.pedido_id?' · pedido #'+a.pedido_id:''}${a.restaurante?' · '+esc(a.restaurante):''} · ${r.gps_pend} aviso${r.gps_pend>1?'s':''}`}).join('<br>')}</div>`:'';
+  $('#rlAviso').innerHTML=gpsAv+(repNuevaBD?'':'<div class="rl-nota">Faltan datos nuevos (estado de cuenta, alta, 30 días, rechazos, versión de la app). Hay que aplicar la actualización 1.42a en Supabase; mientras tanto se muestran solo los datos de siempre.</div>');
+  document.querySelectorAll('#rlAviso [data-gps]').forEach(a=>a.onclick=e=>{e.preventDefault();selRep=a.dataset.gps;rlAbierta=true;$('#pvR').classList.add('abierta');pintarLista()});
   $('#rlKpi').innerHTML=pvKpi([[reps.length,'Registrados'],[cuenta('on'),'Conectados ahora'],[cuenta('docs'),'Con documentos por revisar'],[cuenta('off'),'Deshabilitados']]);
   $('#rlF').innerHTML=REP_FILTROS.map(([k,t])=>`<button type="button" class="${k===repFil?'on':''}" data-rf="${k}">${t} <b>${cuenta(k)}</b></button>`).join('');
   if(!l.some(r=>r.id===selRep))selRep=l.length?l[0].id:null;
@@ -1493,6 +1496,7 @@ function pintarFichaRep(){
    ${pvCard('Vehículo',fr('Vehículo',esc(x.moto||'Sin moto registrada'))+fr('Matrícula',oj(x.matricula,'•••• •••',false,{p:x.id,c:'matricula'})))}
    ${pvCard('Documentación',fr('Pendientes de revisar',(x.docs_pendientes||0)>0?`<span class="chapa" style="${amar}">${x.docs_pendientes} por revisar</span>`:(x.docs_pendientes==null?'—':'<span class="chapa v">Al día</span>'))+fr('Caducidad',cad==null?'Sin fecha':cad<0?'<span class="chapa r">Caducado</span>':cad<=30?`<span class="chapa" style="${amar}">Caduca en ${cad} días</span>`:`${diaTxt(x.docs_caducan)}`)+'<div class="acciones" style="margin-top:10px"><button class="btn sec peq" id="rlDocs">Revisar documentos en Cuentas</button></div>')}
    ${pvCard('Cuenta y conexión',fr('Cuenta',estCuenta(x)||'—')+fr('Conexión',estConex(x))+fr('Último GPS',hace(x.ubicacion_en)))}
+   ${(x.gps_alertas||[]).length?pvCard('GPS simulado',`<div class="sub" style="margin-bottom:6px">Android detectó una app de ubicación falsa en el móvil de <b>${esc(nombre(x))}</b>. Mientras dure, la app no deja recoger ni entregar y su posición no se guarda.</div>`+x.gps_alertas.map(a=>fr(esc(hora(a.en)),(a.pedido_id?'Pedido #'+a.pedido_id+(a.restaurante?' · '+esc(a.restaurante):''):'Sin pedido en curso')+' '+(a.revisada?'<span class="chapa v">Revisada</span>':'<span class="chapa r">Nueva</span>'))).join('')+((x.gps_pend||0)>0?'<div class="acciones" style="margin-top:10px"><button class="btn sec peq" id="rlGpsRev">Marcar como revisado</button></div>':''),1):''}
    ${pvCard('Rendimiento',fr('Entregas hoy',x.entregados_hoy)+fr('Entregas 30 días',nd(x.entregados_30d))+fr('Rechazos 30 días',x.rechazos_30d==null?'—':`${x.rechazos_30d} <span class="sub">(rechazados o sin respuesta)</span>`),1)}</div>`;
   d.innerHTML=`<button class="btn sec peq pv-back" id="rlVolver">← Volver a la lista</button>
   <div class="pv-h"><span class="av g"${fotoAttr(x.foto_ruta)}>${inicial(nombre(x))}</span><div style="flex:1;min-width:0"><h2>${esc(nombre(x)||'Sin nombre')}</h2><div class="sub">Repartidor · ${esc(hace(x.ubicacion_en))}</div><div style="margin-top:4px">${estConex(x)} ${estCuenta(x)}</div></div><div class="pv-ac"><button class="btn sec peq" data-ed="${x.id}">Editar datos</button>${botonActivo(x)}</div></div>
@@ -1503,6 +1507,7 @@ function pintarFichaRep(){
   ${perm.prioridad_fijos?pvPane('prioridad',on,'<div id="rlPri"><p class="sub">Se carga al abrir…</p></div>'):''}
   ${pvPane('actividad',on,'<div id="pvAct" class="sub">Se carga al abrir…</div>')}`;
   $('#rlVolver').onclick=()=>{rlAbierta=false;$('#pvR').classList.remove('abierta')};
+  const gr=$('#rlGpsRev');if(gr)gr.onclick=async()=>{gr.disabled=true;try{await rpc('admin_gps_revisar',{p_repartidor:x.id});aviso('Marcado como revisado');vRepartidores()}catch(e){aviso(e.message,1);gr.disabled=false}};
   const bd=$('#rlDocs');if(bd)bd.onclick=()=>{gcAbrir=x.id;gcFil='todas';gcQ='';ir('cuentas')};
   const carga=k=>{repTab=k;if(k==='gestion')gestionPedidosRep(x);if(k==='prioridad')prioridadRep(x);if(k==='pedidos')pvPedidos(x.id,'repartidor',$('#pvPed'));if(k==='actividad')pvActividad(x.id,$('#pvAct'))};
   pvTabsOn(d,carga);if(on!=='resumen')carga(on);
