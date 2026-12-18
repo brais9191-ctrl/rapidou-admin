@@ -4,7 +4,7 @@
 --  1) Permiso nuevo «crear_cuentas» (lo activa el administrador principal por persona, como asignar_oferta).
 --  2) admin_cuenta_inicial: deja a un coordinador CON permiso aprobar y rellenar un establecimiento recién creado
 --     (solo restaurantes, solo cuentas pendientes creadas hace < 15 min, NUNCA toca tarifa). Queda en Actividad.
---  3) admin_cancelar_pedido pide motivo y lo registra en Actividad (la versión de 1 parámetro ahora lo rechaza).
+--  3) admin_cancelar_pedido pide motivo y lo registra en Actividad (la de 1 parámetro sigue activa hasta fusionar el panel nuevo).
 --  4) Baja pedida por un coordinador = solicitud: no da de baja, la anota en Actividad para el administrador.
 
 alter table admin_permisos add column if not exists crear_cuentas boolean not null default false;
@@ -124,12 +124,7 @@ begin
   perform asignar_pendientes();
 end; $$;
 
--- la versión antigua de 1 parámetro deja de cancelar sin motivo
-create or replace function public.admin_cancelar_pedido(p_id bigint) returns void
- language plpgsql security definer set search_path to 'public' as $$
-begin
-  raise exception 'Indica el motivo de la cancelación (actualiza el panel)';
-end; $$;
+-- (la versión de 1 parámetro se deja como está: el panel publicado hoy aún la usa. Cuando se fusione el PR admin 42 se puede cerrar con otro SQL.)
 
 -- 4) Baja: el coordinador la solicita; solo administrador la ejecuta
 create or replace function public.admin_cuenta_estado(p_id uuid, p_accion text, p_motivo text default null, p_detalle text default null) returns void
