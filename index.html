@@ -491,7 +491,7 @@ const DINERO_TABS=[['finanzas','Finanzas'],['zonareparto','Zona de reparto'],['z
 const GRUPOS_TABS=[DINERO_TABS,SISTEMA_TABS];
 function dineroTabs(){const m=$('#main');if(!m)return;const o=$('#dnTabs');if(o)o.remove();m.insertAdjacentHTML('afterbegin',`<div class="chips" id="dnTabs" style="margin-bottom:10px">${(GRUPOS_TABS.find(g=>g.some(t=>t[0]===actual))||[]).filter(([id])=>pantallaVisible(id)).map(([id,t])=>`<button class="chip ${id===actual?'on':''}" data-dn="${id}">${t}</button>`).join('')}</div>`);document.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>ir(b.dataset.dn))}
 function pintarNav(){
-  $('#nav').innerHTML=GRUPOS.map(([g,l])=>`<div class="sg">${g}</div>`+l.filter(([id])=>menuVisible(id)).map(([id,t])=>`<button data-id="${id}" title="${t}" class="${id===(MENU_ANCLA[actual]||actual)?'on':''}"><i>${ICONOS[id]||'•'}</i><span class="tx">${t}</span><span class="n oculto" id="n-${id}"></span></button>`).join('')).join('');
+  $('#nav').innerHTML=GRUPOS.map(([g,l])=>(l.some(([id])=>menuVisible(id))?`<div class="sg">${g}</div>`:'')+l.filter(([id])=>menuVisible(id)).map(([id,t])=>`<button data-id="${id}" title="${t}" class="${id===(MENU_ANCLA[actual]||actual)?'on':''}"><i>${ICONOS[id]||'•'}</i><span class="tx">${t}</span><span class="n oculto" id="n-${id}"></span></button>`).join('')).join('');
   $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{cerrarMenu();ir(b.dataset.id==='permisos'?SISTEMA_TABS.find(t=>pantallaVisible(t[0]))[0]:b.dataset.id)});
   Object.keys(cnt).forEach(k=>badge(k,cnt[k]));
   document.querySelectorAll('#movbar [data-ir]').forEach(b=>b.classList.toggle('on',b.dataset.ir===actual));
@@ -595,6 +595,19 @@ function barraDia(){
   const h=isoHoy(),sel=resDia||h,esHoy=!resDia;
   return `<div class="rs-dia"><button class="btn sec peq" id="rdAnt" title="Día anterior">◀</button><input type="date" id="rdFecha" value="${sel}" max="${h}"><button class="btn sec peq" id="rdSig" title="Día siguiente" ${esHoy?'disabled':''}>▶</button><button class="btn ${esHoy?'':'sec'} peq" id="rdHoy">Hoy</button><button class="btn sec peq" id="rdAyer">Ayer</button></div>${esHoy?'':`<div class="rs-pas">Estás viendo <b>${esc(diaLargo(sel))}</b>. Los datos de un día pasado no cambian. <a href="#" id="rdVolver">Volver a hoy</a></div>`}`;
 }
+/* 18 dic (opción A del panel del coordinador): arriba del Resumen, los pedidos en curso que necesitan atención.
+   Sin repartidor desde hace 5 min o más; recogido sin entregar desde hace 20 min o más. Solo lectura: las acciones usan las pantallas de siempre. */
+async function tarjetasNecesitanTi(){
+  let l=[];try{l=await rpc('admin_pedidos_en_curso')}catch(e){return ''}
+  const min=iso=>iso?Math.floor((Date.now()-new Date(iso))/60000):0,adm=!!(perm.principal||perm.rol==='administrador');
+  const puedeAsig=adm||!!perm.asignar_oferta,puedeCom=adm||perm.rol==='coordinador';
+  const t=[];
+  l.forEach(p=>{const loc=esc((p.restaurante&&p.restaurante.local)||'Local'),dir=esc(p.direccion_entrega||'');
+    if(p.estado==='solicitado'&&min(p.solicitado_en)>=5)t.push([min(p.solicitado_en)>=10?2:1,`<div class="nt ${min(p.solicitado_en)>=10?'r':'a'}"><b>Sin repartidor · ${min(p.solicitado_en)} min</b><div>#${p.id} ${loc}${dir?' → '+dir:''}</div><div class="nt-b">${puedeAsig?`<button class="btn peq" data-nt="asignar" data-id="${p.id}">Asignar</button>`:''}<button class="btn sec peq" data-nt="cancelar" data-id="${p.id}">Cancelar…</button></div></div>`]);
+    else if(p.estado==='recogido'&&min(p.recogido_en)>=20){const r=p.repartidor;t.push([1,`<div class="nt a"><b>Recogido hace +${min(p.recogido_en)} min</b><div>#${p.id} ${loc}${r?' · '+esc(r.nombre):''}</div><div class="nt-b">${r&&r.telefono?`<a class="btn peq" href="tel:${esc(r.telefono)}" style="text-decoration:none">Llamar</a>`:''}${puedeCom?`<button class="btn sec peq" data-nt="completar" data-id="${p.id}" data-nom="${esc(r?r.nombre:'admin')}">Completar a mano…</button>`:''}</div></div>`])}});
+  t.sort((a,b)=>b[0]-a[0]);
+  return `<style>.nt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-bottom:16px}.nt{border-radius:14px;padding:12px;border:1px solid var(--borde);background:#141418}.nt.r{background:#2a1212;border-color:#7a2a2a}.nt.a{background:#2a2410;border-color:#7a6420}.nt b{display:block;margin-bottom:2px}.nt.r b{color:#ff8a8a}.nt.a b{color:#ffd36b}.nt-b{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}</style><h2 style="margin:0 0 8px">Pedidos en curso · necesitan ti</h2>${t.length?`<div class="nt-g">${t.slice(0,6).map(x=>x[1]).join('')}</div>`:'<p class="sub" style="margin:0 0 16px">✅ Ningún pedido necesita atención ahora.</p>'}`;
+}
 async function vResumen(){
   const pasado=!!resDia;
   const[r,p,d]=await Promise.all([rpc('admin_resumen'),pasado?Promise.resolve([]):rpc('admin_pedidos',{p_limite:8}),(pasado?rpc('admin_resumen_fecha',{p_dia:resDia}):rpc('admin_resumen_dia')).catch(()=>null)]);
@@ -626,7 +639,8 @@ async function vResumen(){
     const c=(t,v,dd)=>`<div class="card cifra ${dd?'dest':''}"><div class="v">${esc(v)}</div><div class="t">${esc(t)}</div></div>`;
     cuerpo=`<div class="grid">${c('Pedidos hoy',r.pedidos_hoy)}${c('Entregados hoy',r.entregados_hoy)}${c('Cancelados hoy',r.cancelados_hoy)}${c('Importe entregado',eur(r.importe_hoy))}</div><h2>Últimos pedidos</h2>${tablaPedidos(p)}`;
   }
-  $('#main').innerHTML=`<h1>${pasado?'Resumen del '+esc(new Date(resDia+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long'})):'<span class="vivo"></span>Resumen de hoy'}</h1>${barraDia()}${pasado?'':franja}${cuerpo}`;
+  const necesitan=pasado?'':await tarjetasNecesitanTi();
+  $('#main').innerHTML=necesitan+`<h1>${pasado?'Resumen del '+esc(new Date(resDia+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long'})):'<span class="vivo"></span>Resumen de hoy'}</h1>${barraDia()}${pasado?'':franja}${cuerpo}`;
   const irDia=iso=>{resDia=(!iso||iso>=isoHoy())?null:iso;vResumen()};
   $('#rdAnt').onclick=()=>irDia(isoMas(resDia||isoHoy(),-1));
   $('#rdSig').onclick=()=>irDia(isoMas(resDia||isoHoy(),1));
@@ -635,6 +649,10 @@ async function vResumen(){
   $('#rdFecha').onchange=e=>irDia(e.target.value);
   if($('#rdVolver'))$('#rdVolver').onclick=e=>{e.preventDefault();irDia(null)};
   document.querySelectorAll('.rs-c[data-ir]').forEach(b=>b.onclick=()=>b.dataset.ir&&ir(b.dataset.ir));
+  document.querySelectorAll('[data-nt]').forEach(b=>b.onclick=()=>{const id=+b.dataset.id;
+    if(b.dataset.nt==='asignar')asignarPedido(id);
+    else if(b.dataset.nt==='cancelar')cancelarPedido(id,()=>vResumen());
+    else if(b.dataset.nt==='completar')completarPedido(id,b.dataset.nom)});
   badge('reportes',r.reportes_abiertos);badge('mapa',r.pedidos_en_curso);
 }
 const COM_IDS=['chat','contactos','reportes','feedback'];
@@ -869,9 +887,7 @@ function pintarCurso(){
     try{const e=await rpc('admin_reasignar_pedido',{p_id:+b.dataset.reasignar});aviso(e==='solicitado'?'Pedido liberado: no hay otro repartidor libre, seguirá buscando':'Pedido reasignado a otro repartidor');await vCurso()}catch(er){aviso(er.message,1);b.disabled=false}
   });
   document.querySelectorAll('[data-cancelar]').forEach(b=>b.onclick=async()=>{
-    if(!confirm(`¿Cancelar el pedido #${b.dataset.cancelar}?\n\nSe cancelará y, si tiene repartidor, quedará libre. No se puede deshacer.`))return;
-    b.disabled=true;
-    try{await rpc('admin_cancelar_pedido',{p_id:+b.dataset.cancelar});aviso('Pedido cancelado');await vCurso()}catch(er){aviso(er.message,1);b.disabled=false}
+    cancelarPedido(+b.dataset.cancelar,()=>vCurso());
   });
 }
 const aLocal=d=>{const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
@@ -899,6 +915,17 @@ function avisoRepetido(er){
     };
     d.showModal();
   });
+}
+/* 18 dic: cancelar pide motivo (queda en el registro de Actividad). SQL 1_89. */
+const MOTIVOS_CANCELAR=['Lo pide el local','Lo pide el cliente','Pedido duplicado','Sin repartidores disponibles','Error al crearlo','Otro'];
+function cancelarPedido(id,despues){
+  const d=$('#dlg');
+  d.innerHTML=`<h2 style="margin-top:0">Cancelar el pedido #${id}</h2><p class="sub" style="margin-top:-6px">Se cancelará y, si tiene repartidor, quedará libre. No se puede deshacer.</p>
+   <div class="form"><label class="ancho">Motivo (obligatorio)<select id="xM">${MOTIVOS_CANCELAR.map(m=>`<option>${m}</option>`).join('')}</select></label></div>
+   <p class="err" id="dErr"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="dCan">Volver</button><button class="btn" id="dOk">Cancelar pedido</button></div>`;
+  d.showModal();$('#dCan').onclick=()=>d.close();
+  $('#dOk').onclick=async()=>{const b=$('#dOk');b.disabled=true;
+    try{await rpc('admin_cancelar_pedido',{p_id:id,p_motivo:$('#xM').value});d.close();aviso('Pedido cancelado');await despues()}catch(er){$('#dErr').textContent=er.message;b.disabled=false}}
 }
 function completarPedido(id,nom){
   const d=$('#dlg');
@@ -1345,9 +1372,7 @@ async function mCardClick(e){
     f.showModal();$('#fiC').onclick=()=>f.close();return}
   if(b.dataset.mcan){
     const id=+b.dataset.mcan;
-    if(!confirm(`¿Cancelar el pedido #${id}?\n\nSe cancelará y, si tiene repartidor, quedará libre. No se puede deshacer.`))return;
-    b.disabled=true;
-    try{await rpc('admin_cancelar_pedido',{p_id:id});aviso('Pedido cancelado');selPed=null;await vMapaReparto()}catch(er){aviso(er.message,1);b.disabled=false}
+    cancelarPedido(id,()=>{selPed=null;return vMapaReparto()});
     return}
   if(b.dataset.mreas){
     const id=+b.dataset.mreas,msg=b.dataset.rep==='1'?`¿Reasignar el pedido #${id}? Se le quitará a su repartidor (le aparecerá un aviso) y se ofrecerá a otro. Puedes repetirlo las veces que haga falta.`+(b.dataset.est==='aceptado'?`\n\n⚠ Antes de reasignar: ${b.dataset.nom} podría haber recogido ya el pedido en el local sin pulsar "Recogido". Si es así, el nuevo repartidor llegará y no habrá nada. Llámale primero para confirmarlo.`:''):`¿Reasignar el pedido #${id}? Volverá a buscar repartidor ahora mismo.`;
@@ -1409,7 +1434,7 @@ async function vRepartidores(){
     rlAbierta=!!selRep&&!gcWide();rlFirma='';
     $('#main').innerHTML=`<h1>Repartidores</h1><div class="sub" id="rlSub"></div><div id="rlAviso"></div><div id="rlKpi"></div>
     <div class="pv${rlAbierta?' abierta':''}" id="pvR"><div class="pv-l"><input id="rlBus" type="search" placeholder="Buscar…" title="Nombre, teléfono, correo o matrícula" value="${esc(filtroRep)}" autocomplete="off"><div class="pv-seg" id="rlF"></div><div class="pv-lista" id="rlLista"></div><button class="btn" id="rlNuevo" style="width:100%">+ Nueva cuenta</button></div><div class="pv-f" id="rlFicha"></div></div>`;
-    $('#rlNuevo').onclick=()=>nuevaCuenta('repartidor');
+    $('#rlNuevo').onclick=()=>nuevaCuenta('repartidor');if(!puedeCrearCuenta('repartidor'))$('#rlNuevo').remove();
     $('#rlBus').oninput=e=>{filtroRep=e.target.value;pintarLista()};
   }
   pintarLista();
@@ -1886,7 +1911,7 @@ async function asignarPedido(id,repPre){
 }
 
 /* ---------- Administradores, roles y permisos (solo el principal) ---------- */
-const PERMISOS=[['asignar_oferta','Asignar a mano (oferta)'],['imponer','Imponer pedido'],['ver_documentos','Ver DNI y documentos'],['exportar_csv','Exportar CSV'],['prioridad_fijos','Prioridad y repartidores fijos']];
+const PERMISOS=[['asignar_oferta','Asignar a mano (oferta)'],['imponer','Imponer pedido'],['ver_documentos','Ver DNI y documentos'],['exportar_csv','Exportar CSV'],['prioridad_fijos','Prioridad y repartidores fijos'],['crear_cuentas','Crear cuentas de establecimiento']];
 const ROLES={administrador:['Administrador','Todo el panel, incluido imponer pedidos, DNI, CSV y finanzas.'],coordinador:['Coordinador de reparto','Día a día: mapa, pedidos, crear pedido y asignar con oferta. Sin imponer, DNI, CSV ni finanzas.'],atencion:['Atención al cliente','Consulta de pedidos, chat, avisos y reportes. Sin asignar ni datos sensibles.']};
 const ROL_CORTO={administrador:'Admin',coordinador:'Coordinador',atencion:'Atención'};
 const chipRol=(r,corto)=>`<span class="chapa ${r==='administrador'?'f':r==='coordinador'?'':'v'}" style="flex:none">${corto?ROL_CORTO[r]:ROLES[r]?ROLES[r][0]:esc(r)}</span>`;
@@ -1972,7 +1997,7 @@ async function vRestaurantes(){
     locAbierta=!!selLoc&&!gcWide();locFirma='';
     $('#main').innerHTML=`<h1>Restaurantes</h1><div class="sub">Elige un local de la lista para ver y gestionar todo desde la misma pantalla.</div><div id="reKpi"></div>
     <div class="pv${locAbierta?' abierta':''}" id="pvL"><div class="pv-l"><input id="buscar" type="search" autocomplete="off" placeholder="Buscar…" title="Nombre, dirección, teléfono o correo" value="${esc(filtroLoc)}"><div class="pv-seg" id="reF"></div><div class="pv-lista" id="reLista"></div><button class="btn" id="nuevo" style="width:100%">+ Nueva cuenta</button></div><div class="pv-f" id="reDet"></div></div>`;
-    $('#nuevo').onclick=()=>nuevaCuenta('restaurante');
+    $('#nuevo').onclick=()=>nuevaCuenta('restaurante');if(!puedeCrearCuenta('restaurante'))$('#nuevo').remove();
     $('#buscar').oninput=e=>{filtroLoc=e.target.value;pintarLoc()};
     $('#reF').onclick=e=>{const b=e.target.closest('[data-f]');if(b){fLoc=b.dataset.f;pintarLoc()}};
   }
@@ -2490,6 +2515,9 @@ async function geocodificar(d){
 /* ---------- Crear cuentas desde el panel ---------- */
 const clavePropia=()=>{const a='abcdefghjkmnpqrstuvwxyz',n='23456789';let o='';const r=new Uint32Array(8);crypto.getRandomValues(r);
   for(let i=0;i<6;i++)o+=a[r[i]%a.length];return o+n[r[6]%n.length]+n[r[7]%n.length]};
+/* 18 dic: administrador crea ambas; el coordinador solo establecimientos y solo con el permiso «crear_cuentas» (tarifa estándar, acceso por enlace). SQL 1_89 + Edge crear-cuenta v11. */
+const esAdminPleno=()=>!!(perm.principal||perm.rol==='administrador');
+const puedeCrearCuenta=tipo=>esAdminPleno()||(tipo==='restaurante'&&perm.rol==='coordinador'&&!!perm.crear_cuentas);
 function nuevaCuenta(tipo){
   const rep=tipo==='repartidor',d=$('#dlg');
   d.innerHTML=`<h2 style="margin-top:0">Nueva cuenta de ${rep?'repartidor':'restaurante'}</h2>
@@ -2502,11 +2530,15 @@ function nuevaCuenta(tipo){
     ${campo('nE','Correo (inicio de sesión)','','email')}
     <label>Contraseña<input id="nW" type="text" value="${clavePropia()}"></label></div>
    <p class="err" id="dErr"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="dCan">Cancelar</button><button class="btn" id="dOk">Crear cuenta</button></div>`;
+  const pleno=esAdminPleno();
+  if(!pleno){ // coordinador: tarifa estándar y acceso por enlace (sin contraseña)
+    const q=id=>{const e=$('#'+id);const l=e&&e.closest('label');if(l)l.remove()};q('nTa');q('nW');
+    d.querySelector('p.sub').textContent='La cuenta queda activa al momento con la tarifa estándar (solo el administrador la cambia). Recibirás un enlace de acceso para pasárselo al local. Queda anotado en el registro.'}
   d.showModal();$('#dCan').onclick=()=>d.close();
   $('#dOk').onclick=async()=>{
     const b=$('#dOk');b.disabled=true;$('#dErr').textContent='';
     try{
-      const body={tipo,nombre:val('nN'),apellido:val('nA'),telefono:val('nT'),email:val('nE'),password:$('#nW').value};
+      const body={tipo,sin_clave:!pleno,nombre:val('nN'),apellido:val('nA'),telefono:val('nT'),email:val('nE'),password:pleno?$('#nW').value:undefined};
       if(rep)Object.assign(body,{dni:val('nD'),moto:val('nM'),matricula:val('nP')});
       else{
         const ta=num('nTa');Object.assign(body,{local:val('nL'),cif:val('nC'),telefono_local:val('nTL'),direccion:val('nDi'),tarifa_cent:ta==null?null:Math.round(ta*100)});
@@ -2515,16 +2547,16 @@ function nuevaCuenta(tipo){
       const{data,error}=await sb.functions.invoke('crear-cuenta',{body});
       if(error){let m=error.message;try{const j=await error.context.json();if(j.error)m=j.error}catch(_){}throw new Error(m)}
       if(data?.error)throw new Error(data.error);
-      cuentaCreada(tipo,body);
+      if(data?.enlace)body.enlace=data.enlace;cuentaCreada(tipo,body);
     }catch(e){$('#dErr').textContent=e.message||'No se pudo crear la cuenta';b.disabled=false}
   };
 }
 function cuentaCreada(tipo,x){
   const rep=tipo==='repartidor',d=$('#dlg');
-  const texto=`¡Hola ${x.nombre}! Tu cuenta de ${rep?'repartidor':'restaurante'} en RapidOU ya está lista.\n\nAbre la app RapidOU e inicia sesión con:\nCorreo: ${x.email}\nContraseña: ${x.password}\n\nCuando entres, puedes cambiar la contraseña desde la app.`;
+  const texto=`¡Hola ${x.nombre}! Tu cuenta de ${rep?'repartidor':'restaurante'} en RapidOU ya está lista.\n\n${x.enlace?`Abre este enlace para elegir tu contraseña y entra con ${x.email}:\n${x.enlace}`:`Abre la app RapidOU e inicia sesión con:\nCorreo: ${x.email}\nContraseña: ${x.password}\n\nCuando entres, puedes cambiar la contraseña desde la app.`}`;
   const tel=String(x.telefono||'').replace(/\D/g,'');const wa=tel?`https://wa.me/${tel.length===9?'34'+tel:tel}?text=${encodeURIComponent(texto)}`:'';
   d.innerHTML=`<h2 style="margin-top:0">Cuenta creada</h2><p class="sub">${esc(rep?nombre(x):(x.local||nombre(x)))} ya puede iniciar sesión. Pásale estos datos (la contraseña no se vuelve a mostrar):</p>
-   <pre id="cTxt" style="white-space:pre-wrap;background:#000;border:1px solid var(--borde);border-radius:12px;padding:14px;font:14px/1.5 monospace;user-select:all">Correo: ${esc(x.email)}\nContraseña: ${esc(x.password)}</pre>
+   <pre id="cTxt" style="white-space:pre-wrap;background:#000;border:1px solid var(--borde);border-radius:12px;padding:14px;font:14px/1.5 monospace;user-select:all">${x.enlace?`Correo: ${esc(x.email)}\nEnlace de acceso (caduca): ${esc(x.enlace)}`:`Correo: ${esc(x.email)}\nContraseña: ${esc(x.password)}`}</pre>
    <div class="acciones" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn sec" id="cCop">Copiar mensaje</button>${wa?`<a class="btn ok" href="${wa}" target="_blank" rel="noopener" style="text-decoration:none">Enviar por WhatsApp</a>`:''}<button class="btn" id="cOk">Listo</button></div>`;
   $('#cCop').onclick=async()=>{try{await navigator.clipboard.writeText(texto);aviso('Mensaje copiado')}catch(e){aviso('No se pudo copiar',1)}};
   $('#cOk').onclick=()=>{d.close();ir(actual)};
