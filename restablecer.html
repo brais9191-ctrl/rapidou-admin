@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elige tu contraseña · RapidOU</title>
+<style>
+:root{--naranja:#FF7A1A;--negro:#0b0b0b;--tarjeta:#171717;--borde:#2a2a2a;--gris:#8d8d8d;--ok:#4CD964;--rojo:#ff5a4d}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--negro);color:#fff;font:16px/1.5 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding:16px}
+.c{width:100%;max-width:420px;background:var(--tarjeta);border:1px solid var(--borde);border-radius:16px;padding:24px}
+h1{margin:0 0 6px;font-size:22px}h1 b{color:var(--naranja)}p{color:var(--gris);margin:0 0 16px}
+label{display:block;margin:12px 0 4px;font-size:14px;color:#c9c9c9}
+input{width:100%;padding:14px;font-size:17px;border-radius:12px;border:1px solid var(--borde);background:#000;color:#fff}
+button{width:100%;margin-top:18px;padding:16px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:var(--naranja);color:#000;cursor:pointer}
+button:disabled{opacity:.5}.e{color:var(--rojo);min-height:22px;margin-top:10px;font-size:14px}.ok{color:var(--ok)}
+</style></head><body><div class="c">
+<h1>Rapid<b>OU</b></h1>
+<div id="v"><p id="t">Comprobando tu enlace…</p></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* Página para elegir contraseña desde un enlace de acceso/recuperación de Supabase (crear-cuenta v12 y «¿Olvidaste tu contraseña?» de la app). */
+const SB_URL='https://qouirvpcytkyrqlmmgcx.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFvdWlydnBjeXRreXJxbG1tZ2N4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NTExMjYsImV4cCI6MjExMjMyNzEyNn0.fVAxsqRF83R8yxV65LNLbXNiUMdR036c1Njs9K5XxsM';
+const $=s=>document.querySelector(s);
+const sb=supabase.createClient(SB_URL,SB_KEY);
+let listo=false;
+function formulario(){
+  if(listo)return;listo=true;
+  $('#v').innerHTML=`<p>Elige tu contraseña para entrar en RapidOU (mínimo 6 caracteres).</p>
+  <form id="f"><label for="p1">Contraseña nueva</label><input id="p1" type="password" autocomplete="new-password" minlength="6" required>
+  <label for="p2">Repite la contraseña</label><input id="p2" type="password" autocomplete="new-password" minlength="6" required>
+  <div class="e" id="e"></div><button id="b">Guardar contraseña</button></form>`;
+  $('#f').onsubmit=async ev=>{ev.preventDefault();$('#e').textContent='';
+    const a=$('#p1').value,b=$('#p2').value;
+    if(a.length<6){$('#e').textContent='La contraseña debe tener al menos 6 caracteres.';return}
+    if(a!==b){$('#e').textContent='Las dos contraseñas no coinciden.';return}
+    $('#b').disabled=true;
+    try{const{error}=await sb.auth.updateUser({password:a});if(error)throw error;
+      await sb.auth.signOut();
+      $('#v').innerHTML='<p class="ok"><b>¡Listo!</b> Contraseña guardada. Abre la app RapidOU y entra con tu correo y la contraseña nueva.</p>'}
+    catch(err){$('#e').textContent=/same|different/i.test(err.message)?'Elige una contraseña distinta de la anterior.':/load failed|fetch/i.test(err.message)?'Sin conexión. Inténtalo de nuevo.':(err.message||'No se pudo guardar.');$('#b').disabled=false}};
+}
+sb.auth.onAuthStateChange((ev,s)=>{if(s&&(ev==='PASSWORD_RECOVERY'||ev==='SIGNED_IN'))formulario()});
+setTimeout(async()=>{if(listo)return;const{data:{session}}=await sb.auth.getSession();
+  if(session)formulario();else $('#t').innerHTML='Este enlace ha caducado o ya se usó. Pide uno nuevo a RapidOU.'},4000);
+</script></div></body></html>
