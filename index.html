@@ -2610,10 +2610,9 @@ function nuevaCuenta(tipo){
 function cuentaCreada(tipo,x){
   const rep=tipo==='repartidor',d=$('#dlg');
   const texto=`¡Hola ${x.nombre}! Tu cuenta de ${rep?'repartidor':'restaurante'} en RapidOU ya está lista.\n\n${x.enlace?`Abre este enlace para elegir tu contraseña y entra con ${x.email}:\n${x.enlace}`:`Abre la app RapidOU e inicia sesión con:\nCorreo: ${x.email}\nContraseña: ${x.password}\n\nCuando entres, puedes cambiar la contraseña desde la app.`}`;
-  const tel=String(x.telefono||'').replace(/\D/g,'');const wa=tel?`https://wa.me/${tel.length===9?'34'+tel:tel}?text=${encodeURIComponent(texto)}`:'';
   d.innerHTML=`<h2 style="margin-top:0">Cuenta creada</h2><p class="sub">${esc(rep?nombre(x):(x.local||nombre(x)))} ya puede iniciar sesión. Pásale estos datos (la contraseña no se vuelve a mostrar):</p>
    <pre id="cTxt" style="white-space:pre-wrap;background:#000;border:1px solid var(--borde);border-radius:12px;padding:14px;font:14px/1.5 monospace;user-select:all">${x.enlace?`Correo: ${esc(x.email)}\nEnlace de acceso (caduca): ${esc(x.enlace)}`:`Correo: ${esc(x.email)}\nContraseña: ${esc(x.password)}`}</pre>
-   <div class="acciones" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn sec" id="cCop">Copiar mensaje</button>${wa?`<a class="btn ok" href="${wa}" target="_blank" rel="noopener" style="text-decoration:none">Enviar por WhatsApp</a>`:''}<button class="btn" id="cOk">Listo</button></div>`;
+   <div class="acciones" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn sec" id="cCop">Copiar mensaje</button><button class="btn" id="cOk">Listo</button></div>`;
   $('#cCop').onclick=async()=>{try{await navigator.clipboard.writeText(texto);aviso('Mensaje copiado')}catch(e){aviso('No se pudo copiar',1)}};
   $('#cOk').onclick=()=>{d.close();ir(actual)};
 }
