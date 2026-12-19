@@ -16,8 +16,9 @@ Deno.serve(async (req) => {
   try {
     const url = Deno.env.get('SUPABASE_URL')!;
     const root = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const auth = req.headers.get('Authorization') ?? '';
     const yo = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
-      global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+      global: { headers: { Authorization: auth } },
     });
     const { data: admin } = await yo.rpc('es_admin');
     if (admin !== true) return json({ error: 'Solo para administradores' }, 403);
@@ -26,7 +27,7 @@ Deno.serve(async (req) => {
     if (!pleno && !(mp?.rol === 'coordinador' && mp?.crear_cuentas === true)) {
       return json({ error: 'No tienes permiso para generar enlaces de acceso' }, 403);
     }
-    const { data: u } = await yo.auth.getUser();
+    const { data: u } = await root.auth.getUser(auth.replace(/^Bearer\s+/i, ''));
     const quien = u?.user?.id ?? null;
 
     const b = await req.json();
