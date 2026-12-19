@@ -2619,13 +2619,13 @@ function nuevaCuenta(tipo){
    <p class="err" id="dErr"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="dCan">Cancelar</button><button class="btn" id="dOk">Crear cuenta</button></div>`;
   const pleno=esAdminPleno();
   if(!pleno){ // coordinador: tarifa estándar y acceso por enlace (sin contraseña)
-    const q=id=>{const e=$('#'+id);const l=e&&e.closest('label');if(l)l.remove()};q('nTa');q('nW');
-    d.querySelector('p.sub').textContent='La cuenta queda activa al momento con la tarifa estándar (solo el administrador la cambia). Recibirás un enlace de acceso para pasárselo al local. Queda anotado en el registro.'}
+    const q=id=>{const e=$('#'+id);const l=e&&e.closest('label');if(l)l.remove()};q('nTa'); // 19 dic: el coordinador también ve y puede cambiar la contraseña (como el administrador)
+    d.querySelector('p.sub').textContent='La cuenta queda activa al momento con la tarifa estándar (solo el administrador la cambia). Verás la contraseña al crearla para pasársela al local. Queda anotado en el registro.'}
   d.showModal();$('#dCan').onclick=()=>d.close();
   $('#dOk').onclick=async()=>{
     const b=$('#dOk');b.disabled=true;$('#dErr').textContent='';
     try{
-      const body={tipo,sin_clave:!pleno,nombre:val('nN'),apellido:val('nA'),telefono:val('nT'),email:val('nE'),password:pleno?$('#nW').value:undefined};
+      const body={tipo,sin_clave:false,nombre:val('nN'),apellido:val('nA'),telefono:val('nT'),email:val('nE'),password:$('#nW').value};
       if(rep)Object.assign(body,{dni:val('nD'),moto:val('nM'),matricula:val('nP')});
       else{
         const ta=$('#nTa')?num('nTa'):null; // el coordinador no tiene campo Tarifa (se quita arriba): sin esta guarda daba «null is not an object»
