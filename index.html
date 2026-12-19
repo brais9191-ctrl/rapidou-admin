@@ -1700,6 +1700,8 @@ async function gcFicha(id){
     if(x.estado==='activa'||x.estado==='en_revision')btns.push(['suspender','Suspender…','btn'],['baja','Dar de baja…','btn mal']);
     else if(x.estado==='suspendida')btns.push(['reactivar','Reactivar','btn'],['baja','Dar de baja…','btn mal']);
     else if(x.estado==='baja'&&x.eliminada)btns.push(['recuperar','Recuperar cuenta','btn']);
+    // 19 dic: enlace para que la persona elija su contraseña (administrador: cualquiera; coordinador con permiso: solo establecimientos)
+    if((x.estado==='activa'||x.estado==='en_revision')&&(esAdminPleno()||(x.tipo!=='repartidor'&&perm.rol==='coordinador'&&!!perm.crear_cuentas)))btns.unshift(['enlace','🔗 Enviar enlace de acceso','btn']);
   }
   cont.innerHTML=`<div class="gc-f">${barra}<h2>${esc(gcNom(x))}</h2><span class="gc-et ${x.estado}">${GC_EST[x.estado]}</span> <span class="sub" style="margin-left:6px">${tt}${x.en_linea?' · en línea':''}</span>
   ${x.estado_motivo?`<div class="sub" style="margin-top:4px">Motivo: ${esc(x.estado_motivo)}${x.estado_cambiado_en?' · '+gcFecha(x.estado_cambiado_en):''}</div>`:''}
@@ -1722,7 +1724,30 @@ async function gcFicha(id){
   const pintaAct=async()=>{try{const a=await rpc('admin_cuenta_actividad',{p_id:id});$('#gcAct').innerHTML=a.length?`<div class="gc-lg">${a.map(y=>`<div>${hora(y.en)} · ${esc(y.admin||'')} · ${esc(y.accion)}${y.motivo?' · motivo: '+esc(y.motivo):''}</div>`).join('')}</div>`:'Sin actividad registrada.'}catch(e){$('#gcAct').textContent='No disponible: '+e.message}};
   pintaAct();
   if($('#gcNtOk'))$('#gcNtOk').onclick=async()=>{const t=$('#gcNt').value.trim();if(!t)return;$('#gcNtOk').disabled=true;try{await rpc('admin_cuenta_nota_add',{p_id:id,p_texto:t});$('#gcNt').value='';await pintaNotas();pintaAct()}catch(e){aviso(e.message,1)}$('#gcNtOk').disabled=false}}
+// Enlace de acceso (19 dic, opción A): confirma, genera con la Edge «enlace-acceso» y muestra para copiar o enviar por WhatsApp.
+function gcEnlace(x){
+  const nom=esc(gcNom(x));
+  $('#dlg').innerHTML=`<div class="gc-f"><h2>Enlace de acceso para ${nom}</h2><div class="sub">Se genera un enlace de un solo uso que caduca (normalmente en 1 hora). La persona lo abre, elige su contraseña y entra con su correo. Si ya tenía otro enlace, deja de valer. Queda anotado en Actividad.</div>
+  <p class="err" id="gcErr"></p><div class="acciones" style="justify-content:flex-end"><button class="btn sec" id="gcNo">Cancelar</button><button class="btn" id="gcSi">Generar enlace</button></div></div>`;
+  if(!$('#dlg').open)$('#dlg').showModal();
+  $('#gcNo').onclick=()=>gcFicha(x.id);
+  $('#gcSi').onclick=async()=>{
+    $('#gcSi').disabled=true;$('#gcErr').textContent='';
+    try{
+      const{data,error}=await sb.functions.invoke('enlace-acceso',{body:{id:x.id}});
+      if(error){let m=error.message;try{const j=await error.context.json();if(j.error)m=j.error}catch(_){}throw new Error(esErrRed(m)?MSG_RED:m)}
+      if(data?.error)throw new Error(data.error);
+      const texto=`¡Hola! Abre este enlace para elegir tu contraseña de RapidOU y entra con ${data.email}:\n${data.enlace}`;
+      const tel=String(x.telefono||'').replace(/\D/g,'');const wa=tel?`https://wa.me/${tel.length===9?'34'+tel:tel}?text=${encodeURIComponent(texto)}`:'';
+      $('#dlg').innerHTML=`<div class="gc-f"><h2>Enlace generado</h2><p class="sub">Pásalo solo a la persona de ${nom}: quien lo abra puede fijar la contraseña de esa cuenta.</p>
+       <pre style="white-space:pre-wrap;word-break:break-all;background:#000;border:1px solid var(--borde);border-radius:12px;padding:14px;font:14px/1.5 monospace;user-select:all">Correo: ${esc(data.email)}\nEnlace (caduca): ${esc(data.enlace)}</pre>
+       <div class="acciones" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn sec" id="gcCop">Copiar mensaje</button>${wa?`<a class="btn ok" href="${wa}" target="_blank" rel="noopener" style="text-decoration:none">Enviar por WhatsApp</a>`:''}<button class="btn" id="gcLis">Listo</button></div></div>`;
+      $('#gcCop').onclick=async()=>{try{await navigator.clipboard.writeText(texto);aviso('Mensaje copiado')}catch(e){aviso('No se pudo copiar',1)}};
+      $('#gcLis').onclick=()=>gcFicha(x.id);
+    }catch(e){$('#gcErr').textContent=e.message||'No se pudo generar el enlace';$('#gcSi').disabled=false}}
+}
 function gcAccion(x,a){
+  if(a==='enlace')return gcEnlace(x);
   const t={suspender:'Suspender',reactivar:'Reactivar',baja:'Dar de baja',recuperar:'Recuperar'}[a],nom=esc(gcNom(x));
   const aviso_={suspender:'No podrá usar la app y se le quitarán los pedidos asignados o aceptados. Podrás reactivarla cuando quieras.',baja:'La cuenta deja de funcionar. Los pedidos y datos se conservan y se puede recuperar.',reactivar:'Podrá volver a usar la app.',recuperar:'La cuenta vuelve a estar activa.'}[a];
   const mot=GC_MOT[a];
