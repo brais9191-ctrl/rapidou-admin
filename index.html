@@ -450,7 +450,13 @@ const inicial=t=>esc((t||'?').trim().charAt(0).toUpperCase());
 const hace=iso=>{if(!iso)return 'sin señal';const m=Math.floor((Date.now()-new Date(iso))/60000);return m<1?'ahora mismo':m<60?`hace ${m} min`:m<1440?`hace ${Math.floor(m/60)} h`:`hace ${Math.floor(m/1440)} d`};
 const hora=iso=>iso?new Date(iso).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 function aviso(t,e){const d=document.createElement('div');d.className='aviso'+(e?' e':'');d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3500)}
-async function rpc(f,p){const{data,error}=await sb.rpc(f,p);if(error)throw new Error(error.message);return data}
+// Safari/Chrome dicen «Load failed» / «Failed to fetch» cuando se corta la red o se abandona una petición (cambiar de pestaña, recargar, cobertura irregular)
+const esErrRed=m=>/load failed|failed to fetch|networkerror|network request failed|fetch failed/i.test(String(m||''));
+const MSG_RED='Sin conexión con el servidor (red lenta o cortada). Recarga la página o vuelve a intentarlo.';
+async function rpc(f,p){let r;try{r=await sb.rpc(f,p)}catch(e){throw new Error(esErrRed(e&&e.message)?MSG_RED:(e&&e.message)||'Error')}
+  const{data,error}=r;if(error)throw new Error(esErrRed(error.message)?MSG_RED:error.message);return data}
+// Un fallo de red suelto en un sondeo en segundo plano no debe salir como error sin captura
+window.addEventListener('unhandledrejection',e=>{if(esErrRed(e.reason&&e.reason.message))e.preventDefault()});
 
 /* Pantallas visibles según el rol (ayuda visual: la seguridad real está en la base de datos) */
 const ROL_OCULTO={coordinador:['finanzas','zonareparto','altas','permisos','equidad','zonas','salud','app','actividad'],atencion:['mapa','crear','curso','repartidores','grupos','restaurantes','altas','finanzas','zonareparto','zonas','actividad','salud','app','permisos','equidad']};
@@ -465,9 +471,10 @@ let perm={},canal=null,rtT=null;let filtroRep='',soloLinea=true,selRep=null,repM
 
 /* ---------- Sesión ---------- */
 async function iniciar(){
-  const{data:{session}}=await sb.auth.getSession();
+  let session;try{({data:{session}}=await sb.auth.getSession())}catch(e){mostrarLogin(esErrRed(e&&e.message)?MSG_RED:'No se pudo recuperar la sesión. Entra de nuevo.');return}
   if(!session){mostrarLogin();return}
-  let ok=false;try{ok=await rpc('es_admin')===true}catch(e){}
+  let ok=false,redCaida=false;try{ok=await rpc('es_admin')===true}catch(e){redCaida=e.message===MSG_RED}
+  if(redCaida){mostrarLogin(MSG_RED);return} // fallo de red: no cerrar la sesión por error
   if(!ok){await sb.auth.signOut();mostrarLogin('Esta cuenta no es de administrador.');return}
   $('#vLogin').classList.add('oculto');$('#vApp').classList.remove('oculto');
   $('#quien').textContent=session.user.email;
