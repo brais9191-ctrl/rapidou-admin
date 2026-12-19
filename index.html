@@ -2596,7 +2596,8 @@ function nuevaCuenta(tipo){
       const body={tipo,sin_clave:!pleno,nombre:val('nN'),apellido:val('nA'),telefono:val('nT'),email:val('nE'),password:pleno?$('#nW').value:undefined};
       if(rep)Object.assign(body,{dni:val('nD'),moto:val('nM'),matricula:val('nP')});
       else{
-        const ta=num('nTa');Object.assign(body,{local:val('nL'),cif:val('nC'),telefono_local:val('nTL'),direccion:val('nDi'),tarifa_cent:ta==null?null:Math.round(ta*100)});
+        const ta=$('#nTa')?num('nTa'):null; // el coordinador no tiene campo Tarifa (se quita arriba): sin esta guarda daba «null is not an object»
+        Object.assign(body,{local:val('nL'),cif:val('nC'),telefono_local:val('nTL'),direccion:val('nDi'),tarifa_cent:ta==null?null:Math.round(ta*100)});
         if(body.direccion){const p=await geocodificar(body.direccion);if(p){body.lat=p.lat;body.lng=p.lng}}
       }
       const{data,error}=await sb.functions.invoke('crear-cuenta',{body});
